@@ -66,11 +66,20 @@ described in [DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md).
 Short version, once the Mori build sources are wired up:
 
 ```shell
-git clone https://github.com/Morii-OS/mori-os.git ~/mori
-cd ~/mori
-# clone the components into this workspace, then:
-mori-packaging/debian/build.sh
+mkdir ~/mori && cd ~/mori
+git clone https://github.com/Morii-OS/mori-os.git
+git clone https://github.com/Morii-OS/mori-packaging.git
+git clone https://github.com/Morii-OS/mori-toolkit.git
+git clone https://github.com/Morii-OS/mori-framework.git
+# build.sh resolves sources by the packaging project name, not the Mori repo name:
+ln -s mori-toolkit cutefish-toolkit
+ln -s mori-framework cutefish-framework
+mori-packaging/debian/build.sh cutefish-toolkit cutefish-framework
 ```
+
+The full mapping — including the three `versions` entries that have no Mori checkout and the
+boot-theme repository that does not exist yet — is in
+[DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md#the-naming-mismatch-that-blocks-a-mori-build).
 
 Until `mori-packaging` publishes its own APT repository, the practical way to run this desktop
 today is still Cutefish's own ISO or a source build following `docs/building.md`.

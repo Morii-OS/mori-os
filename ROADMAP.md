@@ -22,14 +22,18 @@ pull requests, never merged straight to `main`.
 
 | Surface | Repository | State |
 |---|---|---|
-| `os-release` `NAME` / `PRETTY_NAME` / `ID` | mori-packaging | prepared as a pull request |
-| Compatibility reads of `ID=cutefish` | mori-files, mori-settings | prepared as a pull request, accepts both `cutefish` and `mori` |
-| Settings About page product name | mori-settings | prepared as a pull request |
-| Session entry shown by the display manager | mori-core | prepared as a pull request |
-| Installer window titles and warnings | mori-installer | prepared as a pull request |
-| Notification server name and vendor | mori-compositor | prepared as a pull request |
-| CLI program description | mori-settings | prepared as a pull request |
-| Organization avatar, descriptions, topics | GitHub settings | descriptions and topics applied |
+| `os-release` `NAME` / `PRETTY_NAME` / `ID` | mori-packaging | open: [mori-packaging#1](https://github.com/Morii-OS/mori-packaging/pull/1) |
+| Compatibility reads of `ID=cutefish` | mori-files, mori-settings | open: [mori-files#1](https://github.com/Morii-OS/mori-files/pull/1), [mori-settings#1](https://github.com/Morii-OS/mori-settings/pull/1) — accept both `cutefish` and `mori` |
+| Settings About page product name | mori-settings | open: [mori-settings#1](https://github.com/Morii-OS/mori-settings/pull/1) |
+| Session entry shown by the display manager | mori-core | open: [mori-core#1](https://github.com/Morii-OS/mori-core/pull/1) |
+| Installer window titles and warnings | mori-installer | open: [mori-installer#1](https://github.com/Morii-OS/mori-installer/pull/1) |
+| Notification server name and vendor | mori-compositor | open: [mori-compositor#1](https://github.com/Morii-OS/mori-compositor/pull/1) |
+| CLI program description | mori-settings | open: [mori-settings#1](https://github.com/Morii-OS/mori-settings/pull/1) |
+| Organization avatar, descriptions, topics | GitHub settings | descriptions, topics and homepage applied to 27/27 repositories; avatar still upstream's |
+
+Nothing in this table is merged. All seven pull requests are open against `main` and each is
+`MERGEABLE`; the merge decision is the owner's. Details in
+[MIGRATION_STATUS.md](MIGRATION_STATUS.md#9-branding-pull-requests-now-open).
 
 Still to do in this stage, blocked or deliberate:
 

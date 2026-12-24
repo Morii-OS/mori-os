@@ -26,7 +26,7 @@ So there are three separate layers, and each has to be migrated on its own sched
 | Layer | Today | Mori target |
 |---|---|---|
 | Source of truth for reading and editing code | `github.com/cutefishos` | `github.com/Morii-OS`, with Cutefish as `upstream` — **done** |
-| Building components from source | `packaging/debian/build.sh` over upstream checkouts | the same script over Mori checkouts — **works now, see Part C** |
+| Building components from source | `packaging/debian/build.sh` over upstream checkouts | the same script over Mori checkouts — **needs the naming bridge in Part B first; no build has been run** |
 | Installed packages on the running system | `download.cutefish.org` APT repository | a Mori APT repository — **does not exist yet** |
 
 ## Part A — The remote model
@@ -73,12 +73,77 @@ The workspace used for the migration is laid out the way the build script expect
   results/ migration.tsv, verification.tsv, branding-survey.tsv,
            heads.tsv, licenses.tsv, mori-licenses.tsv
   logs/    per-repository clone and push output
-  migrate.sh, verify.sh, workclones.sh, branding-survey.sh, metadata.sh, attribution.sh
+  migrate.sh, verify.sh, workclones.sh, branding-survey.sh, metadata.sh, attribution.sh,
+  commit-branding.sh, create-prs.sh, test_id_compat.py
 ```
 
-`debian/build.sh` resolves sources as the *siblings* of the packaging checkout, so a build from this
-layout needs `src/` to be the directory holding both `mori-packaging` and the component checkouts —
-which is exactly how `src/` is arranged.
+### The naming mismatch that blocks a Mori build
+
+`debian/build.sh` takes its arguments from the **`versions`** file and resolves each one as
+`$SOURCES/$project` — a sibling checkout named exactly as the *upstream* project (line 204:
+`src="$SOURCES/$project"`). The Mori repositories are renamed; the packaging is not. So the Mori
+checkout names do not match what the script looks for, and `build.sh mori-toolkit` fails with
+`Error: mori-toolkit is not in versions`.
+
+This is the first real packaging task: either the layout is bridged with symlinks, or `versions`,
+`debian/<project>/` and the changelog source names are re-targeted to Mori. Symlinks are the
+non-invasive option:
+
+```shell
+cd ~/mori            # the directory holding mori-packaging and the component checkouts
+ln -s mori-toolkit               cutefish-toolkit
+ln -s mori-framework             cutefish-framework
+ln -s mori-qt-plugins            qt-plugins
+ln -s mori-icon-theme            icons
+ln -s mori-wallpapers            wallpapers
+ln -s mori-core                  cutefish-core
+ln -s mori-display-manager       cutefish-dm
+ln -s mori-files                 filemanager
+ln -s mori-terminal              terminal
+ln -s mori-xdg-desktop-portal    xdg-desktop-portal-cutefish
+ln -s mori-settings              settings
+ln -s mori-system-monitor        system-monitor
+ln -s mori-disk-utility          disk-utility
+ln -s mori-clock                 clock
+ln -s mori-text-editor           text-editor
+ln -s mori-video-player          video-player
+ln -s mori-calendar              calendar
+ln -s mori-calculator            calculator
+ln -s mori-preview               preview
+ln -s mori-compositor            cutefish-compositor
+ln -s mori-computer-use          cutefish-computer-use
+ln -s mori-installer             cutefish-installer
+ln -s mori-webkit                cutefish-webkit
+```
+
+| `versions` entry | Mori checkout | Note |
+|---|---|---|
+| 23 entries above | 23 `mori-*` repositories | linked by symlink |
+| `cutefish-desktop` | *no checkout* | `3.0 (native)`; built from the packaging tree alone, version pinned to `1.0` |
+| `cutefish-ghostty-vt` | *no repository in either org* | built from pinned ghostty release tarballs via `debian/cutefish-ghostty-vt/upstream`, verified by SHA-256 and minisign, built with Zig 0.17.1 |
+| `plymouth-theme` | **no Mori repository exists** | needs the boot-theme repo approved before a full build is possible |
+
+`mori-packaging` is itself one of the migrated repositories and is the workspace anchor; `mori-os`
+carries documentation and has no packaging entry. Neither is passed to `build.sh`.
+
+Both halves of this were checked in the workspace rather than assumed:
+
+```
+$ mori-packaging/debian/build.sh mori-toolkit
+Error: mori-toolkit is not in versions
+
+$ mori-packaging/debian/build.sh --list cutefish-toolkit
+cutefish-toolkit
+
+# without the symlink, build.sh's own checkout guard fails:
+Error: /data/work/src/cutefish-toolkit is not a Git checkout with a commit
+# with  ln -s mori-toolkit cutefish-toolkit  the same guard resolves the checkout:
+ffbc7e7   (HEAD -> main, tracking origin/main, clean)
+```
+
+No build was run: `build.sh` would invoke `dpkg-buildpackage`, and this migration publishes no
+packages.
+
 
 ## Part C — The laptop: exact, reversible procedure
 
@@ -168,7 +233,8 @@ cd ~/mori
 sudo apt install -y git cmake ninja-build pkg-config clang python3 gettext curl minisign debhelper \
     dpkg-dev build-essential fakeroot
 # dependency packages are listed in docs/building.md step 1
-mori-packaging/debian/build.sh mori-toolkit          # builds one package from its checkout HEAD
+# create the name bridge from Part B first, or nothing resolves
+mori-packaging/debian/build.sh cutefish-toolkit      # builds one package from its checkout HEAD
 ls -l mori-packaging/out/debian/                     # inspect before anything is installed
 ```
 
@@ -205,7 +271,7 @@ Nothing above edits `/etc`, replaces an APT source, or removes an installed pack
 | Task | How |
 |---|---|
 | Work on a component | Branch from `main` in the Mori checkout, commit, `git push -u origin <branch>`, open a pull request against `Morii-OS/<repo>:main` |
-| Build-test a change | `mori-packaging/debian/build.sh <component>` from `~/mori`, or a normal CMake build in a separate directory |
+| Build-test a change | `mori-packaging/debian/build.sh <project>` from `~/mori`, using the `versions` file's upstream project names and the Part B name bridge — or a normal CMake build in a separate directory |
 | Try it interactively | Log out and back in; the file manager also draws the desktop, so a new `mori-files` build only takes effect at the next login |
 | Sync upstream | `git fetch upstream --tags && git merge --ff-only upstream/main` |
 | Translation work | Change the msgids in source, then regenerate catalogs; do not hand-edit `po/*.po`. Upstream process: `docs/translating.md` |

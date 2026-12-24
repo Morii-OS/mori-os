@@ -117,12 +117,15 @@ mori-os          origin=https://github.com/Morii-OS/mori-os.git           upstre
 - Visibility left exactly as found: all public. Nothing was renamed, archived, transferred or
   deleted.
 
-## 6. Repositories left empty, and why
+## 6. Repositories with no code to migrate, and why
 
-| Repository | Reason |
-|---|---|
-| `mori-screenshot` | No upstream equivalent. There is no screenshot application repository in `github.com/cutefishos`; screen capture and recording are implemented inside `cutefish-compositor` (`src/shell/screenshot/`) and exposed over the `org.cutefish.Screenshot` D-Bus interface, with recording handled by `cutefish-core`'s screen recorder. Populating this repository with unrelated code would be worse than leaving it empty. Its desktop entry `cutefish-screenshot.desktop` already ships from the compositor. |
-| `mori-documentation` | No upstream *source* equivalent. The documentation source lives in the `cutefish` repository (`docs/`), which maps to `mori-os`. `cutefishos.github.io` is the built site, pushed automatically on deploy, and is not a source to migrate. |
+Neither repository contains code. Each received one commit adding only this explanation, so the
+emptiness is documented rather than looking like an oversight.
+
+| Repository | Reason | Placeholder commit |
+|---|---|---|
+| `mori-screenshot` | No upstream equivalent. There is no screenshot application repository in `github.com/cutefishos`; screen capture and recording are implemented inside `cutefish-compositor` (`src/shell/screenshot/`) and exposed over the `org.cutefish.Screenshot` D-Bus interface (`/Screenshot`, published at `src/shell/screenshot/screen_capture.cpp:193`, name requested at `:220`), with recording handled by `cutefish-core`'s screen recorder. Populating this repository with unrelated code would be worse than leaving it empty. Its desktop entry `cutefish-screenshot.desktop` already ships from the compositor. | [`7a30a94`](https://github.com/Morii-OS/mori-screenshot/commit/7a30a945681e286d3837956c440e3a034183576c) on `main` |
+| `mori-documentation` | No upstream *source* equivalent. The documentation source lives in the `cutefish` repository (`docs/`), which maps to `mori-os`. `cutefishos.github.io` is the built Astro site — 19 root entries of `_astro/`, `index.html`, `sitemap-*.xml`, `rss.xml`, `CNAME`, and no `package.json`, `astro.config.mjs` or `src/` anywhere — pushed automatically on deploy, so it is output, not something to migrate. | [`3f1d43e`](https://github.com/Morii-OS/mori-documentation/commit/3f1d43e3e3ef795c865d8a323fdd7cbcc79c5771) on `main` |
 
 ## 7. What this migration deliberately did not do
 
@@ -146,3 +149,38 @@ mori-os          origin=https://github.com/Morii-OS/mori-os.git           upstre
 4. Review the licensing gaps in [UPSTREAM_ATTRIBUTION.md](UPSTREAM_ATTRIBUTION.md): `mori-webkit`
    and `mori-packaging` ship no `LICENSE` file at all, and `mori-wallpapers` is third-party
    photography that may not be freely redistributable in an ISO.
+
+## 9. Branding pull requests now open
+
+Nothing below is merged. Each branch was pushed and opened as a pull request against `main`;
+GitHub reports all of them `MERGEABLE`. Merging is the owner's decision.
+
+| Pull request | Branch | Commits | Diff | What it does |
+|---|---|---|---|---|
+| [mori-os#1](https://github.com/Morii-OS/mori-os/pull/1) — *Establish the Mori OS foundation documentation* | `mori/foundation` | `96d9472` `3500643` `85de1ca` `8e1663e` | 9 files, +1182 −20 | The eight documents, the repository map, this status file |
+| [mori-packaging#1](https://github.com/Morii-OS/mori-packaging/pull/1) — *Release the system as Mori OS in os-release* | `mori/system-identity` | `e799133` | 3 files, +23 −9 | `PRETTY_NAME`/`NAME` → Mori OS, `ID` → `mori`, project URLs → the organization; changelog bullet on the existing UNRELEASED stanza |
+| [mori-files#1](https://github.com/Morii-OS/mori-files/pull/1) — *Recognise ID=mori as this desktop's own system* | `mori/os-release-compat` | `6dd3356` | 1 file, +13 −1 | `isCutefishSystem()` accepts `cutefish` **and** `mori` |
+| [mori-settings#1](https://github.com/Morii-OS/mori-settings/pull/1) — *Brand the visible product name as Mori OS* | `mori/branding` | `bae5f9f` `514bc35` | 7 files, +11 −7 | Same `ID` compatibility in the About page, plus the About product label, `--help` text and four compositor/session messages |
+| [mori-core#1](https://github.com/Morii-OS/mori-core/pull/1) — *Name the session Mori OS in the display manager* | `mori/session-branding` | `2ab121c` | 1 file, +2 −2 | Session entry `Name`/`Comment`; `DesktopNames=Cutefish;` kept |
+| [mori-installer#1](https://github.com/Morii-OS/mori-installer/pull/1) — *Brand the installer as Mori OS* | `mori/branding` | `f26b625` | 8 files, +18 −18 | 14 user-visible strings and the root partition label; `OnlyShowIn=Cutefish;` kept |
+| [mori-compositor#1](https://github.com/Morii-OS/mori-compositor/pull/1) — *Brand the shell's own self-reporting as Mori OS* | `mori/branding` | `91c068e` | 5 files, +6 −6 | Notification `GetServerInformation` name/vendor, `_NET_WM_NAME`, two inhibitor `who` fields, and the test that pins them |
+
+Every pull request body records what was deliberately *not* renamed and why. The classification
+behind those decisions is in [ARCHITECTURE.md](ARCHITECTURE.md#branding-versus-technical-identifiers).
+
+## 10. Checks run against the branding changes
+
+These were actually executed in the cloud workspace. They are not a substitute for the components'
+own test suites, which need a built toolkit and framework and have not been run.
+
+| Check | How | Result |
+|---|---|---|
+| The edited `ID` predicate really works | `isDesktopIdLine()` extracted verbatim from `mori-files/src/core/config.cpp`, compiled with `g++ -std=c++20 -Wall -Wextra`, asserted against 11 cases including the generated Mori `os-release` | compiled clean; **11/11 pass**. The original predicate fails the generated Mori file, the edited one passes it — the bug this PR fixes, demonstrated |
+| Generated `os-release` still resolves the Debian codename | ran the packaging rules' own `sed 's/@VERSION@/1.0/g'`, then a reimplementation of `mori-installer`'s `daemon/plan.cpp` `plan::codename()` line-prefix match | `VERSION_CODENAME` → `trixie`, `ID` → `mori`; added comment lines do not affect the match |
+| The edited changelog is parseable | `dpkg-parsechangelog` on the edited file | reports source `cutefish-desktop`, version `1.0` — matching the `versions` pin that `debian/build.sh` cross-checks |
+| The edited control file is structurally valid | a stanza validator over the edited `debian/cutefish-desktop/debian/control` | **valid**: 3 stanzas, well-formed fields, no dangling dependency references |
+
+Not run, and not claimed: any compile of the 25 components, any package build, any ISO build, any
+test suite (`mori-compositor/tests`, `mori-files/tests/foldermodel_test.cpp`, the settings scenario
+tests), and anything at all on the owner's laptop.
+

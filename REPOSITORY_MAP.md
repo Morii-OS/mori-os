@@ -37,7 +37,7 @@ Upstream currently publishes **29** repositories. **25** of them map onto a Mori
 | [mori-clock](https://github.com/Morii-OS/mori-clock) | `clock` | World clocks, alarms, stopwatch, timers | `mori-toolkit` | BSD-3-Clause | 132 | 1 | 0 | migrated |
 | [mori-disk-utility](https://github.com/Morii-OS/mori-disk-utility) | `disk-utility` | Disks, partitions, volumes, disk images | `mori-toolkit` | BSD-3-Clause | 149 | 1 | 0 | migrated |
 | [mori-system-monitor](https://github.com/Morii-OS/mori-system-monitor) | `system-monitor` | Resource usage and process management | `mori-toolkit` | BSD-3-Clause | 76 | 1 | 0 | migrated |
-| [mori-screenshot](https://github.com/Morii-OS/mori-screenshot) | *none* | Reserved for a standalone screenshot application | — | — | 0 | 0 | 0 | **no upstream equivalent — intentionally empty** |
+| [mori-screenshot](https://github.com/Morii-OS/mori-screenshot) | *none* | Reserved for a standalone screenshot application | — | — | 1 | 1 | 0 | **no upstream equivalent — README only, no code** |
 
 ## System and infrastructure
 
@@ -52,7 +52,7 @@ Upstream currently publishes **29** repositories. **25** of them map onto a Mori
 | [mori-icon-theme](https://github.com/Morii-OS/mori-icon-theme) | `icons` | Default icon theme | none | GPL-3.0 | 84 | 1 | 7 | migrated |
 | [mori-wallpapers](https://github.com/Morii-OS/mori-wallpapers) | `wallpapers` | Default wallpapers | none | Unsplash photograph license; GitHub detects `NOASSERTION` | 24 | 1 | 4 | migrated, **redistribution limits apply** |
 | [mori-packaging](https://github.com/Morii-OS/mori-packaging) | `packaging` | Debian packaging for every component, the APT repository workflow, and the live ISO | native (no source checkout) | **no `LICENSE` file in the repository** | 132 | 1 | 0 | migrated, **license action required** |
-| [mori-documentation](https://github.com/Morii-OS/mori-documentation) | *none* | Reserved for a Mori documentation site. The documentation *source* currently lives in `mori-os/docs/`; upstream's `cutefishos.github.io` is a build-output repository pushed automatically on deploy and is not a source | — | — | 0 | 0 | 0 | **no upstream source equivalent — intentionally empty** |
+| [mori-documentation](https://github.com/Morii-OS/mori-documentation) | *none* | Reserved for a Mori documentation site. The documentation *source* currently lives in `mori-os/docs/`; upstream's `cutefishos.github.io` is a build-output repository pushed automatically on deploy and is not a source | — | — | 1 | 1 | 0 | **no upstream source equivalent — README only, no code** |
 
 ## Upstream repositories with no Mori destination
 
@@ -64,7 +64,7 @@ obvious home for them. They are **not** dropped — they are unmapped, and each 
 | `plymouth-theme` | The boot splash background shown by Plymouth | 1 | Create `mori-boot-theme` (or `mori-plymouth-theme`). This is where the full-colour Mori Bloom boot splash belongs, so it is needed before any boot branding. **Requires approval to create a repository.** |
 | `looks` | Community looks for the desktop | 1 | No Mori home yet. Decide later whether Mori carries a curated equivalent. |
 | `.github` | Organization default community health files (`profile`/`SECURITY`/templates) | 1 | Add the equivalent to the Mori organization. Organization-level, not a component. |
-| `cutefishos.github.io` | The *built* cutefish.org site, pushed automatically on every deploy | 1 | Do not migrate as source. When Mori's documentation site exists, its build output will have its own repository. |
+| `cutefishos.github.io` | The *built* cutefish.org site, pushed automatically on every deploy — verified as output: 19 root entries (`_astro/`, `index.html`, `sitemap-*.xml`, `rss.xml`, `CNAME`, `.nojekyll`) with no `package.json`, `astro.config.mjs` or `src/` anywhere, ~21 MB | 1 | Do not migrate as source. When Mori's documentation site exists, its build output will have its own repository. |
 
 ## Packaging-only components with no source repository
 
@@ -102,5 +102,17 @@ CMake targets or package names inside, which still say `cutefish`.
 - 25 repositories migrated with full history: **5,351 commits**, 29 branches and 47 tags preserved.
 - 25 of 25 verified ref-by-ref identical to upstream — every branch and tag name and SHA matched,
   with no extra refs introduced.
-- 2 Mori repositories left empty on purpose.
+- 2 Mori repositories have no upstream code to migrate. Both carry a README-only commit
+  explaining why, and no source code: `mori-screenshot` (`7a30a94`), `mori-documentation`
+  (`3f1d43e`).
 - 0 migrations skipped, 0 conflicts, 0 force-pushes.
+- 7 branding pull requests are open against `main` and none is merged:
+  [mori-os#1](https://github.com/Morii-OS/mori-os/pull/1),
+  [mori-packaging#1](https://github.com/Morii-OS/mori-packaging/pull/1),
+  [mori-files#1](https://github.com/Morii-OS/mori-files/pull/1),
+  [mori-settings#1](https://github.com/Morii-OS/mori-settings/pull/1),
+  [mori-core#1](https://github.com/Morii-OS/mori-core/pull/1),
+  [mori-installer#1](https://github.com/Morii-OS/mori-installer/pull/1),
+  [mori-compositor#1](https://github.com/Morii-OS/mori-compositor/pull/1).
+  The `Commits`/`Branches` columns above still describe the migration result on `main`; each
+  pull request branch adds one or two commits on top.
