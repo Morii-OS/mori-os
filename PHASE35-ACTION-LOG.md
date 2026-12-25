@@ -1017,3 +1017,83 @@ branding in `mori-core`/`mori-compositor`/`mori-display-manager`, `mori-settings
 own two tests (§10.1), and the descriptions, topics and homepages (§10.6). What is left is names
 and attribution, and no find-and-replace was run anywhere in this phase — §10.3's script refuses to
 edit below the first paragraph, and the table above is the size of what that refusal preserves.
+
+### 10.14 Two documents caught contradicting the measurements, and the run that checks the renamed chain
+
+Writing the final report meant re-reading the documents that make claims, and two of them had
+fallen behind this session's own evidence. Both were corrected rather than noted.
+
+**`docs/PHASE4-BLUEPRINT.md`, mori-os PR [#7](https://github.com/Morii-OS/mori-os/pull/7)**
+(`mori/blueprint-evidence`, `243f0dd`, based on `mori/docs-prose`). §1 said "twenty finished jobs,
+2,406 tests"; it now says 2,449 (2,406 across the twenty rollout runs plus `mori-calculator`'s 43,
+run 51816994005, job 160194907649) and names the four repositories deliberately without a Mori
+workflow, so 25 README pull requests and 21 runs can both be true on the page. §5's fetch line
+separates what landed — two hosts walked with `ATTEMPTS` retries and a completeness check,
+`MORI_SKIA_URLS` = `skia.googlesource.com` then `github.com/google/skia`, `MORI_PDFIUM_URLS` =
+`pdfium.googlesource.com` then `github.com/chromium/pdfium` — from what has not: **Mori operates
+neither of those hosts**, so the mirror half of the criterion is unmet, and
+`build-component.yml` clones `mori-toolkit`'s default branch for the script, so framework keeps
+using the old one until `mori-toolkit#3` merges. §8's line "the fetch scripts have no retry budget,
+no checksum and no second source" was true when the document was written and is false now.
+
+The two that mattered:
+
+- The blueprint's `Release signed` criterion, and `build.yml:489`'s comment saying the install
+  happens "checking its signature too", describe something run 51816851269 did **not** do. apt
+  logged `Ign:1 file:/repo trixie-nightly InRelease` and `Ign:3 file:/repo trixie-nightly
+  Release.gpg` on both architectures, so `build.yml` took `signed=trusted=yes`. The document now
+  states that the green `Install` jobs prove resolvability and post-install consistency
+  (`dpkg --audit` silent, `apt-get check` passing, 783 and 776 packages) and prove nothing about
+  authenticity until a key exists.
+- The `cutefish-desktop` criterion can now cite a run: jobs 160270205302 and 160270205318 installed
+  the 27-package index in clean `debian:trixie` containers. It stays unticked because the criterion
+  is the published archive, not a workflow artifact.
+
+Gate: run [51842871487](https://github.com/Morii-OS/mori-os/actions/runs/51842871487), job
+160277458589 `links, anchors, whose document this is`, **success**, 5/5 steps, 20:22:22Z →
+20:22:27Z, `ok: 19 documents, links and anchors resolve (4 structural note(s))` — the same four
+notes as the base. Reported on the pull request:
+[#7 comment](https://github.com/Morii-OS/mori-os/pull/7#issuecomment-8075653655).
+
+**`PHASE3-ACTION-LOG.md`, mori-os PR [#8](https://github.com/Morii-OS/mori-os/pull/8)**
+(`mori/phase3log-webkit-claim`, `302e89d`, based on `mori/blueprint-evidence`) closes the one Phase
+3 item in the brief's F list that was still open. The log had explained `WebKit arm64` finishing in
+nine seconds by saying its build steps are "conditional on the architecture" and that the job
+"finishes by uploading an empty artifact", concluding the row "proves only that the job schedules".
+Job 160137968773's log says something else:
+
+```
+2026-12-25T14:23:34Z  Cache Size: ~76 MB (79484714 B)
+2026-12-25T14:23:34Z  Cache restored successfully
+2026-12-25T14:23:34Z  Cache restored from key: webkit-arm64-81dfa555807de9e9d934104f2d514102d3bb0c2c-0c839802…
+```
+
+The steps are gated on `steps.cache.outputs.cache-hit != 'true'`, and the only place the
+architecture enters that job is the cache key `webkit-${{ matrix.arch }}-…`. The artifact was
+79,500,888 bytes, not empty. So the row was a **cache-restored artifact**, which is exactly what
+must not be counted as a build; the paragraph now says so and points at run 51816851269's job
+160220102036 (`Cache not found for input keys: webkit-arm64-81dfa555…`, `Build` 17:53:34Z →
+19:06:33Z) as where the arm64 build is actually proven. Gate: run
+[51843496119](https://github.com/Morii-OS/mori-os/actions/runs/51843496119), job 160279482328,
+**success**, 5/5, 20:27:42Z → 20:27:46Z.
+
+**Run 51842616029**, dispatched 20:20:11Z on `mori/test-status` (`26d67b7`), is the first run of
+the whole packaging chain. Everything above `mori/packaging-identity` had zero CI runs (§10.10), so
+PRs #5, #6 and #7 — the ISO identity guards, the README pass, and the test-status reporting — were
+so far proved only by `bash -n`, YAML parsing and the executed `iso/build.sh` guards. What this run
+carries and the earlier one could not: the repository artifact renamed to `mori-debian-13`
+(`build.yml:498/527/566`), the keyring renamed to `/repo/mori.asc` (`:534`, published as
+`debian/mori.asc` at `:594`), and the `Say what this build tested` steps (`:288` in the build job,
+`:370` in the WebKit job). Its `Changes` job (160276679846) passed 20:20:18Z → 20:20:31Z including
+`Check the workflow quoting`; the rest of its jobs are appended to this section when the
+run finishes, rather than written in advance.
+
+**Publishing state, re-measured across the whole organisation rather than one repository: 0
+secrets, 0 variables and 0 environments summed over all 29 repositories** — read per repository with
+`GET /repos/Morii-OS/<repo>/actions/{secrets,variables}` and `/environments` and added up. With
+`Publish` skipped in run 51816851269 and both of its guards verified to exit 1 (§10.12), there is no path from any of
+these branches to a published artifact that does not first require a person.
+
+Totals as this section is committed: **67 open pull requests, 0 closed, 0 merged** (counted per
+repository from the API, and cross-checked with `search/issues?q=org:Morii-OS+is:pr+is:merged` →
+`total_count: 0`), 29 repositories, 0 releases, 0 repositories with discussions enabled.
