@@ -2,8 +2,9 @@
 
 The development machine is a laptop running an installed Cutefish OS
 (`ID=cutefish`, Debian 13 trixie, nightly packages from
-`download.cutefish.org`). Everything below is inside the source workspace;
-none of it changes which packages the running system installs.
+`download.cutefish.org`). Everything below is inside the source workspace, and no
+Mori package is installed on it; the only host package the setup added is `gh`,
+from Debian's own archive.
 
 ## Workspace layout
 

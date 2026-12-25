@@ -29,10 +29,20 @@ branches, pushes and pull requests — and kept the laptop's desktop off limits.
 | Workspace | 27 checkouts under `~/Projects/Mori-OS` | `ls` |
 | Remotes | `origin` = Morii-OS on all 27; `upstream` on 25 (the two README-only repos have none) | `/tmp/mori-phase2/verify-remotes.sh` → `repos_checked=27 problems=0` |
 | Push guard | blocking `pushurl` on 25/25 `upstream` remotes, proven by a refused push | §9 of the Phase 2 log |
-| Desktop | 24 Cutefish packages installed, 0 upgradable, 1285 `ii`, one broken package | `dpkg -l` |
+| Desktop | 24 Cutefish packages installed, 0 upgradable, 1285 `ii` | `dpkg -l` |
 | Disk | 8.8 GB used of 234 GB | `df -h /` |
 | Encryption | none — plain ext4, no LUKS, no device-mapper target | `lsblk`, `dmsetup ls` |
 | Phase 2 staged work | 4 files staged, none discarded during this phase | `git status` |
+
+One row above was wrong when it was first written and is corrected here rather
+than quietly edited. An earlier version of this table said the desktop had "one
+broken package". Re-measured at the end of the phase, `dpkg -C` prints nothing,
+`dpkg -l` has no entry with an uppercase status flag, and Phase 2 had already
+recorded "1284 packages, all `ii` — no half-installed or broken package
+anywhere". Nothing was broken at either end. The 1284 → 1285 difference is real
+and is accounted for by §7's one host install, `gh` at 14:04:28 — which the 1285
+in this table already includes, so this row describes the machine as it stood
+after the authentication step rather than before it.
 
 ## 3. Authentication (§3 of the brief)
 
@@ -247,13 +257,20 @@ a green check on the repository.
 
 | Need | Simulation | Decision |
 |---|---|---|
+| `gh` for §3's GitHub work | Not simulated as a dependency change; `apt-cache policy gh` had candidate `2.46.0-3` | **Installed** at 14:04:28 with the owner's `sudo` password: 1 new package, 0 removed, 0 upgraded, 35.5 MB. This is the only write to the host's package database during Phase 3, and §13's counts include it. |
 | Zig 0.17.1 for `libghostty-vt` | Not an apt package at all; `apt-cache policy zig` has no candidate | `debian/cutefish-ghostty-vt/fetch-zig.sh ~/Projects/Mori-OS/.build/zig` — pinned URL, SHA-256 and minisign signature checked, unpacked inside the workspace. `zig version` → `0.17.1`. Nothing installed system-wide. |
 | `libmpv-dev` for `mori-video-player` | `apt-get -s install libmpv-dev` → 54 installs, **1 removal: `libjack-jackd2-0`**, replaced by `libjack0` | **Not installed.** The brief names that package as part of the audio stack to protect, and one application build is not worth changing it. `mori-video-player` is recorded as blocked on an isolated environment. |
 | Rust for `mori-computer-use` | `apt-get -s install rustc` → 19 installs, 0 removals, 0 upgrades | Safe but **deferred**: nothing else needs it, it is a large bundle, and `mori-computer-use` is below the §7 build order. Either install or build it in a chroot in Phase 4. |
 | An isolated build environment | `apt-get -s install mmdebstrap` → 6 installs, 0 removals, 0 upgrades | Approved by simulation, **not installed**: `sudo` on this machine requires the owner's password and no interactive prompt is available to the agent. The command is queued in §12. |
 
 No package was removed from this system during Phase 3 and no APT source was
-changed. The `apt` history for the phase shows the same entries as Phase 2.
+changed. `/var/log/apt/history.log` holds six transactions for the day and the
+last one is Phase 3's alone: `apt-get install -y gh` at 14:04:28. The earlier four
+are the owner's Qoder install, `grub-efi-amd64` and the nightly PackageKit update;
+the fifth, at 12:09, is Phase 2's approved build-dependency tier. `libjack-jackd2-0`
+is untouched at 1.9.22~dfsg-4, and the note that `squashfs-tools` became
+autoremovable is reported rather than acted on — removing it is not this phase's
+call.
 
 ## 8. Builds (§7, §8)
 
@@ -506,12 +523,19 @@ added beside them:
 
 | Change | Undo |
 |---|---|
-| `mori-packaging` commits `c3346da`, `154d667`, `51a8e84`, `b5bfe9a` on `mori/build-name-resolution` | `git revert` the range, or delete the branch; `main` is untouched |
-| `mori-os` commits `6d6e2e1`, `2ac096c` on `mori/dev-environment` | same |
+| `mori-packaging` commits `c3346da`, `154d667`, `51a8e84`, `b5bfe9a`, `aad7afe`, `3e250da` on `mori/build-name-resolution` | `git revert` the range, or delete the branch; `main` is untouched |
+| `mori-os` commits `4e3aa0f`…`666f8e9` on `mori/dev-environment`, and `0153139`, `f208882`, `9f6974c`, `2664358` on `mori/foundation` | same. `mori/foundation` is PR #1's head branch and was only ever appended to |
 | Built packages | `rm -rf mori-packaging/out` |
 | Fetched Skia / PDFium / Zig | `rm -rf mori-toolkit/third_party mori-framework/third_party .build/zig`; each is in `.git/info/exclude`, which is local-only |
 | Credential | `gh auth logout --hostname github.com`, then revoke the token on GitHub |
-| System packages | none installed, so nothing to restore; the Phase 2 package list remains `/tmp/mori-phase2/final-list.txt` |
+| System packages | `sudo apt remove gh` — the one package this phase added (§7). Nothing was removed or upgraded, so there is nothing to restore |
+
+The `dpkg -l` snapshot Phase 2 kept at `/tmp/mori-phase2/final-list.txt` is gone;
+`/tmp` was cleaned during the phase, along with the one-off check scripts this log
+cites by path. The durable record of every host transaction is
+`/var/log/apt/history.log`, which is why §7 cites it by timestamp instead, and the
+only scripts that survive on purpose are the two committed ones —
+`mori-os/scripts/name-bridge.sh` and `mori-os/scripts/check-deb-contents.sh`.
 
 ## 12. Outstanding, in order
 
@@ -584,6 +608,33 @@ Recorded after everything above:
   holds the packages. All three are untracked.
 - Disk: 9.5 GB used of 234 GB (5%), down from the 11 GB measured mid-phase as the
   build trees were cleaned after their packages finished.
-- Nothing was installed, no service was restarted, no display manager
-  configuration was written, and the running session was never replaced.
+- Nothing Mori built was installed, no service was restarted, no display manager
+  configuration was written, and the running session was never replaced. The one
+  host package this phase did install is `gh`, from Debian's archive, in §7.
 
+
+## 14. What this phase settled
+
+| Brief area | Outcome | Where |
+|---|---|---|
+| GitHub authentication | Read works, write does not. One token was pasted into chat and must be rotated. | §3.1, §3.2 |
+| The renamed repositories | Resolved inside `build.sh` through `project-map`, not by symlinks: 23 renames, 1 gap, 2 projects with no checkout by design | §4 |
+| The boot theme | Mori has no sources for it — a documented gap with a file that proves it, not a silent failure | §5 |
+| CI | Builds only from `Morii-OS/*`, publishes only on an explicit dispatch, fails rather than falling back to Cutefish's archive | §6 |
+| Host dependencies | One install (`gh`). `libmpv-dev` refused in order to protect the desktop's audio stack; `mmdebstrap` waits on the owner's password | §7 |
+| The first build | 21 of 26 projects packaged, none failed, 39 artifacts; contents, dependency closure and commit parity checked without installing | §8 |
+| Phase 1 pull requests | Seven reviewed, zero merged | §9 |
+| Documentation | Corrected wherever it described a workspace that no longer exists, or gave instructions that were unsafe on a running desktop | §10 |
+
+What the phase was for, stated once: **Mori's repositories reproduce the running
+desktop's source exactly.** All 18 comparable packages were built from the same
+commit the installed binaries came from (§8.4). That is the line between a
+migration that preserved history and one that also preserved content, and nothing
+before this phase proved it.
+
+What it could not do is one thing, and it says nothing about Mori: **no commit
+left this machine.** The token reads but cannot write (§3.2), so the branches, the
+seven pull-request reviews and the CI corrections are all local. Pushing them,
+opening the pull requests and seeing one workflow go green is the next phase's
+first task, and it needs **Contents: Read and write** on the token (§12 items 7
+and 8).
