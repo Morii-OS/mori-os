@@ -33,7 +33,13 @@ So that nobody redoes it:
   give `fetch-skia.sh` and `fetch-pdfium.sh` a second source, a completeness check and
   visible provenance; runs 51829140574 (job 160233637598, 765 tests) and 51829154206 (job
   160233681821, 198 tests) each printed a cache miss, a fetch from the named host and a
-  `got <sha>` line, so the trees arrived rather than being assumed.
+  `got <sha>` line, so the trees arrived rather than being assumed. That is the component
+  pipeline only. Packaging still builds `main` of each project — run 51842616029 resolved
+  `cutefish-toolkit ffbc7e7` and `cutefish-framework 9c61873`, which are both the current
+  `main` heads — so its `Fetch Skia` and `Fetch PDFium` steps printed **no output at all**,
+  in 7.2 s and 10.5 s on amd64 and 4.9 s and 11.1 s on arm64: `main`'s script clones
+  `--quiet` and trusts the result. Packaging gets the second host, the completeness check and
+  the provenance line only once both pull requests merge.
 - **Packaging licences are complete.** 26 `debian/copyright` files in DEP-5 format on
   `mori/packaging-identity`, including Skia (`third_party/skia/*`, BSD-3-Clause) and
   the OFL-1.1 test fonts.
