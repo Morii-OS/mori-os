@@ -444,11 +444,15 @@ script does. Three consequences came with them:
 
 The probe branch is deleted (`d75406a`, `3015ec5`); the runs and their logs stay, and
 `build.yml` was never modified on `main`. `51797410437`, on `4b1af1c`, was dispatched at
-19:07 local to validate the fix end to end. It queues behind `51788614703` on
-`group: packages`, whose `WebKit amd64` job was left to finish rather than cancelled —
-the run cannot go green, but a second architecture's WebKit build is evidence worth the
-wait. **Until that run reports, §6 is validated by parsing and local execution plus one
-green `WebKit` job, not by a full green workflow.**
+19:07 local to validate the fix end to end. It shares `group: packages` with
+`51788614703`, whose `WebKit amd64` job was still compiling 78 minutes in; that job was
+cancelled at 14:23 UTC rather than left to finish. The run could not go green whatever
+WebKit did — both of its build jobs had already failed, and `Repository` is skipped when a
+needed job fails — and what was left to learn from it, whether WebKit compiles on a second
+architecture, is measured by the validating run with the fix in place. `WebKit arm64`
+finished and passed on its own before the cancellation; its artifact is retained.
+**Until `51797410437` reports, §6 is validated by parsing, local execution, and one green
+container build on GitHub — not by a full green workflow.**
 
 ## 7. Dependencies (§4B)
 
