@@ -1089,8 +1089,9 @@ carries and the earlier one could not: the repository artifact renamed to `mori-
 (`build.yml:498/527/566`), the keyring renamed to `/repo/mori.asc` (`:534`, published as
 `debian/mori.asc` at `:594`), and the `Say what this build tested` steps (`:288` in the build job,
 `:370` in the WebKit job). Its `Changes` job (160276679846) passed 20:20:18Z → 20:20:31Z including
-`Check the workflow quoting`; the rest of its jobs are appended to this section when the
-run finishes, rather than written in advance.
+`Check the workflow quoting`; the rest of its jobs could not be written in advance and are reported
+in §10.16, which was added when the run finished at 21:44:33Z. This paragraph is left as it was
+written at 20:20Z.
 
 **Publishing state, re-measured across the whole organisation rather than one repository: 0
 secrets, 0 variables and 0 environments summed over all 29 repositories** — read per repository with
@@ -1107,7 +1108,8 @@ repository from the API, and cross-checked with `search/issues?q=org:Morii-OS+is
 Rather than reporting the runs that went well, the whole Actions history was pulled per repository
 (`GET /repos/Morii-OS/<repo>/actions/runs?per_page=50`) at 20:36Z and counted: **89 workflow runs
 across 24 of the 29 repositories — 76 success, 10 failure, 1 cancelled, 1 skipped, 1 in progress**
-(the chain-tip packaging run 51842616029, whose result §10.14 carries once it finishes). By trigger:
+(the chain-tip packaging run 51842616029, which reached `completed success` at 21:44:33Z and is
+reported job by job in §10.16). By trigger:
 57 `pull_request`, 24 `push`, 8 `workflow_dispatch`.
 
 Five repositories have never produced a run, and the reason differs for each — which matters,
@@ -1141,7 +1143,7 @@ still in progress — each with what it was and what superseded it:
 | `mori-packaging` | 51788614703 | **cancelled** 18 s into the amd64 `Build` because the default `fail-fast` tore it down after arm64 fell | `fail-fast: false` and `mori/ci-guard-probe` (§6 of the Phase 3 log) |
 | `mori-packaging` | 51792639545 | the deliberate probe: instrumented guard, and it showed the guard's own error message was the unreliable part (`Error: --install needs devscripts and equivs` printed after `Setting up equivs (2.3.2)`) | root-caused in the same section; later runs green |
 | `mori-packaging` | 51797410437 | the validating run: build jobs still failing on that guard, `Repository` correctly skipped | fixed; runs 51814728666 and 51816851269 are green end to end |
-| `mori-packaging` | 51842616029 | the first run of the whole chain tip — the renamed `mori-debian-13` artifact, `signed-by=/repo/mori.asc`, the `Say what this build tested` steps | `Changes` job 160276679846 success 6/6; the rest is in §10.14 |
+| `mori-packaging` | 51842616029 | the first run of the whole chain tip — the renamed `mori-debian-13` artifact, `signed-by=/repo/mori.asc`, the `Say what this build tested` steps | `Changes` 160276679846 success 6/6; all nine jobs in §10.16 |
 
 Twenty-five repositories received a README pull request; twenty-one were dispatched through the
 shared build. The four that were not — `mori-webkit`, `mori-computer-use`, `mori-documentation`,
@@ -1169,3 +1171,63 @@ red out of 89, and 8 of those 10 are three defects (the tab-delimited rollout li
 executable bit, the installer assertion) plus the boot-theme triple. It is *not* evidence about the
 five repositories that have never run — for those the honest statement is still "no Mori workflow
 builds this", written into their pull requests and their READMEs.
+
+### 10.16 The chain tip built end to end: run 51842616029, job by job
+
+Finished 21:44:33Z, **completed success**, after 1 h 24 m 22 s (dispatched 20:20:11Z on
+`mori/test-status` = `26d67b7`, with `publish` unticked). Every job below is what the API reported at
+step level, not what the run summary said.
+
+| job | id | result | window | steps |
+|---|---|---|---|---|
+| `Changes` | 160276679846 | success | 20:20:18 → 20:20:31 | 6/6, all success, incl. `Check the workflow quoting` and `Compare with the published build` |
+| `Debian 13 amd64` | 160276782850 | success | 20:20:34 → 21:07:34 | 13/13, 0 skipped |
+| `Debian 13 arm64` | 160276782764 | success | 20:20:35 → 21:21:20 | 13/13, 0 skipped |
+| `WebKit arm64` | 160276782842 | success | 20:20:35 → 21:06:39 (46 m) | 12/12, 0 skipped |
+| `WebKit amd64` | 160276782822 | success | 20:20:34 → 21:41:49 (1 h 21 m 15 s) | 12/12, 0 skipped |
+| `Repository` | 160307312099 | success | 21:41:52 → 21:42:31 | 12 steps; **`Take the rest from the last publish` skipped** |
+| `Install amd64` | 160307570655 | success | 21:42:34 → 21:43:51 | 6/6 |
+| `Install arm64` | 160307570612 | success | 21:42:36 → 21:44:08 | 6/6 |
+| `Publish` | 160308150944 | **skipped** | 21:44:08 | 0 steps executed |
+
+These are real builds, not cache returns, and each job log was read to check that rather than assumed:
+`0` `Cache restored from key` lines in all four build jobs, `Cache not found for input keys:
+webkit-arm64-…` printed once in each WebKit job, `71` `dpkg-deb: building package` lines in each
+Debian job, and `[8433/8433]` reached in `WebKit amd64`. Artifacts: `packages-amd64` 80,610,969 B,
+`packages-arm64` 77,741,940 B, `webkit-arm64` 79,507,644 B, `webkit-amd64` 82,100,364 B, and the
+repository as **`mori-debian-13` 215,402,483 B** — the rename from `cutefish-debian-13`
+(`build.yml:498/527/566`) is now demonstrated by a published-artifact listing rather than by reading
+the file. `Repository` also wrote `==> trixie-nightly (amd64 arm64): 49 packages in /work/repo`,
+attested 127 subjects to the Public Good Sigstore instance, and ran with `SIGNING_KEY:` empty.
+
+The new `Say what this build tested` steps worked, and what they say is a refusal to overclaim. Both
+Debian jobs printed `### What this build tested` with `**Compiled, not tested** — configured with
+`-DBUILD_TESTING=OFF`` for 16 projects (`cutefish-toolkit`, `cutefish-framework`,
+`cutefish-compositor`, `filemanager`, `terminal`, `xdg-desktop-portal-cutefish`, `settings`,
+`system-monitor`, `disk-utility`, `clock`, `text-editor`, `video-player`, `calendar`, `calculator`,
+`preview`, `cutefish-installer`), `**No test override in this packaging**` for 6 (`icons`,
+`wallpapers`, `plymouth-theme`, `cutefish-core`, `cutefish-dm`, `cutefish-desktop`) and
+`**Tested during the package build** — `override_dh_auto_test:` has a recipe` for 3 (`qt-plugins`,
+`cutefish-ghostty-vt`, `cutefish-computer-use`), closing with "So an artifact from this job is
+compiled and installed, **not tested**". The WebKit jobs print the same for `cutefish-webkit`:
+"`override_dh_auto_test:` has no recipe, so whatever the build configured, the package check ran
+nothing".
+
+Install repeated §10.12's finding on the renamed repository, which is the point of this run: 27 Mori
+`.deb` files fetched from `file:/repo` on each architecture, `0 upgraded, 783 newly installed` on
+amd64 and `776` on arm64, `Setting up mori-plymouth-theme (1.0~git20261225173151.a545967-1+ci20261225202028)`
+and `Setting up cutefish-desktop (1.0+git20261225183706.26d67b7+ci20261225202028)`, with
+`dpkg --audit` and `apt-get check` silent — and still **no signature verification**:
+`Ign:1 file:/repo trixie-nightly InRelease` and `Ign:6`/`Ign:3 … Release.gpg` on amd64/arm64, so
+`build.yml:533-534` did not take the `signed-by=/repo/mori.asc` branch at all; that branch needs an
+`InRelease`, which needs the key that only a person can create. The rename is therefore complete and
+the trust anchor is still missing, which is what the blueprint now says.
+
+**What this run also exposed.** Its `COMMITS` input resolved `cutefish-toolkit ffbc7e7` and
+`cutefish-framework 9c61873`, and both of those are today's `main` heads — so packaging runs the
+*old* fetch scripts, whose `Fetch Skia` (7.2 s amd64, 4.9 s arm64) and `Fetch PDFium` (10.5 s, 11.1 s)
+steps printed no provenance line at all, no second host and no completeness check. §1 of the blueprint
+claimed the fetches "log what they did" on the strength of the component runs; corrected in
+`6c53d30` on `mori/blueprint-evidence`, gate run 51850452403 job 160301796896 success 5/5,
+21:27:09Z → 21:27:14Z. Packaging inherits the hardening when `mori-toolkit#3` and `mori-framework#3`
+merge, and not before.
