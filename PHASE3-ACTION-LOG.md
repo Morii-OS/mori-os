@@ -393,6 +393,15 @@ pointed at the repository instead of at a quote. The `WebKit`, `Index` and `iso.
 blocks contain no apostrophe before their closing one, which is why the run had one
 passing container build and one failing one in the same image on the same architecture.
 
+**Both came from this phase, not from upstream.** The same scan over `main`'s `build.yml`
+— fetched from the API, not from the local branch — finds the first quote after each of its
+four openers to be that block's own closing one. Upstream's comments happened to contain no
+apostrophes; the sentences that split these two scripts were written here while fixing
+§6's upstream problems, and the review that passed them had no CI to run. That is the
+honest framing for whoever reads mori-packaging#2: the quoting was introduced by the same
+branch that documents the fix for it, and only the extraction and the lint in `1096629`
+make it expensive to repeat.
+
 Reproduced on this laptop, with the same shape and a `docker` on `PATH` that only prints
 the arguments it was given (`/tmp/mori-ci/quote/step.sh`):
 
@@ -777,6 +786,14 @@ only scripts that survive on purpose are the two committed ones —
    parsing and local execution. Nothing about §5's four requirements is confirmed by a
    run that has not finished, and `build.yml` has no `pull_request` trigger, so a pull
    request shows no checks: CI on a branch only happens when someone dispatches it.
+   And because §1 leaves `main` alone until the owner merges, everything §6 fixed is
+   still live there: `main`'s `build.yml` has `PUBLISHED: https://download.cutefish.org/debian`,
+   `BUCKET: cutefish-deb`, and a `Publish` job gated only on `install` succeeding, with a
+   nightly at 18:00 UTC. Tonight's nightly clones upstream projects and names upstream's
+   bucket; it cannot reach it — no secrets are configured, so the `aws` step errors — but
+   **the R2 secrets must not be added to this organisation before mori-packaging#2 is
+   merged**, because at that point an unattended nightly would `aws s3 sync --delete`
+   against a distribution that is not Mori's (§6).
 8. Narrow the token to the repositories and permissions actually used, and rotate
    the one that appeared in chat. Give it **Contents: Read and write** if the
    branches here are to be pushed (§3.2), and nothing above that.
