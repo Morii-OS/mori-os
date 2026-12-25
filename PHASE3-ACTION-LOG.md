@@ -460,8 +460,23 @@ WebKit did — both of its build jobs had already failed, and `Repository` is sk
 needed job fails — and what was left to learn from it, whether WebKit compiles on a second
 architecture, is measured by the validating run with the fix in place. `WebKit arm64`
 finished and passed on its own before the cancellation; its artifact is retained.
-**Until `51797410437` reports, §6 is validated by parsing, local execution, and one green
-container build on GitHub — not by a full green workflow.**
+
+`iso.yml` was dispatched on the same commit at 14:29 UTC — its `concurrency` group is `iso`,
+so it ran beside the package build instead of waiting behind it — because
+`iso/ci-build.sh` changed how that container is mounted (`-v "$PWD:/work"`, `-w /work/iso`)
+and only a run proves such a change. **It passed in 9 m 48 s**: `Build time`,
+`Debian 13 arm64`, `Debian 13 amd64` and `Front page` green, artifacts
+`cutefish-1.0-nightly-20261225-1429-arm64` at 1,676,595,528 bytes and the amd64 at
+1,657,777,023, retained seven days
+([run 51799836088](https://github.com/Morii-OS/mori-packaging/actions/runs/51799836088)).
+Two architectures built an installable image through the extracted script, with
+`publish: false`, `BUCKET` empty, and nothing uploaded anywhere.
+
+At 14:39 UTC the package run has `Changes` — including the new quoting check — and both
+`WebKit` jobs green, with `Debian 13 arm64` 15 minutes into its `Build` step and amd64 13.
+The point where the previous run died, 46 seconds in, is behind both of them. **Until that
+run reports, §6 is validated by parsing, local execution, a green ISO workflow and the jobs
+above — not yet by a full green package workflow.**
 
 ## 7. Dependencies (§4B)
 
