@@ -26,7 +26,7 @@ So there are three separate layers, and each has to be migrated on its own sched
 | Layer | Today | Mori target |
 |---|---|---|
 | Source of truth for reading and editing code | `github.com/cutefishos` | `github.com/Morii-OS`, with Cutefish as `upstream` — **done** |
-| Building components from source | `packaging/debian/build.sh` over upstream checkouts | the same script over Mori checkouts — **needs the naming bridge in Part B first; no build has been run** |
+| Building components from source | `packaging/debian/build.sh` over upstream checkouts | the same script over Mori checkouts — **done: `project-map` resolves the names (Part B), and Phase 3 built through it** |
 | Installed packages on the running system | `download.cutefish.org` APT repository | a Mori APT repository — **does not exist yet** |
 
 ## Part A — The remote model
@@ -77,56 +77,49 @@ The workspace used for the migration is laid out the way the build script expect
   commit-branding.sh, create-prs.sh, test_id_compat.py
 ```
 
-### The naming mismatch that blocks a Mori build
+### The naming mismatch, and how the build resolves it now
 
 `debian/build.sh` takes its arguments from the **`versions`** file and resolves each one as
-`$SOURCES/$project` — a sibling checkout named exactly as the *upstream* project (line 204:
-`src="$SOURCES/$project"`). The Mori repositories are renamed; the packaging is not. So the Mori
-checkout names do not match what the script looks for, and `build.sh mori-toolkit` fails with
-`Error: mori-toolkit is not in versions`.
+`$SOURCES/$project` — a sibling checkout named exactly as the *upstream* project. The Mori
+repositories are renamed; the packaging is not. So the Mori checkout names did not match what the
+script looked for, and `build.sh mori-toolkit` failed with `Error: mori-toolkit is not in versions`,
+while `build.sh cutefish-toolkit` failed the checkout guard because no directory of that name
+existed.
 
-This is the first real packaging task: either the layout is bridged with symlinks, or `versions`,
-`debian/<project>/` and the changelog source names are re-targeted to Mori. Symlinks are the
-non-invasive option:
+This is resolved, in `mori-packaging` on branch `mori/build-name-resolution`. The option chosen is
+the mapping, not the symlinks: **`mori-packaging/project-map`** holds one line per project, the
+`versions` name and the directory that holds its checkout, and `build.sh` reads it. The pairing is
+written down once and three tools read the same file — `debian/build.sh`,
+`debian/project-source.sh` (what CI asks) and `../mori-os/scripts/name-bridge.sh` (optional
+compatibility symlinks, which nothing in the build needs).
 
 ```shell
-cd ~/mori            # the directory holding mori-packaging and the component checkouts
-ln -s mori-toolkit               cutefish-toolkit
-ln -s mori-framework             cutefish-framework
-ln -s mori-qt-plugins            qt-plugins
-ln -s mori-icon-theme            icons
-ln -s mori-wallpapers            wallpapers
-ln -s mori-core                  cutefish-core
-ln -s mori-display-manager       cutefish-dm
-ln -s mori-files                 filemanager
-ln -s mori-terminal              terminal
-ln -s mori-xdg-desktop-portal    xdg-desktop-portal-cutefish
-ln -s mori-settings              settings
-ln -s mori-system-monitor        system-monitor
-ln -s mori-disk-utility          disk-utility
-ln -s mori-clock                 clock
-ln -s mori-text-editor           text-editor
-ln -s mori-video-player          video-player
-ln -s mori-calendar              calendar
-ln -s mori-calculator            calculator
-ln -s mori-preview               preview
-ln -s mori-compositor            cutefish-compositor
-ln -s mori-computer-use          cutefish-computer-use
-ln -s mori-installer             cutefish-installer
-ln -s mori-webkit                cutefish-webkit
+cd ~/Projects/Mori-OS/mori-packaging
+./debian/build.sh --map               # every project, its checkout, its commit
+./debian/build.sh cutefish-toolkit    # the versions name, resolved to mori-toolkit
 ```
+
+Symlinks stay available for a script or a pasted command line that still uses the old names, but they
+are no longer the mechanism a build depends on, which was the point: a link farm is invisible to CI,
+lives outside Git, and fails silently if one link is missing.
 
 | `versions` entry | Mori checkout | Note |
 |---|---|---|
-| 23 entries above | 23 `mori-*` repositories | linked by symlink |
+| 23 mapped entries | 23 `mori-*` repositories | resolved through `project-map` |
 | `cutefish-desktop` | *no checkout* | `3.0 (native)`; built from the packaging tree alone, version pinned to `1.0` |
 | `cutefish-ghostty-vt` | *no repository in either org* | built from pinned ghostty release tarballs via `debian/cutefish-ghostty-vt/upstream`, verified by SHA-256 and minisign, built with Zig 0.17.1 |
-| `plymouth-theme` | **no Mori repository exists** | needs the boot-theme repo approved before a full build is possible |
+| `plymouth-theme` | **no Mori repository exists** | documented as a gap rather than bridged: `debian/plymouth-theme/MISSING.md` |
+
+`plymouth-theme` is the one entry no mapping can fix, because there is nothing to point it at. Its
+directory carries a `MISSING.md`, and `build.sh` treats that file as the signal to leave the project
+out of every build, host and CI alike, printing the reason instead of failing; naming it explicitly
+is an error. Fetching `cutefishos/plymouth-theme` in its place is not an option the tooling offers.
 
 `mori-packaging` is itself one of the migrated repositories and is the workspace anchor; `mori-os`
 carries documentation and has no packaging entry. Neither is passed to `build.sh`.
 
-Both halves of this were checked in the workspace rather than assumed:
+The failing commands above were the evidence for the change, recorded when the script had no map to
+read:
 
 ```
 $ mori-packaging/debian/build.sh mori-toolkit
@@ -135,14 +128,12 @@ Error: mori-toolkit is not in versions
 $ mori-packaging/debian/build.sh --list cutefish-toolkit
 cutefish-toolkit
 
-# without the symlink, build.sh's own checkout guard fails:
+# before the map existed, build.sh's own checkout guard failed:
 Error: /data/work/src/cutefish-toolkit is not a Git checkout with a commit
-# with  ln -s mori-toolkit cutefish-toolkit  the same guard resolves the checkout:
-ffbc7e7   (HEAD -> main, tracking origin/main, clean)
 ```
 
-No build was run: `build.sh` would invoke `dpkg-buildpackage`, and this migration publishes no
-packages.
+Phase 3 ran real builds through the map — the results, including which projects build and which do
+not, are in `PHASE3-ACTION-LOG.md` in the same workspace as these documents.
 
 
 ## Part C — The laptop: exact, reversible procedure
