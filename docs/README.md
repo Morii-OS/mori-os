@@ -1,16 +1,26 @@
-# Cutefish Documentation
+# Mori OS documentation
 
-Documentation for the Cutefish desktop.
+Documentation for the Mori desktop: what it is made of, how to build it, and the
+rules it is designed by. Mori is a derivative of the Cutefish OS project, and the
+component names below are upstream's, kept because they are the names of the code
+that runs.
 
 - [Architecture](architecture.md): the processes, libraries and
   protocols that make up the desktop, and how a frame and an input event
   travel through them.
-- [Building Cutefish from Source](building.md): build the desktop and
-  install it on an existing Linux distribution.
 - [Local Development on the Mori OS Laptop](LOCAL_DEVELOPMENT.md): the
   Mori workspace layout, the origin/upstream remote model, and how to
-  branch, build and integrate without touching the installed system.
-- [Adding a Language](translating.md): translate Cutefish into a new
+  branch, build and integrate without touching the installed system. This is
+  the guide for building Mori itself.
+- [Building Cutefish OS from source](building.md): upstream's own build guide,
+  kept for the component table and the dependency notes. It clones
+  `cutefishos/*` and does not build Mori.
+- [Adding a Language](translating.md): translate the desktop into a new
   language or correct an existing translation.
 - [Design Rules](design-rules.md): layout rules for insets and scroll
   bars in rounded windows, panels and cards.
+
+Outside `docs/`: [the repository map](../REPOSITORY_MAP.md) for which repository
+holds what, [CONTRIBUTING.md](../CONTRIBUTING.md) for the design rules a change is
+expected to follow, and [UPSTREAM_ATTRIBUTION.md](../UPSTREAM_ATTRIBUTION.md) for
+what Mori owes the projects it is built on.
