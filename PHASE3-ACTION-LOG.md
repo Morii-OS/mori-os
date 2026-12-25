@@ -313,7 +313,7 @@ All seven are open, `MERGEABLE`, and based on `main`:
 
 | Repo | PR | Branch | Size | Review |
 |---|---|---|---|---|
-| `mori-os` | #1 Establish the Mori OS foundation documentation | `mori/foundation` | 9 files +1311/−20 | Approve. This is where `PROJECT_VISION.md`, `ARCHITECTURE.md`, `REPOSITORY_MAP.md`, `UPSTREAM_ATTRIBUTION.md`, `DEVELOPMENT_SETUP.md`, `MIGRATION_STATUS.md` and `ROADMAP.md` come from; none of them exist on `main` yet, which is why Phase 2 could only cite the PR branch. Two corrections worth making: `REPOSITORY_MAP.md` says nine repositories are renamed, which is true of names changed beyond the `mori-` prefix but understates the build problem — 23 of 23 directories differ from their `versions` entry, which is what `project-map` records. `DEVELOPMENT_SETUP.md` should lose any "install everything with apt" advice now that `LOCAL_DEVELOPMENT.md` exists. |
+| `mori-os` | #1 Establish the Mori OS foundation documentation | `mori/foundation` | 9 files +1311/−20, plus four Phase 3 commits | Approve. This is where `PROJECT_VISION.md`, `ARCHITECTURE.md`, `REPOSITORY_MAP.md`, `UPSTREAM_ATTRIBUTION.md`, `DEVELOPMENT_SETUP.md`, `MIGRATION_STATUS.md` and `ROADMAP.md` come from; none of them exist on `main` yet, which is why Phase 2 could only cite the PR branch. The two corrections flagged at review time were then made on this branch: `REPOSITORY_MAP.md` said nine repositories are renamed — true of names changed beyond the `mori-` prefix, but it understated the build problem, so the section now also states that none of the 25 keeps its upstream name and that all 23 a build checks out differ from their `versions` entry, which is what `project-map` records. `DEVELOPMENT_SETUP.md` had the blind-install and symlink advice removed. |
 | `mori-packaging` | #1 Release the system as Mori OS in os-release | `mori/system-identity` | 3 files +23/−9 | Approve after the three consumers. Sets `ID=mori`, keeps `ID_LIKE=debian` and `VERSION_CODENAME=trixie`, and leaves package names, D-Bus and Wayland identifiers alone. `HOME_URL`/`PRIVACY_POLICY_URL` point at the organisation with no privacy policy behind them — cosmetic, but fix before a public release. |
 | `mori-core` | #1 Name the session Mori OS in the display manager | `mori/session-branding` | 1 file +2/−2 | Approve. Session `.desktop` `Name`/`Comment` only. |
 | `mori-files` | #1 Recognise ID=mori as this desktop's own system | `mori/os-release-compat` | 1 file +13/−1 | Approve. Accepts both `ID=cutefish` and `ID=mori`, quoted or not. |
@@ -335,25 +335,58 @@ All seven are open, `MERGEABLE`, and based on `main`:
 
 None were merged, and no PR was commented on or closed.
 
+### 9.2 The two branches Phase 3 made, and how they stack
+
+`mori-packaging` has `mori/build-name-resolution` (`154d667`…`aad7afe`: the resolver, the
+documented-gap behaviour, the CI corrections, the README) and `mori-os` has
+`mori/dev-environment` (`4e3aa0f`…`5273067`: the local guide, the two scripts, the action logs).
+Neither is on GitHub — the token cannot write contents (§3.2) — so they are recorded here as branches
+to push, and the commits are the evidence.
+
+`mori/dev-environment` was rebased onto `mori/foundation` rather than left beside it, because it
+links to files only that branch creates (`REPOSITORY_MAP.md`, `UPSTREAM_ATTRIBUTION.md`) and
+replaces text in it. The rebase rewrote three commits that had never been pushed, which is the one
+case where rewriting is free.
+
+So `mori-os` merges as a stack: **PR #1 (`mori/foundation`) first**, then a second pull request from
+`mori/dev-environment` against `main`, which will show only the local-development guide, the scripts
+and the logs. In `mori-packaging`, `mori/build-name-resolution` and PR #1 (`mori/system-identity`)
+are siblings off `main` with no shared files, so they merge in either order.
+
+For Phase 4, once the credential can write: push both Phase 3 branches, open pull requests against
+`main` for each, and let a human merge — in the order above.
+
 ## 10. Documentation (§10)
 
 | Document | State |
 |---|---|
 | `mori-os/docs/LOCAL_DEVELOPMENT.md` | Written in Phase 2, substantially rewritten here: `project-map`/`--map` instead of the bridge, the inspect-not-install rule and the version-ordering reason, the three dependency gaps with their simulations, the Zig command line, and an authentication section that describes what exists rather than the Phase 2 plan. |
 | `mori-os/docs/README.md` | Phase 2 index entry kept. |
-| `mori-os/.gitignore` | Phase 2 `!/scripts/` exception kept, so the tooling is tracked despite the ignore rules. |
-| `mori-packaging/project-map`, `debian/project-source.sh`, `debian/plymouth-theme/MISSING.md` | New in §4/§5 — the mapping reference, the CI doc and the boot-theme doc are these files. |
-| `PHASE3-ACTION-LOG.md` | This file. |
-| `PROJECT_VISION.md`, `ARCHITECTURE.md`, `REPOSITORY_MAP.md`, `UPSTREAM_ATTRIBUTION.md`, `DEVELOPMENT_SETUP.md`, `MIGRATION_STATUS.md`, `ROADMAP.md` | On the `mori-os` PR #1 branch, not on `main`, so not edited here; the two corrections worth folding into that PR are in §9. |
+| `mori-os/.gitignore` | `!/scripts/` from Phase 2 kept, and `!/PHASE*-ACTION-LOG.md` added — `/*` is ignored by design, so a document needs an explicit exception to be tracked at all. |
+| `mori-packaging/project-map`, `debian/project-source.sh`, `debian/plymouth-theme/MISSING.md` | New in §4/§5 — the mapping reference, the CI doc and the boot-theme doc are these files. The map's own comment was corrected in §4's follow-up: it still told the reader to pass `--skip plymouth-theme`, which stopped being true when `MISSING.md` became the signal. |
+| `mori-packaging/README.md` | Rewritten where it described a workspace Mori does not have: the symlink step, the publishing APT repository, `--install` as the default mode, and CI that publishes on push. §5's document list calls this the CI doc it was not. |
+| `PHASE3-ACTION-LOG.md`, `PHASE2-ACTION-LOG.md` | This file and its predecessor. Both sat at the workspace root, which is not a repository, so neither was in Git; both are now in `mori-os` on `mori/dev-environment` and indexed from its README. |
+| `PROJECT_VISION.md`, `ARCHITECTURE.md`, `REPOSITORY_MAP.md`, `UPSTREAM_ATTRIBUTION.md`, `DEVELOPMENT_SETUP.md`, `MIGRATION_STATUS.md`, `ROADMAP.md` | On the `mori-os` PR #1 branch, not on `main`. Phase 3 first cited the branch, then — once it could check the branch out — added four commits to it: the two corrections in §9, the unsafe-instruction fixes below, and the licensing re-check. |
+| Licensing record (§11 of the brief) | `UPSTREAM_ATTRIBUTION.md` on `mori/foundation`: the gap table corrected for what the trees actually carry, and a Phase 3 re-check section with the four flagged repositories plus `mori-terminal`'s statically linked notices. |
 | Testing instructions | §8 and the header of `scripts/check-deb-contents.sh`. |
 | Known limitations | §12. |
 | Rollback procedures | §11. |
 
-Unsafe instructions corrected in the process: `docs/building.md`-style "install the
-dependencies, then `build.sh --install`" advice is now explicitly scoped to a
-container in `LOCAL_DEVELOPMENT.md`, blind package installation is replaced by
-simulated transactions, and the metapackage build is listed as something not to
-install here.
+Unsafe instructions corrected, in the documents where they were written rather than in a warning
+added beside them:
+
+- `docs/building.md` §3 ran `sudo cmake --install` into `/usr` of the machine doing the building,
+  which on this laptop would replace the running desktop file by file with no package manager
+  tracking it. The section now says whose machine that is for and points at `debian/build.sh`.
+- `docs/building.md` §1 asks for a long dependency list with no check. It now leads with
+  `apt-get -s install … | grep '^Remv'` and the `libmpv-dev`/`libjack-jackd2-0` case that makes it
+  matter, with the chroot as the answer when a dependency will not coexist.
+- `DEVELOPMENT_SETUP.md` Part B prescribed 23 hand-made symlinks and recorded that no build had been
+  run. Both are gone; the map and the builds replace them.
+- `mori-packaging/README.md` said CI publishes snapshots on every push. It does not, and cannot while
+  the bucket variables are empty.
+- `LOCAL_DEVELOPMENT.md` scopes `build.sh --install` to the container and says why a local package is
+  versioned above the installed one.
 
 ## 11. Rollback
 
