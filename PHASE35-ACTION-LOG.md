@@ -270,7 +270,7 @@ container, triggered by the `mori/ci-owns-build` pull request in each repository
 |---|---|---|---|---|---|
 | `mori-calendar` | [#1](https://github.com/Morii-OS/mori-calendar/pull/1) | [51819281951](https://github.com/Morii-OS/mori-calendar/actions/runs/51819281951) | 160202188386 | 92 passed, 0 failed (2.77 s) | success |
 | `mori-clock` | [#1](https://github.com/Morii-OS/mori-clock/pull/1) | [51819285934](https://github.com/Morii-OS/mori-clock/actions/runs/51819285934) | 160202201054 | 218 passed, 0 failed (39.48 s) | success |
-| `mori-compositor` | [#2](https://github.com/Morii-OS/mori-compositor/pull/2) | [51819294557](https://github.com/Morii-OS/mori-compositor/actions/runs/51819294557) | — | — | still running when this was written |
+| `mori-compositor` | [#2](https://github.com/Morii-OS/mori-compositor/pull/2) | [51819294557](https://github.com/Morii-OS/mori-compositor/actions/runs/51819294557) | 160202227752 | 183 passed, 0 failed (114.44 s) | success |
 | `mori-core` | [#2](https://github.com/Morii-OS/mori-core/pull/2) | [51819595628](https://github.com/Morii-OS/mori-core/actions/runs/51819595628) | 160203203048 | 31 passed, 0 failed across 11 ctest projects | success |
 | `mori-disk-utility` | [#1](https://github.com/Morii-OS/mori-disk-utility/pull/1) | [51819298298](https://github.com/Morii-OS/mori-disk-utility/actions/runs/51819298298) | 160202240456 | 301 passed, 0 failed (5.07 s) | success |
 | `mori-display-manager` | [#1](https://github.com/Morii-OS/mori-display-manager/pull/1) | [51819302262](https://github.com/Morii-OS/mori-display-manager/actions/runs/51819302262) | 160202254217 | 2 passed, 0 failed (31.94 s) | success |
@@ -289,11 +289,12 @@ container, triggered by the `mori/ci-owns-build` pull request in each repository
 | `mori-wallpapers` | [#1](https://github.com/Morii-OS/mori-wallpapers/pull/1) | [51819363931](https://github.com/Morii-OS/mori-wallpapers/actions/runs/51819363931) | 160202444652 | **none registered** | success |
 | `mori-xdg-desktop-portal` | [#1](https://github.com/Morii-OS/mori-xdg-desktop-portal/pull/1) | [51819368701](https://github.com/Morii-OS/mori-xdg-desktop-portal/actions/runs/51819368701) | 160202460386 | 1 passed, 0 failed (1.44 s) | success |
 
-Seventeen of the nineteen finished jobs ran tests; the other two — `mori-icon-theme` and
-`mori-wallpapers` — compiled and installed with none registered, and say so. The counts came from the
+All twenty runs in the table finished and every job succeeded. Eighteen of them ran tests; the
+other two — `mori-icon-theme` and `mori-wallpapers` — compiled and installed with none registered,
+and say so. The counts came from the
 job logs: the runner-side summary endpoint (`GET /actions/runs/<id>/summary`) returns 404 for these
 jobs, because `ci/report-tests.sh` writes only to `$GITHUB_STEP_SUMMARY`, which the API does not
-expose for a self-hosted job. **2,223 tests passed, 0 failed, 0 skipped.**
+expose for a self-hosted job. **2,406 tests passed, 0 failed, 0 skipped.**
 
 `mori-calculator` proved the reusable workflow before any of this, and is not in the table because its
 branch is `mori/ci-owns-build` against PR #1: run
@@ -306,14 +307,14 @@ repository defines no `timing` label, verified by grep, so nothing was excluded 
 ### 8.1 Why these are real builds and not cache replays
 
 `Restore the compiler cache` searched `ccache-trixie-<run id>` and printed **`Cache not found for
-input keys:`** in every one of the nineteen jobs — a miss by run id is by design, so each job had
-nothing to replay. `Restore Skia` searched
+input keys:`** in every one of the twenty jobs — a miss by run id is by design, so each job had
+nothing to replay (`mori-compositor` took 114 s of ctest alone, which a replay would not). `Restore Skia` searched
 `skia-trixie-246589f5013ce969f4d2168bf39e0604e15959f1617a8a73106317cfb66d35ee` and missed on every
 repository that lists Skia, with `third_party/skia` objects compiled in the log; it was **skipped**
 for `mori-icon-theme`, `mori-qt-plugins` and `mori-wallpapers`, which is what their dependency rows
 say, and a skipped cache step is not counted as a build of anything.
 
-Step `5 Build the released packages` was skipped in eighteen jobs and **succeeded in one**:
+Step `5 Build the released packages` was skipped in nineteen jobs and **succeeded in one**:
 `mori-terminal` declares `released: cutefish-ghostty-vt`, so `ci/build-released.sh` cloned
 `Morii-OS/mori-packaging` at `main`, ran `debian/build.sh --install cutefish-ghostty-vt`, printed
 `==> [cutefish-ghostty-vt] OK`, installed `cutefish-ghostty-vt-dev_1.0.1-1_amd64.deb`, and the
