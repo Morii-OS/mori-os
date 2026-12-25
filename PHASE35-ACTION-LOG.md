@@ -1231,3 +1231,36 @@ claimed the fetches "log what they did" on the strength of the component runs; c
 `6c53d30` on `mori/blueprint-evidence`, gate run 51850452403 job 160301796896 success 5/5,
 21:27:09Z → 21:27:14Z. Packaging inherits the hardening when `mori-toolkit#3` and `mori-framework#3`
 merge, and not before.
+
+### 10.17 Re-count for the report, one measurement error of my own, and 47 tags nobody wrote about
+
+Before writing the final report every org-level number was measured again rather than quoted from
+earlier sections.
+
+**Runs.** 91 workflow runs across 24 of the 29 repositories, all now terminal: **79 success, 10
+failure, 1 cancelled, 1 skipped**, triggers 59 `pull_request`, 24 `push`, 8 `workflow_dispatch`. The
+two new mori-os gate runs (51845039830, 51850452403) and the finished packaging chain-tip run are what
+§10.15 counted as 89 with one in progress; nothing regressed.
+
+**An error in my own measurement, disclosed because it touches a claim I have made repeatedly.** The
+first pass summed environments with `gh api repos/Morii-OS/<repo>/environments --jq 'length'` and got
+**58**. That is wrong: the endpoint answers with an object, and `length` of an object counts its
+*keys*, not its environments. Re-measured with
+`if type=="array" then length else (.environments|length) end`, the real total is **0 environments**,
+and 0 secrets and 0 variables at both repository and organisation level
+(`/orgs/Morii-OS/actions/{secrets,variables}` → `total_count: 0`). The claim in §10.14 and §10.15 was
+therefore right by luck and is right by measurement now. Nothing in the organisation has a secret, a
+variable, or an environment, which is the structural reason no workflow can publish even if a tick were
+wrong.
+
+**47 tags that this log never mentioned.** They sit on nine repositories and they are upstream's, not
+Mori's, all plain version numbers pointing into the inherited history:
+`mori-framework` (5) `0.7 0.5 0.4 0.2 0.1`; `mori-core` (7) `0.8 0.7 0.5 0.4 0.3 0.2 0.1`;
+`mori-files` (7) same; `mori-settings` (7) same; `mori-icon-theme` (7) same; `mori-qt-plugins` (4)
+`0.5 0.3 0.2 0.1`; `mori-terminal` (3) `0.7 0.5 0.4`; `mori-calculator` (3) `0.4 0.3 0.1`;
+`mori-wallpapers` (4) `1.0 0.4 0.2 0.1`. All 47 are annotated nowhere near a Mori release: **0 GitHub
+Releases exist org-wide**, so no tag has an attached release, and `mori-packaging` — the repository
+that would carry a product tag — has **0 tags**. They were left alone because deleting or moving tags
+is removing history, which is outside what this phase was allowed to do; they belong in the owner's
+Phase 4 list as "decide whether Mori's first version tags replace the inherited ones or start from a
+higher number", alongside the version policy in §3 of the blueprint.
