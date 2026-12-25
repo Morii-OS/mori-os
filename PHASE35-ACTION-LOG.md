@@ -710,7 +710,8 @@ that script runs on every framework build regardless.
 
 Runs for these two heads were dispatched and **still in progress** when this was written:
 [51829140574](https://github.com/Morii-OS/mori-toolkit/actions/runs/51829140574) and
-[51829154206](https://github.com/Morii-OS/mori-framework/actions/runs/51829154206).
+[51829154206](https://github.com/Morii-OS/mori-framework/actions/runs/51829154206). Both are
+reported complete, at job and step level, in §10.9.
 
 ### 10.8 What this closes from §9, and what it does not
 
@@ -728,3 +729,140 @@ Runs for these two heads were dispatched and **still in progress** when this was
 - Items 1–7, 9, 12 and 13 are unchanged by this section. `mori-packaging` PRs #1–#6 carry items 1–5
   and 12, `mori-os` #5 carries item 6's replacement plan, item 9's cache evidence is §8.4 and §10.2,
   and item 13 is a correction to a *finished* document that §10.2 supersedes.
+
+### 10.9 The two fetch PRs, with their runs read at step level
+
+Both runs finished after §10.7 was written. Neither green check rests on a cache restore.
+
+| repository | run | head | job | steps | window | tests |
+|---|---|---|---|---|---|---|
+| `mori-toolkit` | [51829140574](https://github.com/Morii-OS/mori-toolkit/actions/runs/51829140574) | `4687bf9` | 160233637598 `build / trixie` | **success**, 15/16 (step 5 `Build the released packages` skipped) | 18:27:18Z → 18:43:09Z | `100% tests passed, 0 tests failed out of 765` |
+| `mori-framework` | [51829154206](https://github.com/Morii-OS/mori-framework/actions/runs/51829154206) | `7030748` | 160233681821 `build / trixie` | **success**, 16/17 (the same skipped step) | 18:27:24Z → 18:38:19Z | `100% tests passed, 0 tests failed out of 198` |
+
+The only skipped step in either is `Build the released packages`, which belongs to the released-package path of the recipe and not to these two repositories;
+nothing that was supposed to compile was skipped. The totals are the same as the pre-change runs on `mori/readme-identity` —
+51826131404 job 160224018860 (765) and 51826091559 job 160223894242 (198), both `100% tests
+passed, 0 tests failed` — so the hardening changed the fetch, not the code under test.
+
+The fetches ran for real, and the logs say so:
+
+- toolkit, 18:28:25Z: `Cache not found for input keys: skia-trixie-1c87bdcf10af78e8655d487d3eee6cd7500b9f65132158f0b68bd8e02e655feb`;
+  18:28:26Z `fetching chrome/m156 (ea1e651d7a105f5ca327dfd65d28957957279e2e) from https://skia.googlesource.com/skia`;
+  18:28:28Z `got ea1e651d… from https://skia.googlesource.com/skia`; at the end
+  `Cache saved with key: skia-trixie-1c87bdcf…`, 60,467,626 bytes.
+- The same key under the old script (246589f5…, saved 18:19:58Z in run 51826131404) held
+  **60,543,369** bytes: **75,743 bytes more**, which is the `bazel/ example/ platform_tools/
+  site/ tools/` from §10.7 no longer in the vendored tree. The sparse-checkout fix shows up as a
+  smaller cache and a tree that contains its own `BUILD.gn`.
+- framework, 18:34:19Z: `fetching chromium/8158 (99da130a26ad610843d041a509efd8ea68cc05b7) from
+  https://pdfium.googlesource.com/pdfium`, `got …` one second later. No `serves … as tree …; not
+  using it` line means the pinned tree matched; no `did not work, trying` line means the primary
+  host served it; `public/fpdfview.h` and `fpdfsdk/fpdf_view.cpp` were then used to build 591
+  objects, which is the sentinel check passing on a runner rather than in `/tmp`.
+
+**What the framework run does not prove about Skia** — worth recording, because it decides a merge
+order. `Morii-OS/.github`'s dependency step is
+
+```
+git clone --quiet --depth 1 "https://github.com/Morii-OS/$dependency.git" "src/$dependency"
+```
+
+which clones the **default branch**. So mori-framework's run built Skia through `mori-toolkit@main`'s
+fetch script, not the hardened one, and the cache key is the measurement: that run looked for and
+saved `skia-trixie-246589f5013ce969f4d2168bf39e0604e15959f1617a8a73106317cfb66d35ee`, while the
+toolkit run produced `1c87bdcf…`. The key hashes `src/mori-toolkit/scripts/fetch-skia.sh` and
+`cmake/Skia.cmake` (`build-component.yml:113`), so different scripts, different keys. Two
+consequences: merging `mori-toolkit#3` is what actually puts the hardened fetch underneath
+framework builds, and the first framework build after that refetches Skia. And the script on `main`
+contains **no `echo` or `printf` at all** — that is why the framework log has no Skia lines, and
+why "a 60 MB vendored tree arrived, from wherever, silently" was the condition being fixed.
+
+### 10.10 Packaging: the run, the label, the guards, and what has never been published
+
+Run [51816851269](https://github.com/Morii-OS/mori-packaging/actions/runs/51816851269)
+(`mori/packaging-identity`, head `2f1fff7`, `workflow_dispatch`), read at job level at 18:56:27Z, with the two WebKit jobs still on their container build:
+
+| job | id | result | steps | window |
+|---|---|---|---|---|
+| Changes | 160219991772 | success | 6/6 | 17:52:24Z → 17:52:38Z |
+| Debian 13 arm64 | 160220102040 | **success** | 12/12 | 17:52:43Z → 18:33:01Z |
+| Debian 13 amd64 | 160220102027 | **success** | 12/12 | 17:52:41Z → 18:40:11Z |
+| WebKit amd64 | 160220101998 | in progress | 6/10 | 17:52:41Z → |
+| WebKit arm64 | 160220102036 | in progress | 6/10 | 17:52:43Z → |
+
+Artifacts from the two completed build jobs: `packages-arm64` 77,748,960 bytes and
+`packages-amd64` 80,612,292 bytes. `Repository`, `Install` and `Publish` were not in the job list
+yet — they need the WebKit jobs to finish, so the absence is "not created", not "skipped".
+
+**PR #7, `mori/test-status` `26d67b7`** — `debian/ci/test-status.sh` plus a
+`Say what this build tested` step in the `build` job and an unconditioned one in the `webkit` job,
+after `Build` and before `Upload packages`. It reads the rules files rather than a hardcoded list, so
+it cannot drift, and it never fails a build. Measured over the 26 rules files: **16** pass
+`-DBUILD_TESTING=OFF`, **1** empties the recipe (`cutefish-webkit`, "The API tests are not built."),
+**6** have no override, and **3** run their own commands (`qt-plugins` `dbus-run-session --
+dh_auto_test`, `cutefish-computer-use` `cargo test --release --offline`, `cutefish-ghostty-vt`
+`zig build test-lib-vt`, under `nocheck`). **17 of 26 packaged projects are therefore compiled in
+the repository build without their tests being run** — previously nothing in the job said so, and
+"packages built green" was being read as though it covered the tests.
+
+**`mori/iso-identity` guards, run rather than asserted.** In a detached worktree of the branch, with
+`live-build` installed, three invocations of `iso/build.sh`:
+
+| input | result |
+|---|---|
+| `MORI_APT_LINE` unset | exit 1 — `MORI_APT_LINE is not set. Name the APT archive Mori operates; there is no Mori archive published yet, so a build without one is not possible.` |
+| `MORI_APT_LINE="deb [signed-by=/usr/share/keyrings/cutefish.asc] https://download.cutefish.org/debian trixie-nightly main"` | exit 1 — `MORI_APT_LINE names an archive Mori does not operate:` |
+| valid Mori-shaped line + `MORI_APT_KEY="https://download.cutefish.org/mori.asc"` | exit 1 — `MORI_APT_KEY comes from a host Mori does not operate:` |
+
+Each exits before `lb config`, and `git status --porcelain` was empty afterwards: no rendered
+archive file, no `lb clean`, no build tree, **no ISO**. YAML parses for `iso.yml`, `pages.yml` and
+`build.yml`; `bash -n` passes for `iso/build.sh`, `iso/ci-build.sh`, `web/publish.sh`,
+`web/index.sh`, `debian/publish.sh`, `debian/ci/build-packages.sh`; the Changes job's quoting lint
+finds no `[b]ash -e[a-z]*o pipefail -c '` hits on `mori/packaging-identity`, `mori/iso-identity`,
+`mori/readme-identity` or `mori/test-status`.
+
+**Mori has published nothing, and here is the measurement of that** rather than the assertion:
+
+- `mori-packaging` has **0 repository secrets, 0 variables, 0 environments**, and `has_pages` is
+  false. So the `Front page` steps that read green in runs 51642924778 (job 159643128451, 5/5) and
+  51799836088 exited at `R2 is not configured; skipping`. A green Publish step is not a publish.
+- 14 artifacts exist. Unauthenticated `GET …/actions/artifacts` returns HTTP 200 (metadata), while
+  `GET …/artifacts/{id}/zip` returns **HTTP 401** — nothing is publicly downloadable.
+- Four of those artifacts are live images: `cutefish-1.0-nightly-20261224-1830-amd64`
+  1,657,705,977 B, `-arm64` 1,676,529,038 B (both on `main`, run 51642924778), and
+  `cutefish-1.0-nightly-20261225-1429-arm64` 1,676,595,528 B, `-amd64` 1,657,777,023 B (run
+  51799836088) — **6,668,607,566 bytes of upstream-fed images**, all built while
+  `iso/config/archives/cutefish.list` was the archive. They are not Mori releases and are not
+  described as such anywhere; deleting them is the owner's call.
+- `https://morii-os.github.io` is still 404 (§10.5).
+
+Findings were posted as comments: [mori-packaging#5](https://github.com/Morii-OS/mori-packaging/pull/5#issuecomment-8073812891),
+[mori-packaging#6](https://github.com/Morii-OS/mori-packaging/pull/6#issuecomment-8073813135),
+[mori-os#6](https://github.com/Morii-OS/mori-os/pull/6#issuecomment-8073939517).
+
+### 10.11 The documentation prose pass, and the totals after it
+
+`docs/architecture.md` was the last Mori-tree document that spoke as upstream: it opened "How the
+Cutefish desktop is put together" with no framing, and its *Building and shipping* section said
+packages "are published to the APT repository at download.cutefish.org, with signed build
+provenance for every file" — a sentence §10.10's measurements contradict for Mori. `docs/building.md`
+already carried the `<!-- identity: upstream -->` marker and the "a build done this way is not a
+Mori OS build" paragraph, so it needed nothing; the root `ARCHITECTURE.md` was written as Mori's
+from the start.
+
+`mori-os` PR [#6](https://github.com/Morii-OS/mori-os/pull/6) (`mori/docs-prose`, `001d3c4`, based on
+`mori/phase4-blueprint`) adds the marker and a framing paragraph naming the interface families that
+keep their names, says both organisations in the repository paragraph (linking `REPOSITORY_MAP.md`),
+separates upstream's archive from Mori's absence of one in *Building and shipping*, points at
+`PHASE4-BLUEPRINT.md`, and lists `ARCHITECTURE.md` in `docs/README.md` — the index offered seven
+documents and omitted the one architecture document Mori wrote. Run
+[51832302122](https://github.com/Morii-OS/mori-os/actions/runs/51832302122), job 160243700807
+`links, anchors, whose document this is`, **success**, 5/5 steps, 18:53:32Z → 18:53:37Z, printing
+`ok: 19 documents, links and anchors resolve (4 structural note(s))` — the same four notes as the
+base branch, so the new links resolve on a checkout.
+
+Org totals, re-measured across all 29 repositories with the API rather than recalled: **65 open
+pull requests, 0 merged** (`merged_at` null on every closed PR), **0 releases**, **0 repositories
+with discussions enabled**. Licences as in §10.4: 20 BSD-3-Clause, 3 GPL-3.0, 1 MIT, 1 NOASSERTION,
+4 with no recognised licence file — those four are owner decisions and are listed in
+`docs/LICENCES.md`.
