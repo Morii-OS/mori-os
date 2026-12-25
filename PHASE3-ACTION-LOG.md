@@ -261,6 +261,15 @@ Classification is the brief's: Passed / Failed / Not run / Blocked / Tested only
 isolation. "Passed" means `dpkg-buildpackage` produced a `.deb` from a Mori
 checkout. It does **not** mean the program was run.
 
+**21 of the 26 projects in `mori-packaging/versions` produced a package here**, as
+21 source packages and 39 binaries. None failed. The five that did not build are
+one documented gap (`plymouth-theme`, §5) and four with a reason in §8.2
+(`terminal`, `video-player`, `cutefish-computer-use`, `cutefish-webkit`). Of the 21,
+`cutefish-ghostty-vt` and `cutefish-framework` carry an explicit *compiled, not
+tested* caveat below. Of these 21, eighteen are also installed on this laptop, and
+§8.4 shows all eighteen were built from the very commit the running desktop's
+package came from.
+
 ### 8.1 Passed on this host, against the installed Debian 13 environment
 
 Built with `debian/build.sh <projects>`, no `--install`, results in
@@ -277,6 +286,29 @@ Built with `debian/build.sh <projects>`, no `--install`, results in
 | `wallpapers` | `mori-wallpapers` @ `d0e37fb` | `cutefish-wallpapers 1.0-1` | Passed (dependency of `filemanager`, pulled in by the ordering) |
 | `cutefish-ghostty-vt` | pinned tarballs, Zig 0.17.1 | `cutefish-ghostty-vt-dev 1.0.1-1` | Passed, with its tests unconfirmed: the archive fetched, both SHA-256s and the minisign signatures checked, compiled, and `cutefish-ghostty-vt-dev_1.0.1-1_amd64.deb` produced with the static library, headers and the `cutefish-ghostty-vt.pc` module. `debian/rules` runs `zig build test-lib-vt` before installing, and the build did not stop — `dpkg-buildpackage` reported no `make` failure — but the log carries two `failed command:` lines for test shards, so **the upstream test suite's verdict for this package is not established by this run.** It is recorded as compiled, not as tested. |
 | `cutefish-toolkit` | `mori-toolkit` @ `ffbc7e7` + fetched Skia | `cutefish-toolkit 1.0-1` | Passed: Skia fetched (114 MB, pinned `ea1e651d…`, `bin/gn` excluded from the tarball as the `vendor` file requires), 919/919 Skia objects then the toolkit to 100%, `cutefish-toolkit_1.0-1_amd64.deb` at 3.6 MB — 158 files across 218 paths |
+| `cutefish-framework` | `mori-framework` @ `9c61873` + fetched PDFium | `cutefish-framework 1.0-1` | Passed: 3.2 MB, 232 files, 23 minutes from the `.orig.tar.xz` at 16:04 to the `.deb` at 16:27, most of it the PDFium compile. The fetch failed twice (`Recv failure: Connection reset by peer`, then `GnuTLS recv error (-110)`) before a bounded retry loop got it through; §12 item 10. **No test verdict**: `debian/cutefish-framework/debian/rules` configures `-DBUILD_TESTING=OFF` and gives `override_dh_auto_test` an empty body, so the package build never compiles the suites in `files/tests`, `pdf/tests` and `clients/*/tests`. Compiled, not tested. |
+
+Then the application tier, one `debian/build.sh` invocation, all eleven OK:
+
+| Project | Checkout | Source package | Files | Result |
+|---|---|---|---|---|
+| `icons` | `mori-icon-theme` @ `e8cd78d` | `cutefish-icon-theme 1.0-1` | 2298 | Passed |
+| `xdg-desktop-portal-cutefish` | `mori-xdg-desktop-portal` @ `00b5828` | `xdg-desktop-portal-cutefish 1.0-1` | 19 | Passed |
+| `system-monitor` | `mori-system-monitor` @ `30991b8` | `cutefish-system-monitor 1.0-1` | 80 | Passed |
+| `disk-utility` | `mori-disk-utility` @ `130a2a8` | `cutefish-disk-utility 1.0-1` | 80 | Passed |
+| `clock` | `mori-clock` @ `1c19161` | `cutefish-clock 1.0-1` | 89 | Passed |
+| `text-editor` | `mori-text-editor` @ `8761b5b` | `cutefish-text-editor 1.0-1` | 80 | Passed |
+| `calendar` | `mori-calendar` @ `8a61133` | `cutefish-calendar 1.0-1` | 85 | Passed |
+| `calculator` | `mori-calculator` @ `64108a8` | `cutefish-calculator 1.0-1` | 80 | Passed |
+| `preview` | `mori-preview` @ `80fbd68` | `cutefish-preview 1.0-1` | 80 | Passed |
+| `cutefish-installer` | `mori-installer` @ `1d27859` | `cutefish-installer 1.0-1` | 100 | Passed |
+| `cutefish-desktop` | `mori-packaging` (native) | `cutefish-desktop 1.0`, `cutefish-release 1.0` | 17, 8 | Passed as *built* — see §8.2 before ever installing it |
+
+`build-apps.log` and `build-framework.log` were grepped the way §8.1's ghostty
+entry was: **zero** `failed command:`, `***` or `make: ***` lines in either, and
+the only `dh_auto_test` in the application log is the no-op for the icon theme.
+Unlike `cutefish-ghostty-vt`, these two logs contain nothing that undercuts the
+`rc=0`.
 
 Two honest caveats about these builds:
 
@@ -298,33 +330,96 @@ Two honest caveats about these builds:
 
 | Project | Status | Why |
 |---|---|---|
-| `cutefish-framework` | Not run | Needs the pinned PDFium fetch; sequenced after the toolkit build |
 | `terminal` | Blocked | Its `Build-Depends` name `cutefish-ghostty-vt-dev`, which Mori now has as a file and this host does not have installed. `dpkg-buildpackage` checks build dependencies against the dpkg database before it compiles anything, so the only way to satisfy it here is to install the package — writing Mori's files into `/usr`, which §7 forbids. Pointing `pkg-config` at an unpacked copy with `PKG_CONFIG_SYSROOT_DIR` would satisfy the compiler but not the dependency check, so it is not a workaround for a host build; it is what a chroot does for free. |
 | `video-player` | Blocked | §7: `libmpv-dev` would remove `libjack-jackd2-0` |
 | `cutefish-computer-use` | Blocked | Needs `rustc`, deliberately deferred |
-| `icons`, `clock`, `text-editor`, `calendar`, `calculator`, `preview`, `disk-utility`, `system-monitor`, `xdg-desktop-portal-cutefish`, `cutefish-installer`, `cutefish-webkit` | Not run | Buildable in principle; sequenced after §7's named list. `cutefish-webkit` is a 28 000-file WebKit tree and takes hours. |
+| `cutefish-webkit` | Not run | A 28 000-file WebKit tree; hours of this laptop, and nothing built here needs it |
 | `plymouth-theme` | Documented gap | §5 |
-| `cutefish-desktop` | Not run | Native metapackage; installing it is exactly what must not happen while it depends on a missing theme |
 | anything needing an isolated chroot | Blocked on §7's missing `mmdebstrap` | needs the owner's sudo |
+
+`cutefish-desktop` built, and building it is not the same as it being
+installable: it depends on `cutefish-terminal`, `cutefish-video-player` and
+`cutefish-plymouth-theme`, and the last of those has no Mori sources at all (§5).
+It satisfied the audit in §8.4 only because this laptop already has upstream's
+`cutefish-plymouth-theme 1.0~git20261224141106.3b178f4` installed. On a fresh
+system with a Mori archive and no Cutefish one, **the metapackage cannot be
+installed** — which is the §5 conclusion, now with the dependency named.
+Installing it here would also leave `/etc/apt/sources.list.d/cutefish-reef.sources`
+pointed at `https://download.cutefish.org/reef`, because that file is still
+upstream's; §12 item 9.
 
 ### 8.3 Package contents, tested without installing (§7)
 
 `mori-os/scripts/check-deb-contents.sh` reads each `.deb`'s data archive and joins
-it against the paths installed packages own. For the 13 packages built:
+it against the 106 685 paths the 1285 installed packages own. Over all 39
+artifacts — 21 binary packages and 18 `-dbgsym`:
 
 | Result | Value |
 |---|---|
-| Binary packages | 7 (`cutefish-compositor`, `-core`, `-dm`, `-filemanager`, `-qt-plugins`, `-settings`, `-wallpapers`), plus 6 `-dbgsym` |
-| Files owned by a **different** installed package | **none, in every package** |
-| Paths outside `/usr` | 5 conffiles: `/etc/pam.d/cutefish-auth`, `/etc/pam.d/cutefish-auth-fingerprint` (compositor), `/etc/pam.d/cutefish-dm`, `/etc/pam.d/cutefish-dm-greeter` (dm), `/etc/fonts/conf.d/56-cutefish-sans.conf` (core) |
-| Same-name installed package each would displace | itself, always — e.g. built `cutefish-compositor 1.0-1` vs installed `1.0~git20261224135132.0419151-1+ci20261224144615` |
+| Files owned by a **different** installed package | **none, in every one of the 39** — 27 findings, all of them the "would displace your own package" kind |
+| Packages writing outside `/usr` | 7: `compositor`, `dm` (PAM), `core` (fontconfig), `calendar`, `clock`, `installer` (autostart), `desktop` |
+| Files written outside `/usr` | 10, all under `/etc` |
+| Of those, declared as conffiles | **10 of 10** — each deb carries a `conffiles` member naming them, so dpkg preserves local edits instead of overwriting |
+| Biggest file count | `cutefish-icon-theme` at 2298, then `compositor` 292, `framework` 232, `toolkit` 218 |
 | Installed | **nothing** |
 
-The conffiles are declared in the packages' `conffiles` control files, so dpkg
-would preserve local edits rather than overwrite them; and each path is already
-owned by the same-named installed package, not by any other one. No systemd unit,
-display-manager configuration, or session file would be added by these packages
-without replacing its own upstream counterpart, which is the thing §7 forbids.
+The complete outside-`/usr` list, which is the part an install would notice:
+
+| Package | Path |
+|---|---|
+| `cutefish-compositor` | `/etc/pam.d/cutefish-auth`, `/etc/pam.d/cutefish-auth-fingerprint` |
+| `cutefish-dm` | `/etc/pam.d/cutefish-dm`, `/etc/pam.d/cutefish-dm-greeter` |
+| `cutefish-core` | `/etc/fonts/conf.d/56-cutefish-sans.conf` |
+| `cutefish-calendar` | `/etc/xdg/autostart/cutefish-calendar-reminders.desktop` |
+| `cutefish-clock` | `/etc/xdg/autostart/cutefish-clock-alarms.desktop` |
+| `cutefish-installer` | `/etc/xdg/autostart/cutefish-installer.desktop` |
+| `cutefish-desktop` | `/etc/apt/sources.list.d/cutefish-reef.sources`, `/etc/firefox/policies/policies.json`, `/etc/modprobe.d/cutefish-nouveau-atomic.conf` |
+
+Nine of those ten are already owned, on this machine, by the same-named installed
+package — so an install would *replace its own counterpart*, which is exactly what
+§7 forbids, and nothing else. `cutefish-installer` is the exception: it is not
+installed here, so its autostart entry would be **new**. No systemd unit, no
+display-manager configuration and no session file is added by any of these
+packages.
+
+### 8.4 Two checks over the whole set
+
+**Do the built packages satisfy each other?** Parsing every `Pre-Depends` and
+`Depends` alternative of the 21 binary packages, and resolving each against the
+39 built artifacts and the live dpkg database: **one unsatisfied dependency in
+total** — `cutefish-installer` needs `cryptsetup-initramfs`, which is not
+installed but has candidate `2:2.7.5-2` in the configured Debian archive. So the
+set is self-consistent: the toolkit and framework every consumer needs are there,
+and nothing depends on a package Mori failed to produce.
+
+The audit counts *installed on this laptop* as available, which is the generous
+reading, and one package needs the stricter one. `cutefish-desktop` lists 23
+dependencies; Mori built 20 of them here, and three — `cutefish-terminal`,
+`cutefish-video-player`, `cutefish-plymouth-theme` — pass only because upstream's
+CI copies are on this machine. `sound-theme-freedesktop` is Debian's. That is the
+§5 gap restated as an installability fact, so it is written in §8.2 rather than
+left inside these totals.
+
+**Do Mori's checkouts say what upstream published?** For each of the 18 built
+packages whose name exists in the installed system, the commit in the installed
+version string (`1.0~git<stamp>.<commit>`) against the HEAD the build used:
+
+```
+18 of 18 SAME, 0 different
+```
+
+`cutefish-compositor 0419151`, `cutefish-core edf144f`, `cutefish-dm 4e6adca`,
+`cutefish-filemanager 1e7ae30`, `cutefish-framework 9c61873`,
+`cutefish-toolkit ffbc7e7` and the other twelve match exactly, and all 23
+checkouts are `dirty=0`. This is the migration-integrity result the phase was
+for: the source in [github.com/Morii-OS](https://github.com/Morii-OS) reproduces
+the very commit of the binaries the running desktop installed, so content
+survived the move and not only commit history. The three built packages that
+cannot be compared are `cutefish-desktop` and `cutefish-release`, which are native
+to `mori-packaging` and so name a packaging commit rather than a component
+checkout, and `cutefish-ghostty-vt-dev`, which is built from release tarballs and
+is not installed here at all.
+
 
 ## 9. Phase 1 pull requests, reviewed not merged (§6)
 
@@ -422,8 +517,9 @@ added beside them:
 
 1. Owner: `sudo apt-get install -y mmdebstrap` — 6 packages, 0 removals in
    simulation. It unlocks the isolated builds that §7 needs.
-2. Finish the two builds in flight, then repeat the §8.1 consumers inside an
-   isolated environment where Mori's own toolkit satisfies the dependencies.
+2. Repeat the §8.1 consumer builds inside an isolated environment where Mori's own
+   toolkit and framework satisfy the dependencies; every host build here found its
+   `-dev` packages in `/usr`, from upstream's archive (§8.1 caveat 1).
 3. Re-run `zig build test-lib-vt` for `cutefish-ghostty-vt` on an idle machine and
    record its exit code. The packaged build produced a `.deb` without a `make`
    failure while its test step printed two `failed command:` shard lines, so
@@ -432,33 +528,62 @@ added beside them:
    in `debian/cutefish-ghostty-vt/debian/rules`, not in the log.
 4. `terminal` in the same isolated environment, where installing
    `cutefish-ghostty-vt-dev` is what a chroot does without touching this machine (§8.2).
-5. Push `mori/build-name-resolution` and `mori/dev-environment`, open PRs, and see
+5. Decide what to do about the framework's disabled tests. `BUILD_TESTING=OFF` is
+   upstream's packaging choice, and its stated reason is sound — the client tests
+   take well-known names on a bus and `clients/audio/tests` starts its own PipeWire
+   and WirePlumber, so running them beside this desktop is a §7 violation no matter
+   how carefully `dbus-run-session` is used. Mori should run them where that is
+   free: a chroot with `XDG_RUNTIME_DIR` pointed somewhere private, and a recorded
+   exit code. Until then §8.1's framework row says compiled, not tested.
+6. Mori's own archive has to be named somewhere before a Mori system can be
+   installed and kept updated. `mori-packaging/debian/cutefish-desktop/debian/`
+   still ships upstream's `cutefish-reef.sources`
+   (`URIs: https://download.cutefish.org/reef`, `Signed-By:
+   /usr/share/keyrings/cutefish-reef.asc`) and an `os-release` with
+   `HOME_URL="https://cutefish.org/"`. Both are conffiles, so on a machine that
+   already has them a Mori rebuild would silently keep Cutefish's repository. This
+   is a decision for the owner, not a find-and-replace: it needs a Mori download
+   host and key that do not exist yet (§6: Mori publishes nothing).
+7. Push `mori/build-name-resolution` and `mori/dev-environment`, open PRs, and see
    one CI run through — until then §6 is validated by parsing and local execution
    only, not by a green workflow.
-6. Narrow the token to the repositories and permissions actually used, and rotate
+8. Narrow the token to the repositories and permissions actually used, and rotate
    the one that appeared in chat. Give it **Contents: Read and write** if the
    branches here are to be pushed (§3.2), and nothing above that.
-7. If `FOLLOW_UP_REPOSITORY` and `FOLLOW_UP_TOKEN` are ever configured, the
+9. If `FOLLOW_UP_REPOSITORY` and `FOLLOW_UP_TOKEN` are ever configured, the
    repository must be one under Morii-OS (§6) — the workflow will otherwise start a
    build in a repository nothing in this organisation owns.
-7. `scripts/fetch-pdfium.sh` in `mori-framework` has no retry: a single
-   `Recv failure: Connection reset by peer` from `pdfium.googlesource.com` ended
-   the fetch and the framework build had to be started again. Harmless by hand,
-   and a nightly-CI failure waiting to happen.
-8. Phase 4 begins with: a Mori boot splash decision (§5), `video-player` and
-   `computer-use` in isolation, `cutefish-webkit`, the ISO from a Mori archive, and
-   the `po/` refresh from §9.
+10. `scripts/fetch-pdfium.sh` in `mori-framework` has no retry: two `git` failures
+    against `pdfium.googlesource.com` (`Recv failure: Connection reset by peer`,
+    then `GnuTLS recv error (-110)`) ended the first attempt and the fetch had to
+    be re-run by hand inside a loop that succeeded on its first pass. Harmless
+    interactively, and a nightly-CI failure waiting to happen. Same for
+    `fetch-skia.sh`.
+11. Phase 4 begins with: a Mori boot splash decision (§5), `video-player` and
+    `computer-use` in isolation, `cutefish-webkit`, the ISO from a Mori archive, and
+    the `po/` refresh from §9.
 
 ## 13. The desktop at the end of the phase
 
 Recorded after everything above:
 
-- Sessions: 3 (user, tty2) and 4 (manager) — same as the start.
-- Running: `cutefish-compositor`, `cutefish-dm`, `cutefish-dm-hel`,
-  `cutefish-sessio`, `cutefish-apprun`, `cutefish-servic`, `cutefish-mountd`,
-  `cutefish-polkit`, plus two user apps.
-- Packages: 24 Cutefish packages, 1285 `ii`, 0 upgradable, 0 removed by this
-  phase, `libjack-jackd2-0` 1.9.22~dfsg-4 still installed.
-- Disk: 9.7 GB used of 234 GB.
+- Sessions: 3 (user, tty2) and 4 (manager) — same as the start, the user session
+  still on its original PID 859 since 13:52, never restarted.
+- Running: 11 processes whose `comm` names are truncated at 15 characters —
+  `cutefish-compos`, `cutefish-dm`, `cutefish-dm-hel`, `cutefish-sessio`,
+  `cutefish-apprun`, `cutefish-servic`, `cutefish-mountd`, `cutefish-polkit`,
+  `cutefish-filema`, `cutefish-clock-`, `cutefish-calend`. The last two are user
+  applications that were opened during the phase; the first eight are the session.
+  `/usr/bin/cutefish-compositor`, `/usr/bin/cutefish-dm` and
+  `/usr/bin/cutefish-session` are still the installed binaries, not built ones.
+- Packages: 24 Cutefish packages, 1285 `ii`, 0 upgradable, 0 `rc`, 0 removed by
+  this phase, `libjack-jackd2-0` 1.9.22~dfsg-4 still installed.
+- Artifacts: 39 `.deb` files (21 binary + 18 `-dbgsym`), 21 `.changes`, 379 MB in
+  `mori-packaging/out/`; the fetched trees are `mori-toolkit/third_party` (Skia)
+  and `mori-framework/third_party` (PDFium), and `mori-packaging/out/debian/`
+  holds the packages. All three are untracked.
+- Disk: 9.5 GB used of 234 GB (5%), down from the 11 GB measured mid-phase as the
+  build trees were cleaned after their packages finished.
 - Nothing was installed, no service was restarted, no display manager
   configuration was written, and the running session was never replaced.
+

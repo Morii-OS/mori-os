@@ -122,7 +122,17 @@ same map, and nothing in the build needs it.
 
 `mori-toolkit` and `mori-framework` fetch pinned third-party trees (Skia and
 PDFium) into their working trees before they can be packaged; `build.sh` reads
-those from the working tree through their `vendor` files.
+those from the working tree through their `vendor` files. Both fetch scripts are
+single-shot `git clone`s against hosts that reset connections, so a failed fetch
+is retried by hand rather than debugged as a build failure.
+
+Neither library's tests run during `dpkg-buildpackage`. `cutefish-framework`'s
+`debian/rules` configures `-DBUILD_TESTING=OFF` and overrides `dh_auto_test` to
+nothing, because its client tests take well-known D-Bus names and the audio suite
+starts its own PipeWire and WirePlumber — which on a machine running this desktop
+means competing with the audio session you are using. Run them in a chroot with a
+private `XDG_RUNTIME_DIR`, not here. A passing package build is therefore not a
+passing test suite for these two.
 
 ### Inspecting a build instead of installing it
 
