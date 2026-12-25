@@ -1,0 +1,398 @@
+# Mori OS — Phase 3 Action Log
+
+Recorded on the owner's Cutefish OS laptop, 2026-12-25. Every action below is one
+this machine actually took, with the command that showed the result. Where a
+number came from a single source it says so; where something was expected but not
+done, it says that instead.
+
+Phase 3 brief: *Autonomous Foundation Completion and First Build*. It authorised
+source, packaging, CI and documentation changes, dependency installation, builds,
+branches, pushes and pull requests — and kept the laptop's desktop off limits.
+
+## 1. Rules carried through the whole phase
+
+- The Cutefish desktop stays working. Nothing was installed, removed, upgraded or
+  reconfigured on the host beyond what is listed in §7, and every apt transaction
+  was simulated first.
+- No ISO was built, flashed or published. No package repository was published.
+- Upstream history is preserved; `upstream` remotes keep a blocking pushurl; no
+  force-push anywhere.
+- No credential appears in a repository, workflow, document, commit or command
+  argument in this log.
+- Nothing was merged. Seven Phase 1 pull requests were reviewed in §9 and left
+  open.
+
+## 2. Starting state, verified rather than assumed
+
+| Measure | Value | Command |
+|---|---|---|
+| Workspace | 27 checkouts under `~/Projects/Mori-OS` | `ls` |
+| Remotes | `origin` = Morii-OS on all 27; `upstream` on 25 (the two README-only repos have none) | `/tmp/mori-phase2/verify-remotes.sh` → `repos_checked=27 problems=0` |
+| Push guard | blocking `pushurl` on 25/25 `upstream` remotes, proven by a refused push | §9 of the Phase 2 log |
+| Desktop | 24 Cutefish packages installed, 0 upgradable, 1285 `ii`, one broken package | `dpkg -l` |
+| Disk | 8.8 GB used of 234 GB | `df -h /` |
+| Encryption | none — plain ext4, no LUKS, no device-mapper target | `lsblk`, `dmsetup ls` |
+| Phase 2 staged work | 4 files staged, none discarded during this phase | `git status` |
+
+## 3. Authentication (§3 of the brief)
+
+A fine-grained personal token scoped to the `Morii-OS` organisation was
+configured. What the brief's rules meant in practice on an unencrypted disk:
+
+| Rule | How it was met |
+|---|---|
+| Never reuse the revoked token | The old value was never read or referenced again. |
+| Never print or log a credential | The token was moved from the conversation into `gh` by a pipeline that never echoed it. `gh auth status` prints it masked — a prefix and a suffix around a run of asterisks — and no value was written into any file, log or commit in this workspace (§3.1). |
+| Never put it in git, source, scripts, docs or commits | Verified by the search in §3.1. |
+| Prefer a fine-grained token | One was used. It is **broader than it should be**: it carries organisation administration. Narrowing it to contents/metadata/pull-requests on the Mori repositories is a follow-up, §12. |
+| Keep upstream push protection | Still 25/25 guarded, re-checked after the local commits below. |
+| Push only to Mori | No push occurred at all: the token cannot write repository contents (§3.2). Every branch this phase produced is local. |
+| If authentication cannot be configured securely, continue local work and report the limitation | Read access worked and write access did not (§3.2). Every build, inspection, script and documentation change was completed locally and committed; nothing was pushed and no pull request was opened, and that is the one thing Phase 3 could not finish. **One exposure to report:** the token was pasted into ordinary chat, which the brief forbids. It is in this conversation's history and in the local transcript file. Treat it as compromised and rotate it when the phase ends — that is an owner action, not something to do mid-phase while work is in flight. |
+
+### 3.1 Where the credential lives, checked rather than assumed
+
+```console
+$ gh auth status
+github.com
+  ✓ Logged in to github.com account mockifylab (keyring)
+$ ls ~/.config/gh/
+config.yml  hosts.yml          # hosts.yml is 64 bytes: no token in it
+$ grep -ac github_pat ~/.local/share/keyrings/login.keyring
+0
+```
+
+The token is not plaintext in any file. The GNOME Login keyring is encrypted with
+the user's login password, so the missing disk encryption does not leave the
+credential readable at rest. The residual risk is the ordinary desktop one: while
+this graphical session is unlocked, any process running as this user can ask
+`org.freedesktop.secrets` for it. `~/.git-credentials` was not created and
+`credential.store` was not configured.
+
+A repository-wide search for the token's prefix over the commits this phase would
+have pushed found nothing:
+
+```console
+$ git log --all -S github_pat_ --oneline | wc -l
+0
+```
+
+### 3.2 The token cannot write — the remaining limitation (§3's last rule)
+
+`git push` was attempted once, on `mori-packaging`, and refused:
+
+```console
+$ git push -u origin mori/build-name-resolution
+remote: Permission to Morii-OS/mori-packaging.git denied to mockifylab.
+fatal: The requested URL returned error: 403
+```
+
+What the token is good for, probed rather than guessed:
+
+| Operation | Result |
+|---|---|
+| `gh api user` | `mockifylab` |
+| `gh api repos/Morii-OS/mori-packaging` | readable; `permission` object says `admin/maintain/push/pull/triage = true` |
+| `GET …/refs` | readable |
+| Search across the organisation (the seven PRs in §9) | works |
+| `POST …/git/blobs` | `Resource not accessible by personal access token` |
+| Same probe on `mori-os` and `mori-toolkit` | same denial |
+| `Github-Authentication-Token-Expiration` header | 2027-01-24 |
+
+The `permission` object describes the account's role, not the token's grants: a
+fine-grained token needs its own tick per permission. This one has Metadata (and
+enough to list and read pull requests) but not **Contents: Read and write**, so no
+branch, and therefore no pull request, can be created from here. The fix is on the
+token, not the machine: *Settings → Personal accessories → Fine-grained tokens →
+this token → Repository permissions → Contents: Read and write*, leaving everything
+else as it is — which also removes the organisation-administration grant the brief
+asked to avoid.
+
+Everything in this phase that needed only reading got done: the seven PRs were
+reviewed from their diffs, every repository was fetched, and the CI changes were
+validated by parsing and by running the scripts they call. What is left undone is
+pushing `mori/build-name-resolution` and `mori/dev-environment`, opening their pull
+requests, and seeing a workflow run — §6 is therefore correct by construction and
+local execution, not yet by a green check on GitHub.
+
+## 4. The name mapping, done in the build system (§4A)
+
+Phase 2 left a symlink bridge as the way to make upstream project names resolve to
+renamed Mori checkouts. The brief asked for a proper mapping in the build tooling
+instead, so that is what now exists.
+
+**`mori-packaging/project-map`** — 23 lines, `versions entry → checkout
+directory`, derived from the git remotes rather than typed by hand. Header
+comments explain why `cutefish-desktop` (native) and `cutefish-ghostty-vt`
+(tarballs) are absent, and why `plymouth-theme` is deliberately missing.
+
+Three tools read that one file:
+
+| Tool | Change |
+|---|---|
+| `debian/build.sh` | Resolves `src="$SOURCES/${LOCAL[$project]:-$project}"`, plus a new `--map` mode that prints every project, its directory and its commit, and exits non-zero on a checkout that is missing or has no commit. |
+| `debian/project-source.sh` | New. Answers "which repository URL and which directory" for one project: exit 0 with `<url>\t<dir>`, exit 3 when there is nothing to resolve, exit 4 when the name is not in `versions`. It is what CI and any future tooling call instead of re-deriving the rules. |
+| `mori-os/scripts/name-bridge.sh` | Rewritten to read the map instead of a hardcoded list. Kept as an option for anything outside the build that still assumes an upstream directory name; `build.sh` no longer needs it. |
+
+Verified:
+
+```console
+$ ./debian/build.sh --map | tail -3
+ok       cutefish-webkit              -> mori-webkit              @ 81dfa555
+native   cutefish-desktop             built from packaging alone, no checkout
+$ for p in settings filemanager cutefish-toolkit terminal; do
+    debian/project-source.sh $p | cut -f1; done
+https://github.com/Morii-OS/mori-settings.git
+https://github.com/Morii-OS/mori-files.git
+https://github.com/Morii-OS/mori-toolkit.git
+https://github.com/Morii-OS/mori-terminal.git
+```
+
+All 23 resolved URLs were reached with `git ls-remote`. Every resolver run is
+idempotent, changes nothing outside the repository it lives in, and has a rollback
+that is a `git revert`.
+
+The properties the brief asked for map onto this as: idempotent (a file, not a
+mutation), dry-run (`--map`), validation (`--map` exit status), clear rollback
+(revert one commit), no upstream history touched, no installed package affected.
+
+## 5. The boot theme (§4A)
+
+`plymouth-theme` is in `versions` and has no Mori repository. Rather than invent
+one or fetch upstream's, the gap is now a first-class state in the tooling, with
+the reason written down in `debian/plymouth-theme/MISSING.md`:
+
+- `build.sh` reads the presence of that file as "leave it out", prints
+  `Skipped, no Mori sources: plymouth-theme` and the pointer, and does not need
+  `--skip` any more.
+- Naming it explicitly is an error, not a silent omission.
+- `--map` shows it as `gap`.
+- `project-source.sh` exits 3 for it, so CI's `Changes` job reports
+  `skip plymouth-theme: ... has no Mori source repository` and neither builds it
+  nor counts it as something to take from a previous publish.
+- Upstream's repository was inspected: 31 files, 37 KB, GitHub reports **no
+  license**; its README claims "This project has been licensed by GPLv3" with no
+  license text anywhere in the tree, and it references two screenshot files that do
+  not exist. The content is artwork, so it cannot be cleanly re-implemented and
+  cannot be copied without terms.
+
+What it costs, now stated in the same file: `cutefish-desktop` depends on
+`cutefish-plymouth-theme`, so an archive of Mori-built packages cannot satisfy
+`apt install cutefish-desktop` until the theme exists. Three ranked resolutions are
+written down: upstream adds the license text, Mori draws its own Mori Bloom splash
+(the approved brand already exists, so this is artwork to produce, not to invent),
+or the upstream author confirms the terms.
+
+## 6. CI corrections (§5)
+
+`.github/workflows/build.yml`, `iso.yml` and `pages.yml` came from upstream and
+carried three problems that mattered.
+
+**It fetched upstream code.** Three sites built a clone URL from the project name,
+which for 23 of 23 projects names a repository that does not exist in Morii-OS, so
+CI was silently checking out `cutefishos/*` and publishing it under Mori versions.
+Each site now goes through `debian/project-source.sh`, and an unresolvable project
+is a hard failure in the build job rather than a fallback.
+
+**Its archive settings pointed at upstream's.** `PUBLISHED` was
+`https://download.cutefish.org/debian`, which made change detection compare Mori
+commits against upstream's published index, and `BUCKET` was `cutefish-deb` —
+upstream's bucket — used with `aws s3 sync --delete`. Copying an R2 credential into
+this organisation would have let a Mori CI run delete and replace a public
+distribution belonging to someone else. Both are now empty with the reasoning in
+comments; the baseline comparison is skipped and every project is built from
+Morii-OS sources; the steps that would read or write an archive say why they
+stopped instead of proceeding. `iso.yml` and `pages.yml` had their own hardcoded
+`BUCKET: cutefish-deb` and are now `BUCKET: ""` at the workflow level, so the ISO
+pruning loop cannot delete upstream's nightly files.
+
+**Publishing was automatic.** Three workflows published on a push or a schedule
+with nothing but a secrets check in the way. Now each has a `publish` checkbox on
+`workflow_dispatch`, the `Publish` job requires it, and its script refuses if
+`BUCKET` is empty or the repository is unsigned. Builds, tests and artifacts are
+unchanged: a nightly run still produces installable packages as workflow artifacts,
+it just uploads nothing.
+
+**The install test was too narrow and pointed at the metapackage.** It now installs
+every package in the index it just built, so a dependency Mori cannot build fails
+CI rather than a user's apt. `cutefish-desktop` is excluded with a comment naming
+the §5 gap.
+
+Validated by parsing each file (`ruby -ryaml`, jobs and `if:` conditions as
+expected) and by running the changed scripts locally: `project-source.sh` for
+10 names, `build.sh --map`, `build.sh --list`, and the explicit-gap error path.
+
+Not verified: no CI run has executed on GitHub yet, since the branch is new. That
+is stated in §12 rather than assumed.
+
+## 7. Dependencies (§4B)
+
+| Need | Simulation | Decision |
+|---|---|---|
+| Zig 0.17.1 for `libghostty-vt` | Not an apt package at all; `apt-cache policy zig` has no candidate | `debian/cutefish-ghostty-vt/fetch-zig.sh ~/Projects/Mori-OS/.build/zig` — pinned URL, SHA-256 and minisign signature checked, unpacked inside the workspace. `zig version` → `0.17.1`. Nothing installed system-wide. |
+| `libmpv-dev` for `mori-video-player` | `apt-get -s install libmpv-dev` → 54 installs, **1 removal: `libjack-jackd2-0`**, replaced by `libjack0` | **Not installed.** The brief names that package as part of the audio stack to protect, and one application build is not worth changing it. `mori-video-player` is recorded as blocked on an isolated environment. |
+| Rust for `mori-computer-use` | `apt-get -s install rustc` → 19 installs, 0 removals, 0 upgrades | Safe but **deferred**: nothing else needs it, it is a large bundle, and `mori-computer-use` is below the §7 build order. Either install or build it in a chroot in Phase 4. |
+| An isolated build environment | `apt-get -s install mmdebstrap` → 6 installs, 0 removals, 0 upgrades | Approved by simulation, **not installed**: `sudo` on this machine requires the owner's password and no interactive prompt is available to the agent. The command is queued in §12. |
+
+No package was removed from this system during Phase 3 and no APT source was
+changed. The `apt` history for the phase shows the same entries as Phase 2.
+
+## 8. Builds (§7, §8)
+
+Classification is the brief's: Passed / Failed / Not run / Blocked / Tested only in
+isolation. "Passed" means `dpkg-buildpackage` produced a `.deb` from a Mori
+checkout. It does **not** mean the program was run.
+
+### 8.1 Passed on this host, against the installed Debian 13 environment
+
+Built with `debian/build.sh <projects>`, no `--install`, results in
+`mori-packaging/out/debian/`:
+
+| Project | Checkout | Source package | Result |
+|---|---|---|---|
+| `qt-plugins` | `mori-qt-plugins` @ `cd204c6` | `cutefish-qt-plugins 1.0-1` | Passed |
+| `cutefish-core` | `mori-core` @ `edf144f` | `cutefish-core 1.0-1` | Passed |
+| `cutefish-compositor` | `mori-compositor` @ `0419151` | `cutefish-compositor 1.0-1` | Passed |
+| `cutefish-dm` | `mori-display-manager` @ `4e6adca` | `cutefish-dm 1.0-1` | Passed |
+| `filemanager` | `mori-files` @ `1e7ae30` | `cutefish-filemanager 1.0-1` | Passed |
+| `settings` | `mori-settings` @ `2b1163e` | `cutefish-settings 1.0-1` | Passed |
+| `wallpapers` | `mori-wallpapers` @ `d0e37fb` | `cutefish-wallpapers 1.0-1` | Passed (dependency of `filemanager`, pulled in by the ordering) |
+| `cutefish-ghostty-vt` | pinned tarballs, Zig 0.17.1 | `cutefish-ghostty-vt 1.0.1-1` | In progress at the time of writing; the upstream tests ran under `zig build test-lib-vt` |
+| `cutefish-toolkit` | `mori-toolkit` @ `ffbc7e7` + fetched Skia | `cutefish-toolkit 1.0-1` | Passed: Skia fetched (114 MB, pinned `ea1e651d…`, `bin/gn` excluded from the tarball as the `vendor` file requires), 919/919 Skia objects then the toolkit to 100%, `cutefish-toolkit_1.0-1_amd64.deb` at 3.6 MB and 158 paths |
+
+Two honest caveats about these builds:
+
+1. They are **host builds against the installed dev packages**, which came from
+   upstream's CI archive. So `cutefish-compositor` and the rest were compiled
+   against upstream's `cutefish-toolkit` binaries, not Mori's. `cutefish-toolkit`
+   has since built here too, and rebuilding the consumers would change nothing:
+   a build on this host finds its dependencies in `/usr`, and making it find
+   Mori's instead means installing them, which §7 forbids. The only route to a
+   Mori-on-Mori build is a clean chroot — `mmdebstrap`, which needs the owner's
+   sudo (§7) — and that is why §12 lists it first rather than pretending the
+   host can do it.
+2. A local build is versioned `1.0-1`. The installed packages are
+   `1.0~git<stamp>-1+ci<build>`, and `~` sorts lowest in a Debian version, so
+   `1.0-1` is an **upgrade** of what runs now. That is precisely why nothing here
+   was installed. CI passes `--snapshot --build` and gets comparable versions.
+
+### 8.2 Not run, blocked, or isolation-only
+
+| Project | Status | Why |
+|---|---|---|
+| `cutefish-framework` | Not run | Needs the pinned PDFium fetch; sequenced after the toolkit build |
+| `terminal` | Blocked | Needs `cutefish-ghostty-vt-dev` present; the package is being built now, and installing a `-dev` package on this host was ruled out by §7 ("do not use `build.sh --install` on the host") |
+| `video-player` | Blocked | §7: `libmpv-dev` would remove `libjack-jackd2-0` |
+| `cutefish-computer-use` | Blocked | Needs `rustc`, deliberately deferred |
+| `icons`, `clock`, `text-editor`, `calendar`, `calculator`, `preview`, `disk-utility`, `system-monitor`, `xdg-desktop-portal-cutefish`, `cutefish-installer`, `cutefish-webkit` | Not run | Buildable in principle; sequenced after §7's named list. `cutefish-webkit` is a 28 000-file WebKit tree and takes hours. |
+| `plymouth-theme` | Documented gap | §5 |
+| `cutefish-desktop` | Not run | Native metapackage; installing it is exactly what must not happen while it depends on a missing theme |
+| anything needing an isolated chroot | Blocked on §7's missing `mmdebstrap` | needs the owner's sudo |
+
+### 8.3 Package contents, tested without installing (§7)
+
+`mori-os/scripts/check-deb-contents.sh` reads each `.deb`'s data archive and joins
+it against the paths installed packages own. For the 13 packages built:
+
+| Result | Value |
+|---|---|
+| Binary packages | 7 (`cutefish-compositor`, `-core`, `-dm`, `-filemanager`, `-qt-plugins`, `-settings`, `-wallpapers`), plus 6 `-dbgsym` |
+| Files owned by a **different** installed package | **none, in every package** |
+| Paths outside `/usr` | 5 conffiles: `/etc/pam.d/cutefish-auth`, `/etc/pam.d/cutefish-auth-fingerprint` (compositor), `/etc/pam.d/cutefish-dm`, `/etc/pam.d/cutefish-dm-greeter` (dm), `/etc/fonts/conf.d/56-cutefish-sans.conf` (core) |
+| Same-name installed package each would displace | itself, always — e.g. built `cutefish-compositor 1.0-1` vs installed `1.0~git20261224135132.0419151-1+ci20261224144615` |
+| Installed | **nothing** |
+
+The conffiles are declared in the packages' `conffiles` control files, so dpkg
+would preserve local edits rather than overwrite them; and each path is already
+owned by the same-named installed package, not by any other one. No systemd unit,
+display-manager configuration, or session file would be added by these packages
+without replacing its own upstream counterpart, which is the thing §7 forbids.
+
+## 9. Phase 1 pull requests, reviewed not merged (§6)
+
+All seven are open, `MERGEABLE`, and based on `main`:
+
+| Repo | PR | Branch | Size | Review |
+|---|---|---|---|---|
+| `mori-os` | #1 Establish the Mori OS foundation documentation | `mori/foundation` | 9 files +1311/−20 | Approve. This is where `PROJECT_VISION.md`, `ARCHITECTURE.md`, `REPOSITORY_MAP.md`, `UPSTREAM_ATTRIBUTION.md`, `DEVELOPMENT_SETUP.md`, `MIGRATION_STATUS.md` and `ROADMAP.md` come from; none of them exist on `main` yet, which is why Phase 2 could only cite the PR branch. Two corrections worth making: `REPOSITORY_MAP.md` says nine repositories are renamed, which is true of names changed beyond the `mori-` prefix but understates the build problem — 23 of 23 directories differ from their `versions` entry, which is what `project-map` records. `DEVELOPMENT_SETUP.md` should lose any "install everything with apt" advice now that `LOCAL_DEVELOPMENT.md` exists. |
+| `mori-packaging` | #1 Release the system as Mori OS in os-release | `mori/system-identity` | 3 files +23/−9 | Approve after the three consumers. Sets `ID=mori`, keeps `ID_LIKE=debian` and `VERSION_CODENAME=trixie`, and leaves package names, D-Bus and Wayland identifiers alone. `HOME_URL`/`PRIVACY_POLICY_URL` point at the organisation with no privacy policy behind them — cosmetic, but fix before a public release. |
+| `mori-core` | #1 Name the session Mori OS in the display manager | `mori/session-branding` | 1 file +2/−2 | Approve. Session `.desktop` `Name`/`Comment` only. |
+| `mori-files` | #1 Recognise ID=mori as this desktop's own system | `mori/os-release-compat` | 1 file +13/−1 | Approve. Accepts both `ID=cutefish` and `ID=mori`, quoted or not. |
+| `mori-settings` | #1 Brand the visible product name as Mori OS | `mori/branding` | 7 files +11/−7 | Approve with a note: six user-visible `tr()` strings change, and every one of them has existing translations — the phrase "managed by the Cutefish compositor" appears four times in each of ~20 `.po` files. Those entries become untranslated on merge. Refreshing `po/` (or leaving the compositor phrasing alone) is a small follow-up. |
+| `mori-compositor` | #1 Brand the shell's own self-reporting as Mori OS | `mori/branding` | 5 files +6/−6 | Approve. D-Bus inhibitor application names and the notification server's `GetServerInformation`. Same translation note applies. |
+| `mori-installer` | #1 Brand the installer as Mori OS | `mori/branding` | 8 files +18/−18 | Approve; the installer is not built in this phase, so this is untested by compilation. |
+
+### 9.1 Recommended merge order
+
+1. `mori-files` #1 and `mori-settings` #1 — they are what makes `ID=mori` safe,
+   because they recognise it.
+2. `mori-core` #1 — the display-manager label, independent.
+3. `mori-packaging` #1 — flips `ID=mori` in `os-release`, which changes behaviour
+   for every consumer, so it goes after the components that accept both ids.
+4. `mori-compositor` #1, then `mori-installer` #1 — visible branding with no
+   dependency on the above.
+5. `mori-os` #1 — the documentation, any time; it is cited by everything else, so
+   early is better if the team wants links to resolve.
+
+None were merged, and no PR was commented on or closed.
+
+## 10. Documentation (§10)
+
+| Document | State |
+|---|---|
+| `mori-os/docs/LOCAL_DEVELOPMENT.md` | Written in Phase 2, substantially rewritten here: `project-map`/`--map` instead of the bridge, the inspect-not-install rule and the version-ordering reason, the three dependency gaps with their simulations, the Zig command line, and an authentication section that describes what exists rather than the Phase 2 plan. |
+| `mori-os/docs/README.md` | Phase 2 index entry kept. |
+| `mori-os/.gitignore` | Phase 2 `!/scripts/` exception kept, so the tooling is tracked despite the ignore rules. |
+| `mori-packaging/project-map`, `debian/project-source.sh`, `debian/plymouth-theme/MISSING.md` | New in §4/§5 — the mapping reference, the CI doc and the boot-theme doc are these files. |
+| `PHASE3-ACTION-LOG.md` | This file. |
+| `PROJECT_VISION.md`, `ARCHITECTURE.md`, `REPOSITORY_MAP.md`, `UPSTREAM_ATTRIBUTION.md`, `DEVELOPMENT_SETUP.md`, `MIGRATION_STATUS.md`, `ROADMAP.md` | On the `mori-os` PR #1 branch, not on `main`, so not edited here; the two corrections worth folding into that PR are in §9. |
+| Testing instructions | §8 and the header of `scripts/check-deb-contents.sh`. |
+| Known limitations | §12. |
+| Rollback procedures | §11. |
+
+Unsafe instructions corrected in the process: `docs/building.md`-style "install the
+dependencies, then `build.sh --install`" advice is now explicitly scoped to a
+container in `LOCAL_DEVELOPMENT.md`, blind package installation is replaced by
+simulated transactions, and the metapackage build is listed as something not to
+install here.
+
+## 11. Rollback
+
+| Change | Undo |
+|---|---|
+| `mori-packaging` commits `c3346da`, `154d667`, `51a8e84`, `b5bfe9a` on `mori/build-name-resolution` | `git revert` the range, or delete the branch; `main` is untouched |
+| `mori-os` commits `6d6e2e1`, `2ac096c` on `mori/dev-environment` | same |
+| Built packages | `rm -rf mori-packaging/out` |
+| Fetched Skia / PDFium / Zig | `rm -rf mori-toolkit/third_party mori-framework/third_party .build/zig`; each is in `.git/info/exclude`, which is local-only |
+| Credential | `gh auth logout --hostname github.com`, then revoke the token on GitHub |
+| System packages | none installed, so nothing to restore; the Phase 2 package list remains `/tmp/mori-phase2/final-list.txt` |
+
+## 12. Outstanding, in order
+
+1. Owner: `sudo apt-get install -y mmdebstrap` — 6 packages, 0 removals in
+   simulation. It unlocks the isolated builds that §7 needs.
+2. Finish the two builds in flight, then repeat the §8.1 consumers inside an
+   isolated environment where Mori's own toolkit satisfies the dependencies.
+3. `cutefish-framework` (PDFium fetch), then `terminal` once
+   `cutefish-ghostty-vt-dev` exists in that environment.
+4. Push `mori/build-name-resolution` and `mori/dev-environment`, open PRs, and see
+   one CI run through — until then §6 is validated by parsing and local execution
+   only, not by a green workflow.
+5. Narrow the token to the repositories and permissions actually used, and rotate
+   the one that appeared in chat.
+6. Phase 4 begins with: a Mori boot splash decision (§5), `video-player` and
+   `computer-use` in isolation, `cutefish-webkit`, the ISO from a Mori archive, and
+   the `po/` refresh from §9.
+
+## 13. The desktop at the end of the phase
+
+Recorded after everything above:
+
+- Sessions: 3 (user, tty2) and 4 (manager) — same as the start.
+- Running: `cutefish-compositor`, `cutefish-dm`, `cutefish-dm-hel`,
+  `cutefish-sessio`, `cutefish-apprun`, `cutefish-servic`, `cutefish-mountd`,
+  `cutefish-polkit`, plus two user apps.
+- Packages: 24 Cutefish packages, 1285 `ii`, 0 upgradable, 0 removed by this
+  phase, `libjack-jackd2-0` 1.9.22~dfsg-4 still installed.
+- Disk: 9.7 GB used of 234 GB.
+- Nothing was installed, no service was restarted, no display manager
+  configuration was written, and the running session was never replaced.

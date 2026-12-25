@@ -63,23 +63,27 @@ Mori OS is built the same way its foundation is: a workspace of component checko
 [docs/building.md](docs/building.md) — currently upstream's — and the Mori-specific remote layout is
 described in [DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md).
 
-Short version, once the Mori build sources are wired up:
+Short version, from a workspace that holds the checkouts as siblings:
 
 ```shell
-mkdir ~/mori && cd ~/mori
+mkdir -p ~/Projects/Mori-OS && cd ~/Projects/Mori-OS
 git clone https://github.com/Morii-OS/mori-os.git
 git clone https://github.com/Morii-OS/mori-packaging.git
 git clone https://github.com/Morii-OS/mori-toolkit.git
 git clone https://github.com/Morii-OS/mori-framework.git
-# build.sh resolves sources by the packaging project name, not the Mori repo name:
-ln -s mori-toolkit cutefish-toolkit
-ln -s mori-framework cutefish-framework
+# the two libraries fetch their pinned third-party trees first:
+mori-toolkit/scripts/fetch-skia.sh
+mori-framework/scripts/fetch-pdfium.sh
+# build.sh resolves each project's checkout through mori-packaging/project-map:
 mori-packaging/debian/build.sh cutefish-toolkit cutefish-framework
 ```
 
+No symlink step is needed: `project-map` pairs every `versions` name with the Mori directory, and
+`./debian/build.sh --map` prints the whole table with each checkout's commit.
+
 The full mapping — including the three `versions` entries that have no Mori checkout and the
-boot-theme repository that does not exist yet — is in
-[DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md#the-naming-mismatch-that-blocks-a-mori-build).
+boot-theme sources that do not exist yet — is in
+[DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md#the-naming-mismatch-and-how-the-build-resolves-it-now).
 
 Until `mori-packaging` publishes its own APT repository, the practical way to run this desktop
 today is still Cutefish's own ISO or a source build following `docs/building.md`.
@@ -123,6 +127,7 @@ with it, and does not speak for it.
 | [DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md) | Remotes, build workspace, the exact steps for the dev laptop |
 | [MIGRATION_STATUS.md](MIGRATION_STATUS.md) | What was actually migrated, verified how, and what failed |
 | [ROADMAP.md](ROADMAP.md) | The ordered plan from here to an installable Mori OS |
+| [PHASE2-ACTION-LOG.md](PHASE2-ACTION-LOG.md), [PHASE3-ACTION-LOG.md](PHASE3-ACTION-LOG.md) | What was actually run on the development laptop, command by command, with what passed and what was blocked |
 
 ## Feedback
 
