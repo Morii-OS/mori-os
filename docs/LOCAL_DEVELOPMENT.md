@@ -65,7 +65,7 @@ git switch -c mori/<topic> main
 # 4. Commit on the branch
 git commit -m "..."
 
-# 5. Push and open a pull request, once the credential can write contents
+# 5. Push and open a pull request
 git push -u origin mori/<topic>
 gh pr create --repo Morii-OS/<repo> --head mori/<topic> --base main
 # gh pr merge is never run here; a human reviews and merges.
@@ -203,6 +203,32 @@ whose pruning step is `aws s3 sync --delete`.
 `FOLLOW_UP_REPOSITORY` secret. With no secrets configured it prints that no build
 follows and exits; if those secrets are ever set, they must name a Morii-OS repository.
 
+**A step that runs a container runs a file.** The container scripts live in this
+repository — `debian/ci/build-packages.sh`, `build-webkit.sh`, `index-repository.sh`,
+`install-check.sh`, `iso/ci-build.sh` — and are called by path, as
+`bash -euo pipefail /work/packaging/debian/ci/build-packages.sh`. None of them is inlined
+as `bash -c '...'`. A single-quoted string ends at the next `'`, and an apostrophe inside
+a comment is a next `'`: the lines above it run in the container and everything below runs
+on the runner host, which is Ubuntu and has none of the build dependencies. That reports
+itself as a missing package in a container whose log shows the package installed seconds
+earlier. The `Changes` job greps for the pattern and fails before any of that is paid for
+again, and `debian/ci/**` counts as what every package is built with, so editing one
+rebuilds everything the way `debian/build.sh` does.
+
+**CI on a branch is something you ask for.** No workflow here has a `pull_request`
+trigger, so opening a pull request runs nothing and its page shows no checks. `build.yml`
+runs on a push to `main`, nightly at 18:00 UTC, or on dispatch; to see whether a branch
+builds before anything merges, dispatch it. Its concurrency group is `packages` with
+`cancel-in-progress: false`, so a dispatch while a run is in progress queues instead of
+cutting it short, and the build matrix is `fail-fast` by default, so one architecture's
+failure cancels the other's — read the job that failed, not the one that was cancelled.
+
+```console
+$ gh workflow run build.yml --repo Morii-OS/mori-packaging --ref <branch> \
+    -f everything=false -f publish=false
+$ gh run watch <run-id> --repo Morii-OS/mori-packaging
+```
+
 ## Authentication
 
 Phase 3 changed the arrangement written down here in Phase 2, so this is the
@@ -224,23 +250,39 @@ not to a file:
   keyring — while the graphical session is unlocked, anything running as this user
   can ask `org.freedesktop.secrets` for it.
 
-What the issued token can actually do was measured rather than assumed, and it is
-**read-only for repository contents**:
+What a token can do is measured, never read off the account. The fine-grained token
+Phase 2 set up turned out to be **read-only for repository contents**:
 
 ```console
 $ gh api repos/Morii-OS/mori-packaging --jq .permission
 {"admin":true,"maintain":true,"pull":true,"push":true,"triage":true}
 $ gh api -X POST repos/Morii-OS/mori-packaging/git/blobs -f content=eHkg
 {"message":"Resource not accessible by personal access token"}
-$ git push -u origin <branch>
-remote: Permission to Morii-OS/mori-packaging.git denied to mockifylab.
 ```
 
-The `permission` object describes the *account*, not the token; a fine-grained token
-also needs the permission ticked. This one has Metadata and Pull requests but not
-**Contents: Read and write**, so it can list pull requests, read files and fetch —
-it cannot push a branch or open a pull request. Until that is changed on the token,
-the work stays in local branches and someone with write access pushes them.
+That `permission` object describes the *account*, not the token: a fine-grained token
+also has to have the permission ticked. This one had Metadata and Pull requests but not
+**Contents: Read and write**, so it could read files, list issues and fetch, and could
+not push a branch or open a pull request. The check worth keeping is the write probe,
+because everything else looks healthy when it fails.
+
+Phase 3 replaced it with a credential that can write, and that is what pushed
+`mori/build-name-resolution`, `mori/foundation` and `mori/dev-environment` and opened
+their pull requests:
+
+```console
+$ gh api -X POST repos/Morii-OS/mori-packaging/git/blobs -f content=eHkg
+41f5a25c7cad875ce46706b80c62d95290d3485f     # a write, which the old token was denied
+```
+
+What is on this machine now is a **classic** token carrying every scope the account
+has — `repo`, `user`, `workflow`, `delete_repo`, `admin:org`, `admin:repo_hook`,
+`write:packages` — which is far more than a workspace of read-only clones plus three
+branches needs. The arrangement to move to, and the reason both tokens above have to
+be revoked rather than narrowed, is in the last paragraph of this section: paste a
+token into a chat and it is spent. A fine-grained token scoped to the `Morii-OS`
+organisation with **Contents: Read and write** and nothing else does everything here
+has needed so far, and cannot delete a repository or rewrite a workflow.
 
 ```shell
 gh auth status                        # what is configured, not the value

@@ -57,7 +57,7 @@ configured. What the brief's rules meant in practice on an unencrypted disk:
 | Prefer a fine-grained token | One was used. It is **broader than it should be**: it carries organisation administration. Narrowing it to contents/metadata/pull-requests on the Mori repositories is a follow-up, §12. |
 | Keep upstream push protection | Still 25/25 guarded, re-checked after the local commits below. |
 | Push only to Mori | No push occurred at all: the token cannot write repository contents (§3.2). Every branch this phase produced is local. |
-| If authentication cannot be configured securely, continue local work and report the limitation | Read access worked and write access did not (§3.2). Every build, inspection, script and documentation change was completed locally and committed; nothing was pushed and no pull request was opened, and that is the one thing Phase 3 could not finish. **One exposure to report:** the token was pasted into ordinary chat, which the brief forbids. It is in this conversation's history and in the local transcript file. Treat it as compromised and rotate it when the phase ends — that is an owner action, not something to do mid-phase while work is in flight. |
+| If authentication cannot be configured securely, continue local work and report the limitation | Read access worked from the start and write access did not, so every build, inspection, script and documentation change was completed locally and committed first. At 17:48 the owner supplied a credential that could write, and the branches were pushed, two pull requests opened and a CI run dispatched (§3.3) — nothing was merged. **Two exposures to report:** the first token and the second were each pasted into ordinary chat, which the brief forbids. Both are in this conversation's history and in the local transcript file. Revoke both when the phase ends and replace them with one narrow fine-grained token; that is an owner action, not something to do mid-phase while work is in flight. |
 
 ### 3.1 Where the credential lives, checked rather than assumed
 
@@ -86,7 +86,7 @@ $ git log --all -S github_pat_ --oneline | wc -l
 0
 ```
 
-### 3.2 The token cannot write — the remaining limitation (§3's last rule)
+### 3.2 The token could not write — measured, and later lifted (§3's last rule)
 
 `git push` was attempted once, on `mori-packaging`, and refused:
 
@@ -119,10 +119,52 @@ asked to avoid.
 
 Everything in this phase that needed only reading got done: the seven PRs were
 reviewed from their diffs, every repository was fetched, and the CI changes were
-validated by parsing and by running the scripts they call. What is left undone is
-pushing `mori/build-name-resolution` and `mori/dev-environment`, opening their pull
-requests, and seeing a workflow run — §6 is therefore correct by construction and
-local execution, not yet by a green check on GitHub.
+validated by parsing and by running the scripts they call.
+
+### 3.3 Write access arrived at 17:48, and what it did not fix
+
+Later in the phase the owner supplied a second credential for pushing. It works, and
+the state above is what was true until then — kept here because the measurements
+behind it are the reason §12 asks for a narrower token.
+
+Stored the same way as the first one, and verified rather than assumed:
+
+```console
+$ gh auth status | head -3
+github.com
+  ✓ Logged in to github.com account mockifylab (keyring)
+$ grep -c oauth_token ~/.config/gh/hosts.yml
+0                      # the value is in the Login keyring, not in that file
+$ gh api -X POST repos/Morii-OS/mori-packaging/git/blobs -f content=eHkg
+41f5a25c7cad875ce46706b80c62d95290d3485f     # write, where the old token was denied
+```
+
+What it unlocked, all of it reviewed above before being pushed:
+
+| Action | Result |
+|---|---|
+| `git push` `mori-packaging` `mori/build-name-resolution` | new branch, 6 commits |
+| `git push` `mori-os` `mori/foundation` | fast-forward `8480f7e..2664358`, which added §10's four doc commits to PR #1 |
+| `git push` `mori-os` `mori/dev-environment` | new branch, 9 commits |
+| Pull requests | [mori-packaging#2](https://github.com/Morii-OS/mori-packaging/pull/2) and [mori-os#2](https://github.com/Morii-OS/mori-os/pull/2), the second based on `mori/foundation` because it stacks on #1 |
+| CI | `build.yml` dispatched on `mori/build-name-resolution`, publish inputs left false; the `Changes` job passed, the arm64 build failed, and §6.1 is what that failure turned out to be |
+
+Two things this does **not** resolve, both owner actions:
+
+1. **The new token is a classic token with the whole kitchen sink.** `gh auth status`
+   lists `repo`, `user`, `workflow`, `delete_repo`, `admin:org`, `admin:repo_hook`,
+   `write:packages` and more. That is the opposite of §12's least-privilege item: it
+   can delete any repository in the organisation and rewrite every workflow, and on
+   an unencrypted laptop that is a wide door. A fine-grained token scoped to
+   Morii-OS with **Contents: Read and write** and nothing else does everything this
+   phase needed.
+2. **It was pasted into chat**, the same way the last one was, so it is in this
+   conversation's history and the local transcript and must be treated as
+   compromised and revoked — not narrowed, revoked. The value appears nowhere in
+   either repository, in any remote URL, in `.git/config`, or in this log.
+
+No pull request was merged and none was self-approved: #1 on `mori-os` and the seven
+Phase 1 PRs stay open for the owner, and this phase's author is not the reviewer.
 
 ## 4. The name mapping, done in the build system (§4A)
 
@@ -249,9 +291,151 @@ expected) and by running the changed scripts locally: `project-source.sh` agains
 (one is native, one is built from pinned tarballs). An unknown name exits 4. Also
 `build.sh --map`, `build.sh --list`, and the explicit-gap error path.
 
-Not verified: no CI run has executed on GitHub yet. The branch cannot be pushed
-(§3.2), so §5's four requirements are met by reading and by local execution, not by
-a green check on the repository.
+Not verified: no CI run had executed on GitHub when the paragraph above was written.
+§6.1 is what happened once one did.
+
+### 6.1 The branch reached CI, and CI found a bug the review had missed
+
+Once the branch was on GitHub (§3.3), `build.yml` was dispatched on it. Run
+`51788614703`, started 12:57 UTC, publish inputs left false:
+
+| Job | Result |
+|---|---|
+| `Changes` | success in 9 s |
+| `Debian 13 arm64` | **failure** at 13:00:13 UTC — `Error: --install needs devscripts and equivs` |
+| `Debian 13 amd64` | **cancelled** at 13:00:28 UTC, 18 s into its `Build` step |
+| `WebKit arm64` | **success** at 13:45:36 UTC |
+| `WebKit amd64` | still compiling at 14:16 UTC, 78 minutes into a step allowed six hours |
+
+The failure was impossible as written. That step installs `devscripts` and `equivs`
+from `apt` inside a `debian:trixie` container and then runs `build.sh --install`, which
+checks for exactly those two. Its own log shows `Setting up equivs (2.3.2)` and
+`Setting up devscripts (2.25.15+deb13u1)` at 12:59:50, and `Error: --install needs
+devscripts and equivs` twenty-one seconds later. Meanwhile the `WebKit` job — same
+image, same architecture, same `build.sh --install` — built for 48 minutes and passed.
+
+Four explanations were tested before the right one, and all four were wrong:
+
+| Hypothesis | What settled it |
+|---|---|
+| `devscripts` on trixie no longer ships `mk-build-deps` | `apt-get download devscripts` and `dpkg-deb -c` on the host: `/usr/bin/mk-build-deps`, mode 755, arch `all` |
+| `fetch-zig.sh` put something on `PATH` that shadowed `/usr/bin` | It writes every diagnostic to `stderr` and exactly one directory to `stdout`; and `build.sh` started at all, which needs `/usr/bin/env` |
+| `dpkg -s equivs` lying about an installed package | Run by hand here: exit 0 installed, exit 1 absent, and the guard uses it correctly |
+| CI built a different commit | Run `51788614703`'s `head_sha` is `3e250da`; the local tree was clean |
+
+So the guard's own message was the unreliable part. A throwaway branch,
+`mori/ci-guard-probe`, was pushed with the check instrumented and `fail-fast: false` so
+both arches reported (that is also why the amd64 job above shows `cancelled`: the
+default `fail-fast: true` tore it down thirteen seconds after arm64 fell, 18 s into a
+step that takes twenty minutes). Run `51792639545`, job `160117461204`:
+
+```console
+--- probe: euid=1001 bash=GNU bash, version 5.2.21(1)-release (x86_64-pc-linux-gnu)
+--- probe: PATH=[/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:...:/usr/sbin:/usr/bin:/sbin:/bin:...:/snap/bin]
+--- probe: mk-build-deps NOT FOUND
+ls: cannot access '/usr/bin/mk-build-deps': No such file or directory
+--- probe: dpkg -s equivs failed
+Error: --install needs devscripts and equivs
+```
+
+`euid=1001` and `/home/runner` in `PATH` end the argument: those lines never ran in
+`debian:trixie`. They ran on the runner host, which is Ubuntu 24.04 and has no
+`devscripts`. The container had installed both packages and exited; `build.sh` then
+found neither, on the wrong machine.
+
+**The cause was one character.** The step was written as
+
+```yaml
+      - name: Build
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work -e BUILD ... debian:trixie \
+            bash -euo pipefail -c '
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                build-essential ca-certificates curl devscripts equivs git minisign xz-utils
+
+              export PATH="$(packaging/debian/cutefish-ghostty-vt/fetch-zig.sh /opt):$PATH"
+
+              # Build dependencies that are not built here come from the last
+              # Mori publish. Upstream's archive is never used for this: apt   # <-- here
+              # sources pointing at it would build Mori packages against
+              if [[ -n "$REUSE" ]]; then ... fi
+              git config --global --add safe.directory "*"
+              packaging/debian/build.sh --install --snapshot --build "$BUILD" $PROJECTS
+              '
+          sudo chown -R "$(id -u):$(id -g)" packaging/out
+```
+
+A single-quoted string ends at the next `'`, and the first `'` after the one that opened
+it is the apostrophe in *Upstream's* — `build.yml` line 283 in the version CI ran,
+sixteen lines below the `-c '` at line 267. Three things follow from that:
+
+- The container's script is everything up to `...# Mori publish. Upstream`, and the `s`
+  that follows the closing quote is stitched onto the same word. So the container ran
+  `apt-get update` and the install — successfully, which is what its log shows — and
+  then exited on a comment.
+- `archive is never used for this: apt` became `$0` through `$5` of that container
+  `bash`. Extra words after `bash -c 'script'` are never executed, so nothing complained.
+- Every line after that one is an ordinary step on the runner host. The two remaining
+  comment lines are no-ops there, and `build.sh --install` ran as the runner user, on
+  Ubuntu 24.04, where `devscripts` is not installed. The `if`, the `git config` and the
+  build command all worked just well enough to fail.
+
+The block's last `'` opened a second unterminated string, which is a syntax error at
+end of file. CI never reached it: `bash -e` stopped the step on `build.sh`'s exit 1.
+
+Reproduced on this laptop, with the same shape and a `docker` on `PATH` that only prints
+the arguments it was given (`/tmp/mori-ci/quote/step.sh`):
+
+```console
+$ PATH="$PWD/bin:$PATH" bash -e step.sh
+DOCKER-GOT: [bash]
+DOCKER-GOT: [-euo]
+DOCKER-GOT: [pipefail]
+DOCKER-GOT: [-c]
+DOCKER-GOT: [
+  apt-get install -y devscripts equivs
+  # Mori publish. Upstreams]
+DOCKER-GOT: [archive]
+DOCKER-GOT: [is]
+DOCKER-GOT: [never]
+DOCKER-GOT: [used]
+DOCKER-GOT: [for]
+DOCKER-GOT: [this:]
+DOCKER-GOT: [apt]
+TAIL-RAN euid=1000 host=Macbook
+step.sh: line 10: unexpected EOF while looking for matching `''
+```
+
+The container was handed two lines and a comment; `archive … apt` went in as positional
+parameters; `TAIL-RAN` — a line written to run only inside `debian:trixie` — printed
+`euid=1000` on this machine; and the trailing quote produced the error CI was spared.
+
+**The fix removes the class, not the instance.** Every container script in the three
+workflows is now a file in the repository, run by absolute container path —
+`debian/ci/build-packages.sh`, `build-webkit.sh`, `index-repository.sh`,
+`install-check.sh`, `iso/ci-build.sh` (`1096629`, `4b1af1c`). They are `bash -n`
+checked here, they take their environment from the `-e` flags their `docker run`
+already passed, and no step contains a quoted script for a comment to split. Three
+consequences came with them:
+
+- The `Changes` job now greps the workflows and fails on any
+  `bash -e…o pipefail -c '`, with a message naming this bug. A future inlined script
+  fails in nine seconds instead of looking like a missing package.
+- The `install` job gained the `actions/checkout` it needed and a read-only
+  `/packaging` mount, because its script lives in this repository.
+- `debian/ci` counts as "everything every package is built with", so editing a
+  container script forces a full rebuild the way `debian/build.sh` does. Change
+  detection iterates `< versions`, so a new directory under `debian/` cannot be
+  mistaken for a project; nothing else in the packaging scripts globs `debian/*`.
+
+The probe branch is deleted (`d75406a`, `3015ec5`); the runs and their logs stay, and
+`build.yml` was never modified on `main`. `51797410437`, on `4b1af1c`, was dispatched at
+19:07 local to validate the fix end to end. It queues behind `51788614703` on
+`group: packages`, whose `WebKit amd64` job was left to finish rather than cancelled —
+the run cannot go green, but a second architecture's WebKit build is evidence worth the
+wait. **Until that run reports, §6 is validated by parsing and local execution plus one
+green `WebKit` job, not by a full green workflow.**
 
 ## 7. Dependencies (§4B)
 
@@ -568,9 +752,14 @@ only scripts that survive on purpose are the two committed ones —
    already has them a Mori rebuild would silently keep Cutefish's repository. This
    is a decision for the owner, not a find-and-replace: it needs a Mori download
    host and key that do not exist yet (§6: Mori publishes nothing).
-7. Push `mori/build-name-resolution` and `mori/dev-environment`, open PRs, and see
-   one CI run through — until then §6 is validated by parsing and local execution
-   only, not by a green workflow.
+7. See one CI run through. Both branches are pushed and both pull requests are open, so
+   this is no longer about access; it is about the result. The first run failed on the
+   §6.1 quoting bug, that is fixed in `1096629`, and run `51797410437` has to pass —
+   `Changes` with the new lint, both `Debian 13` builds, both `WebKit` builds,
+   `Repository`, `Install` — before §6 can be called verified by CI rather than by
+   parsing and local execution. Nothing about §5's four requirements is confirmed by a
+   run that has not finished, and `build.yml` has no `pull_request` trigger, so a pull
+   request shows no checks: CI on a branch only happens when someone dispatches it.
 8. Narrow the token to the repositories and permissions actually used, and rotate
    the one that appeared in chat. Give it **Contents: Read and write** if the
    branches here are to be pushed (§3.2), and nothing above that.
