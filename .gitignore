@@ -22,3 +22,8 @@
 # component checkouts, not this repository itself, so the tooling that
 # operates on that workspace has a home here.
 !/scripts/
+!/.github/
+# This repository's own workflows are tracked content. Without this line the
+# allow-list above silently swallows a new file under .github/: the workflow that
+# was already there, docs-deploy.yml, was tracked from before the rule, so nothing
+# noticed until a replacement for it could not be added.
