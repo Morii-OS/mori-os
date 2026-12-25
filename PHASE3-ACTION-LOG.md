@@ -470,7 +470,10 @@ and only a run proves such a change. **It passed in 9 m 48 s**: `Build time`,
 1,657,777,023, retained seven days
 ([run 51799836088](https://github.com/Morii-OS/mori-packaging/actions/runs/51799836088)).
 Two architectures built an installable image through the extracted script, with
-`publish: false`, `BUCKET` empty, and nothing uploaded anywhere.
+`publish: false`, `BUCKET` empty, and nothing uploaded anywhere. The success is itself the
+proof that the path is right: `bash /work/iso/ci-build.sh` in a container where that file
+is not mounted exits 127, so a green job means the script ran inside `debian:trixie`
+against `/work`, not on the runner.
 
 At 14:39 UTC the package run has `Changes` — including the new quoting check — and both
 `WebKit` jobs green, with `Debian 13 arm64` 15 minutes into its `Build` step and amd64 13.
