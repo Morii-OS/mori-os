@@ -31,10 +31,13 @@ origin    https://github.com/Morii-OS/<mori-name>.git     Mori OS: home
 upstream  https://github.com/cutefishos/<upstream-name>.git  Cutefish: fetch only
 ```
 
-Nine repositories are renamed in the move, so `upstream` does not always match
-the directory name. The authoritative list is
-[REPOSITORY_MAP.md](../REPOSITORY_MAP.md); the machine-readable copy used by
-tooling is `scripts/name-bridge.sh`.
+Nine repositories are renamed to a word that is not their upstream name
+(`filemanager` to `mori-files`), and the rest simply trade `cutefish-` for
+`mori-`, so **every** one of the 23 checkouts a build needs is spelled
+differently from the project name in `versions`. The human-readable list is
+[REPOSITORY_MAP.md](../REPOSITORY_MAP.md); the machine-readable one that
+`build.sh`, `project-source.sh` and `name-bridge.sh` all read is
+`mori-packaging/project-map`.
 
 `mori-screenshot` and `mori-documentation` have no `upstream`; they are
 README-only placeholders. Never invent code for them.
@@ -58,8 +61,11 @@ git switch -c mori/<topic> main
 
 # 3. Build and test (see "Building" below)
 
-# 4. Commit on the branch; the owner pushes to Mori (see Authentication)
+# 4. Commit on the branch, then push that branch to Mori and open a pull request
 git commit -m "..."
+git push -u origin mori/<topic>
+gh pr create --repo Morii-OS/<repo> --head mori/<topic> --base main
+gh pr merge is never run here; a human reviews and merges.
 ```
 
 Integration rules:
@@ -88,114 +94,146 @@ git config remote.upstream.pushurl BLOCKED-no-push-to-upstream.invalid
 ## Building
 
 `docs/building.md` describes the toolchain and the dependency list and is
-accurate for Mori apart from the clone URLs. Two things differ in practice:
+accurate for Mori apart from the clone URLs. Two things differ in practice.
 
-- Sources install into `/usr`, because the session and the compositor find
-  their programs by `/usr/bin` paths. Do not use `--install` or
-  `sudo cmake --install` on this laptop until you accept that Mori builds
-  overwrite the packaged Cutefish files. Keep builds to `out/` until then.
-- `debian/build.sh` takes the **upstream** project names from `versions`, and
-  looks each one up as a sibling checkout. The Mori directories are renamed,
-  so the name bridge has to exist first:
+Sources install into `/usr`, because the session and the compositor find their
+programs by `/usr/bin` paths. Nothing here is installed: builds stay in
+`mori-packaging/out/`, and `--install` is for the CI container, not this laptop.
 
-```shell
-~/Projects/Mori-OS/mori-os/scripts/name-bridge.sh          # create
-~/Projects/Mori-OS/mori-os/scripts/name-bridge.sh --remove # undo
-```
-
-Then a package build, inspected but not installed:
+Mori renamed several repositories, so a project is not spelled the same in
+`versions`, on disk and on GitHub. `mori-packaging/project-map` is where that
+pairing is written down, and `build.sh` reads it — no symlink is needed:
 
 ```shell
-cd ~/Projects/Mori-OS
-mori-packaging/debian/build.sh cutefish-toolkit     # builds committed HEAD
-ls -l mori-packaging/out/debian/
+cd ~/Projects/Mori-OS/mori-packaging
+./debian/build.sh --map          # every project, its checkout, its commit
+./debian/build.sh cutefish-toolkit
 ```
 
 `build.sh` builds committed `HEAD`, so commit before building. It refuses a
-project that is not in `versions`. `plymouth-theme` is in `versions` but has no
-Mori repository yet, so a whole-set build needs `--skip plymouth-theme`.
+project that is not in `versions`, and it leaves out a project whose sources Mori
+does not have — `plymouth-theme` today, explained in
+`mori-packaging/debian/plymouth-theme/MISSING.md` — with the reason printed
+instead of a failure. `../mori-os/scripts/name-bridge.sh` creates compatibility
+symlinks from the old names for anything that still expects them; it reads the
+same map, and nothing in the build needs it.
 
 `mori-toolkit` and `mori-framework` fetch pinned third-party trees (Skia and
 PDFium) into their working trees before they can be packaged; `build.sh` reads
 those from the working tree through their `vendor` files.
 
+### Inspecting a build instead of installing it
+
+A Mori package carries the same name as the desktop that is running, so a built
+`.deb` is not safe to install here even when it builds. This says what is inside
+and what an install would displace, against the live dpkg database:
+
+```shell
+~/Projects/Mori-OS/mori-os/scripts/check-deb-contents.sh
+```
+
+Locally built packages are versioned `1.0-1`, which is *newer* than the
+`1.0~git…-1+ci…` snapshot the desktop was installed from: `~` sorts lowest in a
+Debian version. An install therefore upgrades the running component, which is
+exactly what not to do. A CI run passes `--snapshot --build`, and gets a version
+that sorts the same way the installed one does.
+
 ### Build order and known gaps
 
 `dpkg-checkbuilddeps mori-packaging/debian/<project>/debian/control` is the
-authoritative dependency check, and it passes for 23 of the 26 projects. Three
-do not, for different reasons:
+authoritative dependency check, and it passes for 23 of the 26 projects. Three do
+not, for different reasons:
 
 - `mori-terminal` needs `cutefish-ghostty-vt-dev`, which no APT repository
-  provides — `mori-packaging` builds it. Install that package once before the
-  first terminal build, otherwise every later one fails the same way.
-- `mori-video-player` needs `libmpv-dev`. On this laptop installing it replaces
-  `libjack-jackd2-0` with `libjack0`. That is benign — `libjack0` provides
-  `libjack-0.125` — but it touches the audio stack of a working desktop, so it
-  is a deliberate decision rather than a dependency to sweep in.
-- `mori-computer-use` needs the Rust toolchain, which is a separate install
-  entirely and nothing else here requires.
+  provides. `mori-packaging` builds it from the pinned upstream release tarball,
+  which needs Zig 0.17.1:
 
-`libghostty-vt` itself is built with Zig, which Debian trixie does not package.
-Use the released tarball pin in `mori-packaging` instead of rebuilding it.
+  ```shell
+  PATH="$(mori-packaging/debian/cutefish-ghostty-vt/fetch-zig.sh ~/Projects/Mori-OS/.build/zig):$PATH" \
+    mori-packaging/debian/build.sh cutefish-ghostty-vt
+  ```
+
+  `fetch-zig.sh` checks the archive's SHA-256 and its minisign signature, and
+  unpacks into the directory you name. Nothing about it touches the system.
+- `mori-video-player` needs `libmpv-dev`. `apt-get -s install libmpv-dev` on this
+  laptop removes `libjack-jackd2-0` and puts `libjack0` in its place, so it is not
+  installed here: the audio stack of the working desktop is worth more than one
+  application build. Build it where that swap is free — a `mmdebstrap` chroot or
+  the CI container — and record it as blocked rather than installed around.
+- `mori-computer-use` needs the Rust toolchain. `rustc` and `cargo` are 19
+  packages, 0 removals and 0 upgrades in simulation, so a host install is safe;
+  it is deferred because nothing else needs it and a chroot build costs the same
+  effort.
+
 
 ## Authentication
 
-This laptop has **no disk encryption** — `/dev/sda2` is plain ext4, no LUKS or device-mapper
-target. That decides the model here: any credential written to a file sits in plaintext for anyone
-with the machine. So **no credential is installed on this laptop at all**, and the split of work is:
+Phase 3 changed the arrangement written down here in Phase 2, so this is the
+current state rather than the plan.
 
-- The agent clones, fetches, branches, builds and **commits**. It never authenticates.
-- The owner pushes, from a terminal on this machine, after reading the diff.
+This laptop has **no disk encryption** — `/dev/sda2` is plain ext4, no LUKS or
+device-mapper target — which is why the credential goes to the session keyring and
+not to a file:
 
-The Mori repositories are public, so fetching upstream and origin needs no credential either.
+- `gh` is logged in as the owner's account with a **fine-grained** personal token
+  scoped to the `Morii-OS` organisation. `gh auth status` reports the storage as
+  `(keyring)`.
+- `gh auth setup-git` registered gh as the git credential helper, so a push
+  authenticates through the keyring. No token appears in a remote URL, in
+  `.git/config`, in a script, in documentation or in a commit.
+- The token is not readable in the keyring file: it is not present as plaintext
+  in `~/.local/share/keyrings/login.keyring`, because the Login keyring is
+  encrypted with the login password. The tradeoff is the usual one for a desktop
+  keyring — while the graphical session is unlocked, anything running as this user
+  can ask `org.freedesktop.secrets` for it.
 
 ```shell
-cd ~/Projects/Mori-OS/<repo>
-git log --oneline origin/main..HEAD        # what would go
-git diff origin/main..HEAD --stat
-git push -u origin <branch>                # owner runs this, never the agent
+gh auth status                        # what is configured, not the value
+gh auth logout --hostname github.com  # remove it
 ```
 
-A push from this laptop still has to authenticate *somehow*; what is avoided is a credential the
-agent can use or that outlives the command in a file. With no helper configured git prompts each time
-and stores nothing, which is the intent. If that becomes tedious, cache in memory only:
+What did not change is what gets pushed. `upstream` remotes carry a blocking
+`pushurl`, so a misdirected push fails even with a valid credential:
+
+```shell
+git remote -v   # upstream fetch URL real, push URL BLOCKED-no-push-to-upstream.invalid
+```
+
+Never `git push --force` a shared branch, never push a commit that came from
+upstream unchanged, and never merge a pull request from here — a PR is opened for
+the owner to review. `git commit` is safe and reversible; a push is what makes a
+mistake visible to other people.
+
+Never `credential.store` on this machine; it writes `~/.git-credentials` as
+plaintext. If a raw git command ever needs to authenticate without gh, cache in
+memory only:
 
 ```shell
 git config --global credential.helper 'cache --timeout=3600'
 ```
 
-Never `credential.store` here — it writes `~/.git-credentials` as plaintext on an unencrypted disk.
+A token that passes through a chat message or a command argument is exposed on
+sight — revoke it, do not reuse it. Any token in a repository, workflow or
+document is a bug to fix, not a convenience to keep; `mori-packaging`, which holds
+the signing key question, is the place that matters most.
 
-Never `git push --force` a shared branch, and never push a commit that came from upstream unchanged.
-The `upstream` remotes carry a blocking `pushurl` as a second belt, so a misdirected push fails even
-with valid credentials.
-
-### If an agent-side push is ever wanted
-
-Prefer a passphrase-protected SSH key over any token: the private key is encrypted at rest, so the
-missing disk encryption stops mattering, and an agent socket is already running at
-`/run/user/1000/openssh_agent`. Add the public key as a per-repository deploy key rather than
-account-wide to keep the blast radius small. Then keep the HTTPS remotes documented above and rewrite
-locally, reversibly:
-
-```shell
-git config --global url."git@github.com:".insteadOf "https://github.com/"
-git config --global --unset url."git@github.com:".insteadOf   # undo
-```
-
-A fine-grained token (owner `Morii-OS`, Contents read/write, no administration, short expiry) is the
-fallback, not the first choice: `gh` stores it in `~/.config/gh/hosts.yml`, unencrypted.
-`gh` 2.46.0 is in Debian trixie main if it is ever wanted.
-
-Never put a token in a repository, a workflow, a document, or a commit — including in
-`mori-packaging`, where the temptation to stash a signing key is strongest. Any token that passes
-through a chat message or a command argument is compromised on sight; revoke it rather than reusing
-it.
 
 ## Rollback
 
 ```shell
-rm -rf ~/Projects/Mori-OS        # the whole workspace is self-contained
+rm -rf ~/Projects/Mori-OS                     # the workspace is self-contained
+gh auth logout --hostname github.com          # the only credential on this machine
 ```
 
-No step above edits `/etc`, changes an APT source, or removes a package.
+Nothing in the build or the inspection edits `/etc`, changes an APT source, or
+removes a package. The writes to check, all of them inside the workspace:
+
+```shell
+du -sh ~/Projects/Mori-OS/mori-packaging/out          # built packages
+du -sh ~/Projects/Mori-OS/mori-toolkit/third_party    # fetched Skia
+du -sh ~/Projects/Mori-OS/mori-framework/third_party  # fetched PDFium
+du -sh ~/Projects/Mori-OS/.build/zig                  # pinned Zig
+```
+
+`third_party/` is in each repository's `.git/info/exclude`, which is local and
+never pushed, so a fetch cannot be committed by accident.
