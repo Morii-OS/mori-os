@@ -6,7 +6,8 @@ The authoritative mapping between the 27 repositories under
 
 Every figure in this file comes from actual inspection, not from a plan: commit, branch and tag
 counts were measured on the migrated repositories and compared ref-by-ref against upstream on
-2026-12-24. Verification method and results: [MIGRATION_STATUS.md](MIGRATION_STATUS.md).
+2026-12-24. The organisation totals (29 upstream, 27 Mori) were counted again through the API on
+2026-12-25. Verification method and results: [MIGRATION_STATUS.md](MIGRATION_STATUS.md).
 
 Upstream currently publishes **29** repositories. **25** of them map onto a Mori repository.
 **4** have no Mori destination yet (`plymouth-theme`, `looks`, `.github`, `cutefishos.github.io`).
@@ -61,7 +62,7 @@ obvious home for them. They are **not** dropped — they are unmapped, and each 
 
 | Upstream repository | What it is | Commits | Recommendation |
 |---|---|---:|---|
-| `plymouth-theme` | The boot splash background shown by Plymouth | 1 | Create `mori-boot-theme` (or `mori-plymouth-theme`). This is where the full-colour Mori Bloom boot splash belongs, so it is needed before any boot branding. **Requires approval to create a repository.** |
+| `plymouth-theme` | The boot splash background shown by Plymouth | 1 | Still no Mori home, and now a **documented build gap** rather than a missing piece: `mori-packaging/debian/plymouth-theme/MISSING.md` is what tells `build.sh` and CI to leave it out with a reason. GitHub reports no license for it and its README's GPLv3 claim has no text behind it, so copying the artwork is the part to settle, not creating the repository. Needs an approved Mori boot-theme repository or Mori-original artwork. |
 | `looks` | Community looks for the desktop | 1 | No Mori home yet. Decide later whether Mori carries a curated equivalent. |
 | `.github` | Organization default community health files (`profile`/`SECURITY`/templates) | 1 | Add the equivalent to the Mori organization. Organization-level, not a component. |
 | `cutefishos.github.io` | The *built* cutefish.org site, pushed automatically on every deploy — verified as output: 19 root entries (`_astro/`, `index.html`, `sitemap-*.xml`, `rss.xml`, `CNAME`, `.nojekyll`) with no `package.json`, `astro.config.mjs` or `src/` anywhere, ~21 MB | 1 | Do not migrate as source. When Mori's documentation site exists, its build output will have its own repository. |
@@ -81,6 +82,12 @@ are still required by the build.
 Nine upstream repositories are renamed in the move because the Mori name is longer or clearer.
 The rename applies to the **repository name only** — never to the binary names, D-Bus names,
 CMake targets or package names inside, which still say `cutefish`.
+
+Counted another way, the rename is total: of the 25 migrated repositories, **none** keeps the name
+upstream uses, and the 23 that a build checks out are each spelled differently in `versions`, on
+disk and on GitHub. That is why `mori-packaging/project-map` exists — it pairs the `versions` name
+with the checkout directory for all 23, and `build.sh`, `project-source.sh` and `name-bridge.sh` all
+read it. A build never resolves a Mori repository by the name in this table.
 
 | Upstream | Mori | Note |
 |---|---|---|
