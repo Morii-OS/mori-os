@@ -20,10 +20,15 @@ So that nobody redoes it:
   `cutefishos/.github`. Twenty-one dispatched runs, all green: 2,449 tests passed, 0
   failed, 0 skipped — twenty of them from the shared-recipe rollout (2,406) and
   `mori-calculator` separately (run 51816994005, job 160194907649, 43 tests). Each README
-  change was then dispatched through the same build: 21 runs, all green, for the 21
-  repositories that have a Mori workflow; the four that deliberately do not (`webkit`,
-  `computer-use`, `documentation`, `packaging`) say so on their pull requests instead of
-  implying a test they do not run. Evidence per repository is posted on each pull request.
+  change was then dispatched through the same build: 21 runs, all green. There were 25
+  README pull requests, and the four that produced no run do not share a reason:
+  `mori-webkit` and `mori-computer-use` have code but deliberately no shared-recipe stub
+  (§2.4); `mori-documentation` contains `README.md` and nothing else, so there is nothing
+  to compile; and `mori-packaging` does own Mori workflows (`build.yml`, `iso.yml`,
+  `pages.yml`) that simply never trigger on `pull_request` — only push to `main`, schedule
+  and dispatch — so a README change there starts no run. Each of those pull requests says
+  which of these it is, rather than implying a test it does not run. Evidence per
+  repository is posted on each pull request.
 - **The vendored fetches log what they did.** `mori-toolkit#3` and `mori-framework#3`
   give `fetch-skia.sh` and `fetch-pdfium.sh` a second source, a completeness check and
   visible provenance; runs 51829140574 (job 160233637598, 765 tests) and 51829154206 (job
@@ -145,8 +150,10 @@ it is merged the ISO build can still be talked into using an upstream archive.
 `mori-packaging`'s own repository do not carry a `mori/ci-owns-build` PR. The shared
 recipe in `.github` builds CMake/Ninja projects; computer-use is Cargo/Rust, WebKit is
 a multi-hour native build already covered by `debian/ci/build-webkit.sh` in
-mori-packaging, and the last two are empty. Phase 4 gives computer-use its own
-workflow and leaves the empty repositories alone.
+mori-packaging, and `mori-documentation` and `mori-screenshot` contain a `README.md` and
+no code at all. mori-packaging is the odd one out: it has its own Mori workflows, they
+just do not run on pull requests. Phase 4 gives computer-use its own
+workflow and leaves the README-only repositories alone.
 
 ## 3. Version and changelog policy — the decision that blocks releases
 
