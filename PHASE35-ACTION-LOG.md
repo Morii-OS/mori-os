@@ -622,11 +622,19 @@ plus index entries in `docs/README.md`. Run
 [51825393117](https://github.com/Morii-OS/mori-os/actions/runs/51825393117) and run
 [51826580453](https://github.com/Morii-OS/mori-os/actions/runs/51826580453) (job 160225454500,
 `links, anchors, whose document this is`) both **completed success**. Locally,
-`scripts/check-docs.sh` reports `ok: 19 documents, links and anchors resolve (4 structural note(s))`.
+`scripts/check-docs.sh` reports `ok: 19 documents, links and anchors resolve (4 structural note(s))` —
+19 of the 24 tracked `*.md` files, the five excluded being exactly the pattern in the script:
+`PHASE*-ACTION-LOG*` and `CLOUD-(PROMPT|HANDOFF)*`, whose text quotes upstream deliberately.
 
-The gate lands *with* this pull request: `docs-check.yml` exists on `mori/phase4-blueprint` and on no
-other branch, so the README and action-log branches cannot be gated by it until the chain merges.
-That is why §10 is written to the gate's rules by hand.
+So this section is *not* linted by that gate, and the exclusion is the right rule for a log. It was
+written against the same three checks by hand: one level-one heading per added section, no relative
+link (every reference here is an absolute URL, so there is nothing for the link check to resolve), and
+no sentence that names the old project as the product.
+
+The gate lands *with* PR #5 rather than before it: `docs-check.yml` exists on `mori/phase4-blueprint`
+and on no other branch, so none of the other pull requests can be gated by it until the chain merges.
+Merging `mori/action-log` into `mori/phase4-blueprint` in a scratch worktree was tried and is clean —
+no path is touched by both — and `check-docs.sh` still reports the same `ok: 19 documents` afterwards.
 
 **One claim in the first draft was wrong and says so.** It asserted `mori-webkit` documented nothing;
 its README does document the terms (§10.4). `45b7146` fixes the document and the correction is
