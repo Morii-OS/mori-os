@@ -72,15 +72,17 @@ that a user who has the theme has the same rights in both.
 
 **No licence file.**
 
-- `mori-webkit` is a fork of WebKit. It contains `CMakeLists.txt`, `Source/`,
-  `Tools/` and nothing that tells a reader what the terms are. WebKit's terms are
-  per-file — BSD-2-Clause and LGPL-2.1-or-later, Apple copyright — and the fork's
-  own files carry BSD-3-Clause SPDX tags. The packaging does record this: the
-  `debian/cutefish-webkit/debian/copyright` file added in mori-packaging PR #4
-  declares `License: BSD-2-Clause and LGPL-2+`, with a comment explaining that
-  each file states which one applies and that `Source/ThirdParty` keeps its own
-  licences. **The repository needs the same statement, and it needs it checked
-  against the actual tree by a person, not by an agent summarising 88 MB.**
+- `mori-webkit` is a fork of WebKit, 88 MB, and it has **no `LICENSE` file**, which is why
+  GitHub reports no licence for it. The terms are not undocumented: the root `README.md` has a
+  `## License` section that states them file by file and points at
+  `Source/WebCore/LICENSE-APPLE`, `Source/WebCore/LICENSE-LGPL-2.1`,
+  `Source/JavaScriptCore/COPYING.LIB` and `Source/ThirdParty/pdfjs/LICENSE` (PDF.js is
+  Apache-2.0) — all four verified present in the tree on 2026-12-25. WebKit's own terms are
+  BSD-2-Clause and LGPL-2.1-or-later under Apple's and the contributors' copyright, and the
+  port's files carry BSD-3-Clause SPDX tags. The packaging `debian/cutefish-webkit/debian/copyright`
+  file added in mori-packaging PR #4 records the same split. What is missing is the file at the
+  root, and **writing it is a statement about Apple's copyright as much as Mori's, so it needs a
+  person rather than an agent.**
 - `mori-packaging` is the repository that builds the distribution and nothing in it
   says who may use it. Its `debian/*/debian/copyright` files describe the
   *packaged* software; the packaging scripts, ISO configuration and web tooling
