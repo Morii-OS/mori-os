@@ -796,7 +796,10 @@ only scripts that survive on purpose are the two committed ones —
    against a distribution that is not Mori's (§6).
 8. Narrow the token to the repositories and permissions actually used, and rotate
    the one that appeared in chat. Give it **Contents: Read and write** if the
-   branches here are to be pushed (§3.2), and nothing above that.
+   branches here are to be pushed (§3.2), and nothing above that. Same for the sudo
+   password, which §13.1 found passed as a command argument in another session's shell
+   call on this machine: a secret that goes through an argument is in that transcript and
+   in the run log, and changing it is the fix.
 9. If `FOLLOW_UP_REPOSITORY` and `FOLLOW_UP_TOKEN` are ever configured, the
    repository must be one under Morii-OS (§6) — the workflow will otherwise start a
    build in a repository nothing in this organisation owns.
@@ -824,7 +827,11 @@ Recorded after everything above:
   `/usr/bin/cutefish-compositor`, `/usr/bin/cutefish-dm` and
   `/usr/bin/cutefish-session` are still the installed binaries, not built ones.
 - Packages: 24 Cutefish packages, 1285 `ii`, 0 upgradable, 0 `rc`, 0 removed by
-  this phase, `libjack-jackd2-0` 1.9.22~dfsg-4 still installed.
+  this phase, `libjack-jackd2-0` 1.9.22~dfsg-4 still installed. Measured again at the end
+  of §6.1's follow-up work: 1303 `ii` — see §13.1 — with all 24 still `ii` (23 names
+  beginning `cutefish-` plus `xdg-desktop-portal-cutefish`), nothing in a half-configured
+  state, `libmpv2` 0.40.0-3+deb13u1, `libjack-jackd2-0` 1.9.22~dfsg-4 and `libpulse0`
+  untouched, 0 upgradable, 0 `rc`.
 - Artifacts: 39 `.deb` files (21 binary + 18 `-dbgsym`), 21 `.changes`, 379 MB in
   `mori-packaging/out/`; the fetched trees are `mori-toolkit/third_party` (Skia)
   and `mori-framework/third_party` (PDFium), and `mori-packaging/out/debian/`
@@ -833,17 +840,61 @@ Recorded after everything above:
   build trees were cleaned after their packages finished.
 - Nothing Mori built was installed, no service was restarted, no display manager
   configuration was written, and the running session was never replaced. The one
-  host package this phase did install is `gh`, from Debian's archive, in §7.
+  host package this phase did install is `gh`, from Debian's archive, in §7 — with the
+  exception §13.1 records.
+
+
+### 13.1 An apt transaction this phase did not run
+
+Re-measuring for §6.1 turned `1285 ii` into `1303 ii`, and `/var/log/apt/history.log` has
+the reason:
+
+```console
+Start-Date: 2026-12-25  19:26:00
+Commandline: apt-get install -y -qq python3-venv python3-pip ffmpeg potrace
+Requested-By: aasif (1000)
+End-Date: 2026-12-25  19:26:09
+```
+
+Eighteen packages — `ffmpeg`, `potrace` and their automatic set, `python3-pip`,
+`python3-venv`, `python3-dev`, `libpython3.13-dev`, `libjs-*` and the rest. All additions:
+that block lists no removal and no upgrade, all 24 Cutefish packages are still `ii`,
+`libmpv2`, `libjack-jackd2-0` and `libpulse0` are at the versions above, the user session is
+the one that started at 13:52, and the desktop is running.
+
+**Nothing in this conversation ran it.** The command is in another Qoder session's shell
+history on this machine — session `3d184e52`, distinct from the one writing this log — which
+at 19:23:46 piped the owner's sudo password into `sudo -S` for `apt-get update -qq` and this
+install, then began a second one for `python3-pil` and `python3-numpy` that had not reached
+`history.log` when this was measured at 14:33 UTC. Its working files are `/tmp/mori-trace`
+and `/tmp/mori-boot-venv`, so it is doing raster-to-SVG work, not packaging.
+
+Two consequences belong in the record:
+
+1. §1's first rule — nothing installed on the host beyond §7's list, every transaction
+   simulated first — held for every command this phase ran, and is now untrue of the
+   machine. `docs/LOCAL_DEVELOPMENT.md` describes a host that gained only `gh`; §13 is
+   corrected rather than the rule being quietly dropped, and a second conversation on the
+   same laptop is outside what any phase can promise on its own.
+2. **The sudo password was passed as a command argument, so it is written out in that
+   session's transcript and in the run log** — the same exposure `LOCAL_DEVELOPMENT.md`
+   describes for tokens, and the same remedy: change it, and treat anything that has seen
+   it as a reason to. It is not repeated here, and this phase never had it.
+
+Reversing the install is not this phase's call. Nothing was removed or upgraded, so nothing
+needs putting back to keep the desktop working; `apt-get autoremove` would take 14 packages
+that tooling on this machine may now assume, and `ffmpeg` and `potrace` are harmless to
+leave. They stay, measured, listed, and attributed.
 
 
 ## 14. What this phase settled
 
 | Brief area | Outcome | Where |
 |---|---|---|
-| GitHub authentication | Read works, write does not. One token was pasted into chat and must be rotated. | §3.1, §3.2 |
+| GitHub authentication | Read-only for most of the phase; a credential that could write arrived at 17:48 and pushed what §3.3 lists. It is a classic token with `delete_repo` and `admin:org`, and it was pasted into chat. Both tokens need revoking. | §3.1–§3.3 |
 | The renamed repositories | Resolved inside `build.sh` through `project-map`, not by symlinks: 23 renames, 1 gap, 2 projects with no checkout by design | §4 |
 | The boot theme | Mori has no sources for it — a documented gap with a file that proves it, not a silent failure | §5 |
-| CI | Builds only from `Morii-OS/*`, publishes only on an explicit dispatch, fails rather than falling back to Cutefish's archive | §6 |
+| CI | Builds only from `Morii-OS/*`, publishes only on an explicit dispatch, fails rather than falling back to Cutefish's archive. The first run then found a quoting bug in the workflows and the fix removes the class of it. | §6, §6.1 |
 | Host dependencies | One install (`gh`). `libmpv-dev` refused in order to protect the desktop's audio stack; `mmdebstrap` waits on the owner's password | §7 |
 | The first build | 21 of 26 projects packaged, none failed, 39 artifacts; contents, dependency closure and commit parity checked without installing | §8 |
 | Phase 1 pull requests | Seven reviewed, zero merged | §9 |
@@ -855,9 +906,18 @@ commit the installed binaries came from (§8.4). That is the line between a
 migration that preserved history and one that also preserved content, and nothing
 before this phase proved it.
 
-What it could not do is one thing, and it says nothing about Mori: **no commit
-left this machine.** The token reads but cannot write (§3.2), so the branches, the
-seven pull-request reviews and the CI corrections are all local. Pushing them,
-opening the pull requests and seeing one workflow go green is the next phase's
-first task, and it needs **Contents: Read and write** on the token (§12 items 7
-and 8).
+What the phase did not finish is one thing, and it says nothing about Mori: **the work is
+published, and nothing is merged.** Write access arrived at 17:48, after §3.2 was written
+and which is kept because those measurements are why §12 asks for a narrower token. Three
+branches went up, [mori-packaging#2](https://github.com/Morii-OS/mori-packaging/pull/2)
+and [mori-os#2](https://github.com/Morii-OS/mori-os/pull/2) joined the seven Phase 1 pull
+requests — nine open, none merged, none approved by their author — and `build.yml` ran on
+Mori's own repository for the first time. It failed, §6.1 is why, the fix is in the same
+pull request, and the run that has to prove it is going now alongside one for `iso.yml`.
+
+Four things are the owner's, in the order §12 gives them: revoke both tokens that appeared
+in chat and replace them with a fine-grained Morii-OS token with **Contents: Read and
+write** and nothing more, decide what Mori's archive is called and where it lives, read the
+nine pull requests, and install `mmdebstrap` so the isolated builds §12 items 2 and 4 can
+run. What the phase measured stands whatever they decide: §8.4 checked these repositories
+against the running desktop, commit by commit.
