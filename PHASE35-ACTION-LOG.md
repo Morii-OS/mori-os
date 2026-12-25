@@ -262,8 +262,148 @@ reusable workflow is proven by one dispatched run before 21 repositories are poi
 
 ## 8. CI results
 
-In flight. Recorded here as each run finishes — the dispatch of §4.7 and the validation
-dispatch of §7 — with the job names, their conclusions and the test counts each reported.
+Measured, not expected. Every run below is a `build / trixie` job of the Mori-owned reusable
+workflow `Morii-OS/.github/.github/workflows/build-component.yml@main`, in a `debian:trixie`
+container, triggered by the `mori/ci-owns-build` pull request in each repository.
+
+| repository | PR | run | job | tests | outcome |
+|---|---|---|---|---|---|
+| `mori-calendar` | [#1](https://github.com/Morii-OS/mori-calendar/pull/1) | [51819281951](https://github.com/Morii-OS/mori-calendar/actions/runs/51819281951) | 160202188386 | 92 passed, 0 failed (2.77 s) | success |
+| `mori-clock` | [#1](https://github.com/Morii-OS/mori-clock/pull/1) | [51819285934](https://github.com/Morii-OS/mori-clock/actions/runs/51819285934) | 160202201054 | 218 passed, 0 failed (39.48 s) | success |
+| `mori-compositor` | [#2](https://github.com/Morii-OS/mori-compositor/pull/2) | [51819294557](https://github.com/Morii-OS/mori-compositor/actions/runs/51819294557) | — | — | still running when this was written |
+| `mori-core` | [#2](https://github.com/Morii-OS/mori-core/pull/2) | [51819595628](https://github.com/Morii-OS/mori-core/actions/runs/51819595628) | 160203203048 | 31 passed, 0 failed across 11 ctest projects | success |
+| `mori-disk-utility` | [#1](https://github.com/Morii-OS/mori-disk-utility/pull/1) | [51819298298](https://github.com/Morii-OS/mori-disk-utility/actions/runs/51819298298) | 160202240456 | 301 passed, 0 failed (5.07 s) | success |
+| `mori-display-manager` | [#1](https://github.com/Morii-OS/mori-display-manager/pull/1) | [51819302262](https://github.com/Morii-OS/mori-display-manager/actions/runs/51819302262) | 160202254217 | 2 passed, 0 failed (31.94 s) | success |
+| `mori-files` | [#2](https://github.com/Morii-OS/mori-files/pull/2) | [51819306129](https://github.com/Morii-OS/mori-files/actions/runs/51819306129) | 160202267002 | 33 passed, 0 failed (12.02 s) | success |
+| `mori-framework` | [#1](https://github.com/Morii-OS/mori-framework/pull/1) | [51819311099](https://github.com/Morii-OS/mori-framework/actions/runs/51819311099) | 160202282181 | 198 passed, 0 failed (13.89 s) | success |
+| `mori-icon-theme` | [#1](https://github.com/Morii-OS/mori-icon-theme/pull/1) | [51819318623](https://github.com/Morii-OS/mori-icon-theme/actions/runs/51819318623) | 160202304186 | **none registered** — ctest printed `No tests were found!!!` | success |
+| `mori-installer` | [#2](https://github.com/Morii-OS/mori-installer/pull/2) | [51819321904](https://github.com/Morii-OS/mori-installer/actions/runs/51819321904) | 160202312274 | 43 passed, 0 failed (0.19 s) | success |
+| `mori-preview` | [#1](https://github.com/Morii-OS/mori-preview/pull/1) | [51819327207](https://github.com/Morii-OS/mori-preview/actions/runs/51819327207) | 160202328304 | 66 passed, 0 failed (3.24 s) | success |
+| `mori-qt-plugins` | [#1](https://github.com/Morii-OS/mori-qt-plugins/pull/1) | [51819599425](https://github.com/Morii-OS/mori-qt-plugins/actions/runs/51819599425) | 160203214591 | 3 passed, 0 failed (0.10 s) | success |
+| `mori-settings` | [#2](https://github.com/Morii-OS/mori-settings/pull/2) | [51819342319](https://github.com/Morii-OS/mori-settings/actions/runs/51819342319) | 160202374777 | 178 passed, 0 failed (12.02 s) | success |
+| `mori-system-monitor` | [#1](https://github.com/Morii-OS/mori-system-monitor/pull/1) | [51819343065](https://github.com/Morii-OS/mori-system-monitor/actions/runs/51819343065) | 160202377593 | 49 passed, 0 failed (4.92 s) | success |
+| `mori-terminal` | [#1](https://github.com/Morii-OS/mori-terminal/pull/1) | [51819347149](https://github.com/Morii-OS/mori-terminal/actions/runs/51819347149) | 160202390550 | 108 passed, 0 failed (4.30 s) | success |
+| `mori-text-editor` | [#1](https://github.com/Morii-OS/mori-text-editor/pull/1) | [51819350762](https://github.com/Morii-OS/mori-text-editor/actions/runs/51819350762) | 160202401428 | 77 passed, 0 failed (1.94 s) | success |
+| `mori-toolkit` | [#1](https://github.com/Morii-OS/mori-toolkit/pull/1) | [51819362959](https://github.com/Morii-OS/mori-toolkit/actions/runs/51819362959) | 160202441061 | 765 passed, 0 failed (21.51 s) | success |
+| `mori-video-player` | [#1](https://github.com/Morii-OS/mori-video-player/pull/1) | [51819359325](https://github.com/Morii-OS/mori-video-player/actions/runs/51819359325) | 160202430472 | 58 passed, 0 failed (14.26 s) | success |
+| `mori-wallpapers` | [#1](https://github.com/Morii-OS/mori-wallpapers/pull/1) | [51819363931](https://github.com/Morii-OS/mori-wallpapers/actions/runs/51819363931) | 160202444652 | **none registered** | success |
+| `mori-xdg-desktop-portal` | [#1](https://github.com/Morii-OS/mori-xdg-desktop-portal/pull/1) | [51819368701](https://github.com/Morii-OS/mori-xdg-desktop-portal/actions/runs/51819368701) | 160202460386 | 1 passed, 0 failed (1.44 s) | success |
+
+Seventeen of the nineteen finished jobs ran tests; the other two — `mori-icon-theme` and
+`mori-wallpapers` — compiled and installed with none registered, and say so. The counts came from the
+job logs: the runner-side summary endpoint (`GET /actions/runs/<id>/summary`) returns 404 for these
+jobs, because `ci/report-tests.sh` writes only to `$GITHUB_STEP_SUMMARY`, which the API does not
+expose for a self-hosted job. **2,223 tests passed, 0 failed, 0 skipped.**
+
+`mori-calculator` proved the reusable workflow before any of this, and is not in the table because its
+branch is `mori/ci-owns-build` against PR #1: run
+[51816994005](https://github.com/Morii-OS/mori-calculator/actions/runs/51816994005), job
+160194907649, 16:47:58Z → 16:55:46Z, **success**, `100% tests passed, 0 tests failed out of 43`
+(0.91 s), both caches missed with Skia objects compiled in the log. Its registered labels are
+`logic` (24 tests, 0.08 s), `layout` (10, 0.77 s) and `scenario` (8, 0.10 s) — 42 of 43; the
+repository defines no `timing` label, verified by grep, so nothing was excluded from that count.
+
+### 8.1 Why these are real builds and not cache replays
+
+`Restore the compiler cache` searched `ccache-trixie-<run id>` and printed **`Cache not found for
+input keys:`** in every one of the nineteen jobs — a miss by run id is by design, so each job had
+nothing to replay. `Restore Skia` searched
+`skia-trixie-246589f5013ce969f4d2168bf39e0604e15959f1617a8a73106317cfb66d35ee` and missed on every
+repository that lists Skia, with `third_party/skia` objects compiled in the log; it was **skipped**
+for `mori-icon-theme`, `mori-qt-plugins` and `mori-wallpapers`, which is what their dependency rows
+say, and a skipped cache step is not counted as a build of anything.
+
+Step `5 Build the released packages` was skipped in eighteen jobs and **succeeded in one**:
+`mori-terminal` declares `released: cutefish-ghostty-vt`, so `ci/build-released.sh` cloned
+`Morii-OS/mori-packaging` at `main`, ran `debian/build.sh --install cutefish-ghostty-vt`, printed
+`==> [cutefish-ghostty-vt] OK`, installed `cutefish-ghostty-vt-dev_1.0.1-1_amd64.deb`, and the
+terminal then built against it. That is a Mori CI build of a Mori packaging tree feeding a Mori
+component — the first end-to-end proof of the chain, and it is worth noting that the package name
+there is still upstream's, which §9.1 keeps as packaging work.
+
+### 8.2 The generator defect that failed two of the first runs
+
+`bin/ci-projects.tsv` was a tab-separated table read by bash. Bash treats tab as `$IFS` whitespace,
+so runs of tabs collapse and an **empty interior column shifts every later column left**. Two
+repositories got the wrong inputs from it: `mori-core`'s `test-projects` value landed in `packages:`,
+and `mori-qt-plugins`' apt packages landed in `dependencies:`. Run
+[51819293601](https://github.com/Morii-OS/mori-core/actions/runs/51819293601) failed at step 4 with
+
+    E: Unable to locate package common/appruntime/session/cutefish-services/tests
+
+which is `mori-core`'s test-project column being fed to `apt-get install` — the honest failure of an
+input that should never have existed. The table was converted to `|`-separated
+(`bin/ci-projects.psv`) and the two heads corrected: `86a497e` in `mori-core`, `510d8b5` in
+`mori-qt-plugins`, each also explained on its PR thread
+([mori-core#2](https://github.com/Morii-OS/mori-core/pull/2#issuecomment-8071915061),
+[mori-qt-plugins#1](https://github.com/Morii-OS/mori-qt-plugins/pull/1#issuecomment-8071915443)).
+Both then succeeded, and all twenty `with:` blocks were re-audited against the new table afterwards
+— the remaining eighteen had no empty interior column, which is why only two were wrong.
+
+### 8.3 `mori-boot-theme`: three red runs, three different causes, now green
+
+Run [51820119026](https://github.com/Morii-OS/mori-boot-theme/actions/runs/51820119026) failed at
+the masters check with `warning: Not a git repository` and exit 129. `debian:trixie` has no git, so
+`actions/checkout` said *"To create a local Git repository instead, add Git 2.18 or higher to the
+PATH"* and delivered a **tarball with no `.git`** — the check was asking git what the committed state
+was in a checkout that had no index to ask. `commit d027bb8` compares files with `cmp` instead, and
+`generate-svg.py` now reports the masters it wrote rather than sorting the directory it writes into.
+
+Run [51821567426](https://github.com/Morii-OS/mori-boot-theme/actions/runs/51821567426) got past
+that and failed with `artwork/check-plymouth-script.py: Permission denied`, exit 126: the two
+checker scripts were committed `100644` while the workflow invokes them by path — the same bug
+already fixed once in `Morii-OS/.github`. `commit 756f862` sets the bits and closes the class with
+`artwork/ci-modes.sh`, which reads the workflow's own `run:` lines: *"ok: the 8 scripts this
+workflow runs by path are executable and name an interpreter"*.
+
+Run [51821855872](https://github.com/Morii-OS/mori-boot-theme/actions/runs/51821855872) passed all
+six artwork steps and was still red, on the runner's own `Stop containers` step:
+
+    ##[error]An error occurred trying to start process '/usr/bin/docker' with working directory
+    '/home/runner/work/mori-boot-theme/mori-boot-theme'. Permission denied
+
+`ci-bitmaps.sh` was restoring the tree with `cp -a "$keep"/. .`, and `cp -a` of a directory stamps
+the *source* directory's ownership and mode onto the destination — so the checkout, owned by the
+runner's user, had been given the mode of a `mktemp` directory created for root (700). Demonstrated
+locally, then fixed in `a545967` by copying file by file with plain `cp -f`. Run
+[51822394354](https://github.com/Morii-OS/mori-boot-theme/actions/runs/51822394354), job
+160212141296, **completed success** with every step green including `Stop containers` — which also
+settles the cause. The run's own output is the artwork record:
+
+    ok: the 8 scripts this workflow runs by path are executable and name an interpreter
+    ok: 4 vector masters regenerate byte-identically, and the generator is the only thing that wrote them
+    rendered to different bytes on this librsvg (the size is checked next): grub/themes/mori/background.png
+    ok: 12 bitmaps at their specified sizes, theme and GRUB references resolve, palette matches the specification
+    ok: plymouth/mori-bloom/mori-bloom.script — 14 functions, structure and API match Plymouth 24.004.60
+    ok: banner renders deterministically, 16 rows x 32 columns
+
+`background.png` is the proof behind the decision not to require byte equality for PNGs: trixie's
+librsvg rendered it 22,541 bytes against the committed 22,371, at the same 1920×1080. A check that
+fails on a library release is a check someone deletes.
+
+### 8.4 `mori-packaging`, whose packaging identity is still running
+
+Run [51814728666](https://github.com/Morii-OS/mori-packaging/actions/runs/51814728666) — head
+`507b11f`, the tip of PR #3 — finished `Changes` (success, the lint that blocks an accidental
+`bash -c` inline) and both **`Debian 13 arm64`** (job 160187761806) and **`Debian 13 amd64`**
+(job 160187761872) with all nine steps green through `Upload packages`, producing artifacts
+`packages-arm64` (77,713,381 B) and `packages-amd64` (80,579,029 B). The arm64 log contains
+`mori-plymouth-theme_1.0-1_arm64.deb`: the renamed Plymouth package built inside the full desktop
+build, which is what PR #5's `Depends` line needs to be satisfiable. **`WebKit arm64` and
+`WebKit amd64` were still running** when this was written (both started 16:29Z); run
+[51816851269](https://github.com/Morii-OS/mori-packaging/actions/runs/51816851269), the PR #4
+validation dispatch, was still `pending` behind them.
+
+### 8.5 What has not been shown by any of this
+
+No job booted anything. The boot splash is still unverifiable in a container — Plymouth needs a
+kernel-owned virtual terminal, evidence in `/root/work/evidence/plymouthd-no-vt.log` — so the green
+artwork run proves the files are consistent with the specification, not that a screen shows them.
+`mori-webkit` and `mori-computer-use` deliberately have no CI stub: the shared `ci/build.sh` is
+CMake/Ninja only, `mori-computer-use` is cargo/Rust, and a WebKit build is hours long, so pointing
+them at this workflow would manufacture red or misleading results. `mori-documentation`, `mori-os`,
+`mori-packaging` and `mori-screenshot` are unmoved: the first three own their own workflows, and
+`mori-screenshot` is not in `versions`, so it is not part of the product build.
 
 ## 9. Not done, in the order it blocks
 
