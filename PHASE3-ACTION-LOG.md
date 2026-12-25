@@ -459,7 +459,8 @@ cancelled at 14:23 UTC rather than left to finish. The run could not go green wh
 WebKit did — both of its build jobs had already failed, and `Repository` is skipped when a
 needed job fails — and what was left to learn from it, whether WebKit compiles on a second
 architecture, is measured by the validating run with the fix in place. `WebKit arm64`
-finished and passed on its own before the cancellation; its artifact is retained.
+finished in nine seconds and is recorded as passing; its artifact is retained. Read the
+correction below before trusting either fact — nine seconds is a cache restore, not a build.
 
 `iso.yml` was dispatched on the same commit at 14:29 UTC — its `concurrency` group is `iso`,
 so it ran beside the package build instead of waiting behind it — because
@@ -487,11 +488,20 @@ run died at 46 seconds. Per job, from the API rather than inference:
 | `WebKit amd64` | `Free disk space`, `Check out WebKit` green; `Build` in progress since 14:23 |
 | `Repository`, `Install` | not started; both need the package jobs above |
 
-`WebKit arm64` is green rather than slow: its build steps are conditional on the
-architecture, so `Free disk space`, `Check out WebKit` and `Build` all report `skipped`
-and the job finishes by uploading an empty artifact. That is upstream's design, not a
-Mori skip, and it means the arm64 row of the WebKit matrix proves only that the job
-schedules. Two things this run has already settled independently of its outcome: the
+`WebKit arm64` is green rather than slow, and **the reason is a cache hit, not the
+architecture** — this paragraph originally said the build steps were "conditional on the
+architecture" and that the job "finishes by uploading an empty artifact". Both were wrong, and
+the job log says so. Job 160137968773 printed `Cache Size: ~76 MB (79484714 B)`,
+`Cache restored successfully` and `Cache restored from key:
+webkit-arm64-81dfa555807de9e9d934104f2d514102d3bb0c2c-0c839802…` at 14:23:34; steps 5, 6 and 7
+(`Free disk space`, `Check out WebKit`, `Build`) then reported `skipped` because `build.yml`
+gates them on `steps.cache.outputs.cache-hit != 'true'`, and `Upload packages` posted the
+restored tree as `webkit-arm64.zip` — 79 MB, not empty. Nothing in that workflow branches on
+architecture. The same job on run 51816851269 (160220102036) printed `Cache not found for input
+keys: webkit-arm64-81dfa555…` instead and its `Build` step ran 17:53:34 → 19:06:33, 73 minutes of
+compilation, which is where the arm64 build is actually proven. So this run's arm64 row is
+**a cache-restored artifact, not a successful build**, and by itself it proved only that the
+cache was warm. Two things this run has already settled independently of its outcome: the
 `Changes` lint passes against the real workflows on the runner, and both third-party
 fetches — §12 item 10's weak point — succeeded inside CI on both architectures.
 
