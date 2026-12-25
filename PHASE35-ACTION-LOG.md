@@ -749,11 +749,19 @@ The fetches ran for real, and the logs say so:
 - toolkit, 18:28:25Z: `Cache not found for input keys: skia-trixie-1c87bdcf10af78e8655d487d3eee6cd7500b9f65132158f0b68bd8e02e655feb`;
   18:28:26Z `fetching chrome/m156 (ea1e651d7a105f5ca327dfd65d28957957279e2e) from https://skia.googlesource.com/skia`;
   18:28:28Z `got ea1e651d… from https://skia.googlesource.com/skia`; at the end
-  `Cache saved with key: skia-trixie-1c87bdcf…`, 60,467,626 bytes.
-- The same key under the old script (246589f5…, saved 18:19:58Z in run 51826131404) held
-  **60,543,369** bytes: **75,743 bytes more**, which is the `bazel/ example/ platform_tools/
-  site/ tools/` from §10.7 no longer in the vendored tree. The sparse-checkout fix shows up as a
-  smaller cache and a tree that contains its own `BUILD.gn`.
+  `Cache saved with key: skia-trixie-1c87bdcf…`, 60,467,626 bytes. A cache miss is what makes that a
+  fetch: the key hashes the script itself, so the hardened script cannot restore the old entry.
+- The old script's entry (key `246589f5…`, saved 18:19:58Z in run 51826131404) held 60,543,369 bytes.
+  **The 75,743-byte difference is not evidence about the source tree** — each entry also contains the
+  *built* `build/mori-toolkit/skia` output, so two compiles differing by 0.1% says nothing. What the
+  sparse-checkout fix rests on is the file counts measured in the sandbox (§10.7: 3,909 files with no
+  `BUILD.gn` under the old form, 3,829 with it under the new), not these sizes. I said otherwise in a
+  comment on `mori-toolkit#3` and corrected it publicly there rather than editing it.
+- Both runners report `git version 2.47.3`; the sandbox where the `--cone` mis-parse was measured
+  reports 2.34.1. That is the reason the defect survived: on 2.47.3 the old form evidently produced a
+  usable tree — those pre-change runs compiled Skia and passed their suites — while on 2.34.1 it
+  silently produced a different file set. Both exited 0 on both versions, and `init --cone` followed
+  by `set <dirs>` is the form both agree on.
 - framework, 18:34:19Z: `fetching chromium/8158 (99da130a26ad610843d041a509efd8ea68cc05b7) from
   https://pdfium.googlesource.com/pdfium`, `got …` one second later. No `serves … as tree …; not
   using it` line means the pinned tree matched; no `did not work, trying` line means the primary
@@ -838,7 +846,10 @@ finds no `[b]ash -e[a-z]*o pipefail -c '` hits on `mori/packaging-identity`, `mo
 
 Findings were posted as comments: [mori-packaging#5](https://github.com/Morii-OS/mori-packaging/pull/5#issuecomment-8073812891),
 [mori-packaging#6](https://github.com/Morii-OS/mori-packaging/pull/6#issuecomment-8073813135),
-[mori-os#6](https://github.com/Morii-OS/mori-os/pull/6#issuecomment-8073939517).
+[mori-os#6](https://github.com/Morii-OS/mori-os/pull/6#issuecomment-8073939517),
+[mori-toolkit#3](https://github.com/Morii-OS/mori-toolkit/pull/3#issuecomment-8073997198) with its
+[correction](https://github.com/Morii-OS/mori-toolkit/pull/3#issuecomment-8074005794), and
+[mori-framework#3](https://github.com/Morii-OS/mori-framework/pull/3#issuecomment-8074012370).
 
 ### 10.11 The documentation prose pass, and the totals after it
 
