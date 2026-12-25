@@ -798,7 +798,10 @@ repository precisely so they outlive a scratch directory.
    `HOME_URL="https://cutefish.org/"`. Both are conffiles, so on a machine that
    already has them a Mori rebuild would silently keep Cutefish's repository. This
    is a decision for the owner, not a find-and-replace: it needs a Mori download
-   host and key that do not exist yet (§6: Mori publishes nothing).
+   host and key that do not exist yet (§6: Mori publishes nothing). The same
+   decision now has a second artefact to name: `iso.yml` built
+   `cutefish-1.0-nightly-20261225-1429-{amd64,arm64}` (§6.1), because the name comes
+   from `cutefish-desktop`'s version in `versions` and a literal `cutefish-` prefix.
 7. See one CI run through. Both branches are pushed and both pull requests are open, so
    this is no longer about access; it is about the result. The first run failed on the
    §6.1 quoting bug, that is fixed in `1096629`, and run `51797410437` has to pass —
