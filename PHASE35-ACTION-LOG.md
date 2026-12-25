@@ -40,6 +40,18 @@ treated as public.
 Nothing in this session's output depends on them remaining valid; the repositories, branches
 and pull requests are ordinary Git objects on GitHub.
 
+Found while auditing this, and now cleaned up locally: fourteen clones under
+`/root/work/srcs/` had the classic token embedded in their `origin` URL inside
+`.git/config`, from a `git clone https://x-access-token:…@github.com/…` in an earlier
+session. Those are sandbox files only — never committed, never pushed, and not present in
+any repository or workflow — but they are still a token at rest in a filesystem, so every
+one has been rewritten to the plain `https://github.com/Morii-OS/<repo>.git` form
+(`grep -rl "x-access-token:ghp_" /root/work` now returns nothing). Pushes in this phase
+have since used the token only inside a single command's argument, taken from
+`/root/.mori-env`, and not stored in a remote. It changes nothing about the revocation
+requirement: the token was exposed in chat first, and a token that has appeared in a
+plaintext transcript is revoked rather than tidied.
+
 ## 2. Starting state, measured rather than recalled
 
 | Measure | Value | How it was read |
