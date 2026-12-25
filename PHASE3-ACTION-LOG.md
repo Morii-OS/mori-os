@@ -425,8 +425,12 @@ workflows is now a file in the repository, run by absolute container path —
 `debian/ci/build-packages.sh`, `build-webkit.sh`, `index-repository.sh`,
 `install-check.sh`, `iso/ci-build.sh` (`1096629`, `4b1af1c`). They are `bash -n`
 checked here, they take their environment from the `-e` flags their `docker run`
-already passed, and no step contains a quoted script for a comment to split. Three
-consequences came with them:
+already passed, and no step contains a quoted script for a comment to split. Each file
+was diffed against the lines it replaced in `3e250da`: the only differences are the
+`set -Eeuo pipefail` a file states for itself and the re-wrapping of the comments that
+carried the apostrophes. The commands are what those steps were always meant to run, in
+the order they were written — this changed how a container is fed a script, not what the
+script does. Three consequences came with them:
 
 - The `Changes` job now greps the workflows and fails on any
   `bash -e…o pipefail -c '`, with a message naming this bug. A future inlined script
