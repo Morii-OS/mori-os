@@ -800,7 +800,9 @@ Run [51816851269](https://github.com/Morii-OS/mori-packaging/actions/runs/518168
 
 Artifacts from the two completed build jobs: `packages-arm64` 77,748,960 bytes and
 `packages-amd64` 80,612,292 bytes. `Repository`, `Install` and `Publish` were not in the job list
-yet — they need the WebKit jobs to finish, so the absence is "not created", not "skipped".
+yet — they need the WebKit jobs to finish, so the absence is "not created", not "skipped". That
+reading held for an hour and nine minutes: §10.12 is the same run after it finished, and it is the
+one to believe about the last three jobs.
 
 **PR #7, `mori/test-status` `26d67b7`** — `debian/ci/test-status.sh` plus a
 `Say what this build tested` step in the `build` job and an unconditioned one in the `webkit` job,
@@ -877,3 +879,62 @@ pull requests, 0 merged** (`merged_at` null on every closed PR), **0 releases**,
 with discussions enabled**. Licences as in §10.4: 20 BSD-3-Clause, 3 GPL-3.0, 1 MIT, 1 NOASSERTION,
 4 with no recognised licence file — those four are owner decisions and are listed in
 `docs/LICENCES.md`.
+
+### 10.12 The packaging run to its end, and the one thing its green did not cover
+
+Run [51816851269](https://github.com/Morii-OS/mori-packaging/actions/runs/51816851269)
+(`build.yml`, `mori/packaging-identity` at `2f1fff7`, `workflow_dispatch` with `publish` unticked)
+completed **success** at 20:05:04Z after 2 h 12 m 40 s. Every job, at step level:
+
+| job | id | result | steps | window |
+|---|---|---|---|---|
+| Changes | 160219991772 | success | 6/6 | 17:52:24Z → 17:52:38Z |
+| Debian 13 amd64 | 160220102027 | success | 12/12 | 17:52:41Z → 18:40:11Z |
+| Debian 13 arm64 | 160220102040 | success | 12/12 | 17:52:43Z → 18:33:01Z |
+| WebKit arm64 | 160220102036 | success | 11/11 | 17:52:43Z → 19:06:40Z |
+| WebKit amd64 | 160220101998 | success | 11/11 | 17:52:41Z → 20:02:35Z |
+| Repository | 160269943381 | success | 11 green, 1 skipped | 20:02:38Z → 20:03:15Z |
+| Install amd64 | 160270205302 | success | 4/4 | 20:03:18Z → 20:04:59Z |
+| Install arm64 | 160270205318 | success | 4/4 | 20:03:21Z → 20:05:04Z |
+| Publish | 160270897695 | **skipped** | 0 steps | 20:05:04Z |
+
+The builds were builds. Neither `Debian 13` log contains a single `Cache restored from key` line,
+and each contains 71 `dpkg-deb: building package` lines. Both WebKit jobs opened with a cache miss
+(amd64: `Cache not found for input keys: webkit-amd64-81dfa555807de9e9d934104f2d514102d3bb0c2c-…`)
+and compiled: amd64's `Build` step ran 17:55:18Z → 20:02:24Z across 8,433 ninja targets, arm64's
+17:53:34Z → 19:06:33Z. Resulting artifacts: `packages-amd64` 80,612,292 B, `packages-arm64`
+77,748,960 B, `webkit-amd64` 82,112,015 B, `webkit-arm64` 79,490,974 B, `cutefish-debian-13`
+215,401,849 B.
+
+`Repository` skips exactly one step and it should: step 6, `Take the rest from the last publish`,
+has no last publish to take from, since Mori has never published an archive (§10.10). So the index
+built there names only this run's packages. `Index`, `Checksums`, `Attest` and `Upload repository`
+ran.
+
+The two `Install` jobs are the first evidence that the desktop is installable as a set rather than
+as twenty-six separate successes: a clean `debian:trixie` container, the 27 packages the index
+offers (25 `cutefish-*`, `xdg-desktop-portal-cutefish`, `mori-plymouth-theme`), 783 packages
+installed on amd64 and 776 on arm64 including dependencies, then `dpkg --audit` required to print
+nothing and `apt-get check` to pass. `mori-plymouth-theme 1.0~git20261225173151.a545967-1+ci…` and
+`cutefish-desktop 1.0+git20261225164538.2f1fff7+ci…` both reached `Setting up`, which is the
+dependency chain that broke run 51797410437.
+
+**What that green does not mean.** `build.yml:489` describes the install as happening "checking its
+signature too", and it did not: apt logged `Ign:1 file:/repo trixie-nightly InRelease` and
+`Ign:3 file:/repo trixie-nightly Release.gpg`, the index is unsigned, and the branch at
+`build.yml:517-519` therefore used `signed=trusted=yes` instead of
+`signed-by=/repo/cutefish.asc`. Signature checking is not disabled by a switch anyone flipped — it
+turns itself on the first time Mori signs the index, which needs the owner's key decision (§9, and
+`PHASE4-BLUEPRINT.md`). Until then this job proves resolvability and post-install consistency, not
+authenticity, and the log now says so where the workflow comment does not.
+
+The `Publish` job was created and skipped, because the dispatch did not tick `publish`. Its first
+step's two guards were nevertheless executed against the branch in a scratch directory rather than
+only read: `BUCKET=""` exits 1 with `BUCKET is not set; this workflow has nowhere to publish to.`,
+and a named bucket with an unsigned index exits 1 with `The repository is not signed; refusing to
+publish it unsigned.`. Neither reaches an `aws` command, and the repository has no R2 secret to
+reach one with anyway.
+
+Commented at job level on
+[mori-packaging#4](https://github.com/Morii-OS/mori-packaging/pull/4#issuecomment-8075392965), on
+the PR whose head that run built, and the overstated sentence reported there as well.
