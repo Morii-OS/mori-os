@@ -61,11 +61,13 @@ git switch -c mori/<topic> main
 
 # 3. Build and test (see "Building" below)
 
-# 4. Commit on the branch, then push that branch to Mori and open a pull request
+# 4. Commit on the branch
 git commit -m "..."
+
+# 5. Push and open a pull request, once the credential can write contents
 git push -u origin mori/<topic>
 gh pr create --repo Morii-OS/<repo> --head mori/<topic> --base main
-gh pr merge is never run here; a human reviews and merges.
+# gh pr merge is never run here; a human reviews and merges.
 ```
 
 Integration rules:
@@ -186,6 +188,24 @@ not to a file:
   encrypted with the login password. The tradeoff is the usual one for a desktop
   keyring — while the graphical session is unlocked, anything running as this user
   can ask `org.freedesktop.secrets` for it.
+
+What the issued token can actually do was measured rather than assumed, and it is
+**read-only for repository contents**:
+
+```console
+$ gh api repos/Morii-OS/mori-packaging --jq .permission
+{"admin":true,"maintain":true,"pull":true,"push":true,"triage":true}
+$ gh api -X POST repos/Morii-OS/mori-packaging/git/blobs -f content=eHkg
+{"message":"Resource not accessible by personal access token"}
+$ git push -u origin <branch>
+remote: Permission to Morii-OS/mori-packaging.git denied to mockifylab.
+```
+
+The `permission` object describes the *account*, not the token; a fine-grained token
+also needs the permission ticked. This one has Metadata and Pull requests but not
+**Contents: Read and write**, so it can list pull requests, read files and fetch —
+it cannot push a branch or open a pull request. Until that is changed on the token,
+the work stays in local branches and someone with write access pushes them.
 
 ```shell
 gh auth status                        # what is configured, not the value
