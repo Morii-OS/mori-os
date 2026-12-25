@@ -417,6 +417,9 @@ CMake/Ninja only, `mori-computer-use` is cargo/Rust, and a WebKit build is hours
 them at this workflow would manufacture red or misleading results. `mori-documentation`, `mori-os`,
 `mori-packaging` and `mori-screenshot` are unmoved: the first three own their own workflows, and
 `mori-screenshot` is not in `versions`, so it is not part of the product build.
+*(Corrected in §10.15: as of this session's re-measurement, `mori-documentation` owns no workflow
+file at all — it contains only `README.md` — so "the first three own their own workflows" was true
+of `mori-os` and `mori-packaging` and not of `mori-documentation`.)*
 
 ## 9. Not done, in the order it blocks
 
@@ -1026,8 +1029,9 @@ fallen behind this session's own evidence. Both were corrected rather than noted
 **`docs/PHASE4-BLUEPRINT.md`, mori-os PR [#7](https://github.com/Morii-OS/mori-os/pull/7)**
 (`mori/blueprint-evidence`, `243f0dd`, based on `mori/docs-prose`). §1 said "twenty finished jobs,
 2,406 tests"; it now says 2,449 (2,406 across the twenty rollout runs plus `mori-calculator`'s 43,
-run 51816994005, job 160194907649) and names the four repositories deliberately without a Mori
-workflow, so 25 README pull requests and 21 runs can both be true on the page. §5's fetch line
+run 51816994005, job 160194907649) and names the four README pull requests that produced no build
+run, so 25 pull requests and 21 runs can both be true on the page. That list was wrong as first
+committed here and is corrected at the end of §10.15. §5's fetch line
 separates what landed — two hosts walked with `ATTEMPTS` retries and a completeness check,
 `MORI_SKIA_URLS` = `skia.googlesource.com` then `github.com/google/skia`, `MORI_PDFIUM_URLS` =
 `pdfium.googlesource.com` then `github.com/chromium/pdfium` — from what has not: **Mori operates
@@ -1097,3 +1101,71 @@ these branches to a published artifact that does not first require a person.
 Totals as this section is committed: **67 open pull requests, 0 closed, 0 merged** (counted per
 repository from the API, and cross-checked with `search/issues?q=org:Morii-OS+is:pr+is:merged` →
 `total_count: 0`), 29 repositories, 0 releases, 0 repositories with discussions enabled.
+
+### 10.15 Every run the organisation has ever made, and what each failure was
+
+Rather than reporting the runs that went well, the whole Actions history was pulled per repository
+(`GET /repos/Morii-OS/<repo>/actions/runs?per_page=50`) at 20:36Z and counted: **89 workflow runs
+across 24 of the 29 repositories — 76 success, 10 failure, 1 cancelled, 1 skipped, 1 in progress**
+(the chain-tip packaging run 51842616029, whose result §10.14 carries once it finishes). By trigger:
+57 `pull_request`, 24 `push`, 8 `workflow_dispatch`.
+
+Five repositories have never produced a run, and the reason differs for each — which matters,
+because these five are not the same set as the four README pull requests that were never dispatched:
+
+- `.github` — its only workflow is `build-component.yml`, a `workflow_call` reusable. It executes
+  transitively inside every component run and cannot be dispatched on its own.
+- `mori-webkit` — has code (`CMakeLists.txt`, `Source`, `Tools`) and deliberately no CI stub: the
+  shared `ci/build.sh` is CMake/Ninja for the product tree, and this is a multi-hour native build
+  already covered by `debian/ci/build-webkit.sh` in `mori-packaging` (§8.5).
+- `mori-computer-use` — has code (`Cargo.toml`, `src`, `.cargo`, `protocols`) and equally
+  deliberately no stub, because it is cargo/Rust and the shared recipe would only produce red.
+- `mori-documentation` — contains `README.md` and nothing else: no workflow file, because there is
+  no code to build. Not a decision so much as an empty repository.
+- `mori-screenshot` — `README.md` only, not in `versions`, so not part of the product build either.
+
+The thirteen runs that are not a `success` in that count — 10 failures, 1 cancelled, 1 skipped, 1
+still in progress — each with what it was and what superseded it:
+
+| repository | run | what happened | resolution |
+|---|---|---|---|
+| `mori-core` | 51819293601 | the rollout generator used tabs as IFS fields, so columns shifted and apt was told to install `common/appruntime/session/cutefish-services/tests` | `ci-projects.psv` with `|` delimiters, head `86a497e`; green 51819595628 (§8.2) |
+| `mori-qt-plugins` | 51819333318 | the same generator defect, second repository | head `510d8b5`; green 51819599425 (§8.2) |
+| `mori-calculator` | 51816163307 | `Build and test` and `Report what ran` both exited **126** — the shared scripts arrived from `Morii-OS/.github` without the executable bit | `01b631ff` in `.github` (`ci: set the executable bit the workflow's steps depend on`, 16:47:31Z); green 51816994005 with 43 tests |
+| `mori-installer` | 51647150061 | 2026-12-24: `98% tests passed, 1 tests failed out of 43` — `KeepAwake.holdsSleepIdleAndTheLidUntilReleased` expected `"Cutefish Installer"` against a source string that says `Mori OS Installer`. This is the `UNSTABLE` the Phase 3 log recorded | `3b743e9` corrected both assertions; green 51824520477 (§10.1) |
+| `mori-installer` | 51823306276 | the same assertion, failing again on `mori/branding` before that commit landed — which is what proved the fix was needed rather than cosmetic | superseded by 51824520477 (§10.1) |
+| `mori-boot-theme` | 51820119026 | three red pushes, three different causes: `artwork/check-plymouth-script.py: Permission denied` (exit 126), then the missing `.git`, then the skipped Plymouth check | §8.3; green 51822394354 |
+| `mori-boot-theme` | 51821567426 | as above, the second cause (`stop needing a .git that the container does not have`, `d027bb83`) | §8.3 |
+| `mori-boot-theme` | 51821855872 | as above, the third cause (`run the Plymouth check too, and fail early if a step cannot run`, `756f8625`) | §8.3 |
+| `mori-os` | 51642494362 | `Update website` on a push to `main`, **skipped** — the inherited upstream workflow whose only step was `if: github.repository == 'cutefishos/cutefish'` with `WEBSITE_REPO` and `WEBSITE_DISPATCH_TOKEN` | replaced for new work by `docs-check.yml` in the documentation PRs; the org still has 0 secrets, so it could never have deployed anything (§10.5) |
+| `mori-packaging` | 51788614703 | **cancelled** 18 s into the amd64 `Build` because the default `fail-fast` tore it down after arm64 fell | `fail-fast: false` and `mori/ci-guard-probe` (§6 of the Phase 3 log) |
+| `mori-packaging` | 51792639545 | the deliberate probe: instrumented guard, and it showed the guard's own error message was the unreliable part (`Error: --install needs devscripts and equivs` printed after `Setting up equivs (2.3.2)`) | root-caused in the same section; later runs green |
+| `mori-packaging` | 51797410437 | the validating run: build jobs still failing on that guard, `Repository` correctly skipped | fixed; runs 51814728666 and 51816851269 are green end to end |
+| `mori-packaging` | 51842616029 | the first run of the whole chain tip — the renamed `mori-debian-13` artifact, `signed-by=/repo/mori.asc`, the `Say what this build tested` steps | `Changes` job 160276679846 success 6/6; the rest is in §10.14 |
+
+Twenty-five repositories received a README pull request; twenty-one were dispatched through the
+shared build. The four that were not — `mori-webkit`, `mori-computer-use`, `mori-documentation`,
+`mori-packaging` — are not the never-run five above: `mori-screenshot` and `.github` got no README
+pull request at all, and `mori-packaging` has had 8 runs of its own (4 green, 2 failed, 1 cancelled,
+1 in progress). Nor are they interchangeable:
+`mori-webkit` and `mori-computer-use` have code and no stub by
+choice, `mori-documentation` has no code, and **`mori-packaging` does have Mori workflows**
+(`build.yml`, `iso.yml`, `pages.yml`) — none of them triggered by `pull_request`, only push to
+`main`, schedule and dispatch, so a README change there legitimately runs nothing. §8.5's phrase
+"the first three own their own workflows" and this section's first draft "the four repositories that
+deliberately have no Mori workflow" were both wrong about `mori-documentation` and `mori-packaging`;
+the blueprint text in `mori/blueprint-evidence` now says which repository lacks what: commit
+`fad1005`, gate run [51845039830](https://github.com/Morii-OS/mori-os/actions/runs/51845039830) job
+160284426732 `links, anchors, whose document this is` **success** 5/5 steps, 20:40:52Z → 20:41:00Z,
+`ok: 19 documents, links and anchors resolve (4 structural note(s))` — the same four notes as before,
+and PR #7's description corrected to match rather than left contradicting the code.
+
+Three things this inventory is evidence for, and one it is not. It is evidence that **no Mori
+workflow has ever published anything**: the only `Publish` jobs in the organisation are the packaging
+ones, they either skipped (unticked `publish`) or were never reached, and 0 secrets, 0 variables and
+0 environments exist across all 29 repositories. It is evidence that every red run here was
+root-caused rather than rerun until it went green. It is evidence that the failures were few: 10
+red out of 89, and 8 of those 10 are three defects (the tab-delimited rollout list, the missing
+executable bit, the installer assertion) plus the boot-theme triple. It is *not* evidence about the
+five repositories that have never run — for those the honest statement is still "no Mori workflow
+builds this", written into their pull requests and their READMEs.
