@@ -441,13 +441,282 @@ the final report.
    publish from Mori and must be replaced or removed.
 7. `mori-installer` #1 is `UNSTABLE` and the installer has not been compiled anywhere yet.
 8. Bounded retries and a second source for `mori-toolkit/scripts/fetch-skia.sh` and
-   `mori-framework/scripts/fetch-pdfium.sh`.
+   `mori-framework/scripts/fetch-pdfium.sh`. → **done in §10.7**, which found two silent failure modes
+   on the way.
 9. WebKit arm64 cache provenance: run `51788614703`, `GET /repos/Morii-OS/mori-packaging/actions/caches`.
 10. 26 repository READMEs, and the descriptions, topics, homepages and badges of 28 repositories.
+    → **done in §10.3 and §10.6**; the counts were wrong in both directions, it is 29 repositories and
+    25 READMEs, and there are no badges anywhere to change.
 11. Licence and asset audit, above all `mori-wallpapers` (20 930 KB, `NOASSERTION`) and
-    `mori-icon-theme` (17 213 KB, GPL-3.0).
+    `mori-icon-theme` (17 213 KB, GPL-3.0). → **measured and written up in §10.4 and `docs/LICENCES.md`**;
+    the three decisions it raises belong to the owner and are listed there.
 12. `mori-packaging/web/` still describes upstream download pages.
 13. `PHASE3-ACTION-LOG.md` §6.1 overstates what was shown about WebKit on arm64, and its ISO
     paragraph needs correcting.
 14. The Mori Bloom avatar: specified and rendered; uploading it changes the organisation's
     public appearance and is left for the owner.
+
+## 10. After §9: READMEs, licences, three documents, and the two fetch scripts
+
+Written as the work went on, so the last item is deliberately unfinished. Sixty-three pull requests
+are open across sixteen branches and **none of them has been merged** — checked through the API rather
+than remembered: no closed pull request anywhere in the organisation has a `merged_at`, **no repository
+has a release** (29 checked), and **no repository has discussions enabled** (29 checked). No package
+repository has been published, no publishing path enabled, and no ISO built from any branch in this
+section; the one ISO built during this migration so far, run
+[51799836088](https://github.com/Morii-OS/mori-packaging/actions/runs/51799836088), produced
+`cutefish-1.0-nightly-20261225-1429-arm64.iso`, which is an upstream-based artifact and not a Mori
+release. The `main` branches are unchanged except
+`Morii-OS/.github` and `mori-boot-theme`, which §6 and §8.3 explain.
+
+### 10.1 The installer still said the old name in two of its own tests
+
+§7 recorded that `mori-installer` was `UNSTABLE`; it was unstable for a reason that was not the CI's
+fault. Two assertions still expected the strings the product no longer uses:
+
+| file | line | expected | source says |
+|---|---|---|---|
+| `tests/keepawake_test.cpp` | 107 | `"Cutefish Installer"` | `daemon/keepawake.cpp:42` inhibits with `Mori OS Installer` |
+| `tests/capture.cpp` | 283 | `tr("Try Cutefish")` | `src/installerwindow.cpp:313` sets `tr("Try Mori OS")` |
+
+The argument order was confirmed rather than assumed: the fake at `tests/keepawake_test.cpp:37`
+records `{what, who, why, mode}`, so the third element is the one being compared.
+
+`commit 3b743e9` on `mori/branding` (fast-forward from `7139781`, no history rewritten) changes the
+two assertions and nothing else. Run
+[51824520477](https://github.com/Morii-OS/mori-installer/actions/runs/51824520477), job
+160218905465, **completed success**:
+
+    100% tests passed, 0 tests failed out of 43
+    13/43 Test #12: KeepAwake ......................... Passed    0.02 sec
+
+The previous run on the same branch,
+[51823306276](https://github.com/Morii-OS/mori-installer/actions/runs/51823306276) job 160215059709,
+said `98% tests passed, 1 failed out of 43` — the failure was real and is now the reason the string
+comparison is asserted rather than dropped.
+
+### 10.2 `mori-packaging`: WebKit was built on both architectures, not restored
+
+Run [51814728666](https://github.com/Morii-OS/mori-packaging/actions/runs/51814728666), head
+`507b11f` — the tip of PR #3 — **completed success** with five jobs:
+
+| job | id | window (UTC) | what the log shows |
+|---|---|---|---|
+| `Changes` | 160187690373 | 16:29Z | the lint that rejects an inlined `bash -c` |
+| `WebKit arm64` | 160187761703 | 16:29:53 → 17:45:35 | `Free disk space`, `Check out WebKit`, `Build`, `Upload packages` all success |
+| `WebKit amd64` | 160187761726 | 16:29:51 → 17:49:37 | the same four steps, success |
+| `Debian 13 arm64` | 160187761806 | 16:29Z → 17:1x | nine steps green through `Upload packages` |
+| `Debian 13 amd64` | 160187761872 | 16:29Z → 17:0x | the same |
+
+Both WebKit jobs ran seventy-five to eighty minutes each — 16:29:53 → 17:45:35 and 16:29:51 →
+17:49:37 — which is what a real build looks like and not what a cache restore looks like. The arm64
+build is now *evidenced*; §9 item 13, correcting what the Phase 3 document claims about it, is still
+open and is document work, not build work.
+
+Worth stating exactly, because it is the sort of green tick that means nothing: the `webkit` job's own
+`if:` is `needs.changes.outputs.webkit == 'true'`
+([build.yml:296](https://github.com/Morii-OS/mori-packaging/blob/mori/boot-splash/.github/workflows/build.yml#L296)),
+and the steps that compile are gated on `steps.cache.outputs.cache-hit != 'true'` at lines 330, 336 and
+345. So a cache hit legitimately skips the build steps and the job still ends `success`. Which of the
+two happened is only answerable from the log, not from the check mark — this run's log is the one that
+shows `Build`, and §8.1's `Cache not found for input keys:` line is the check for the component jobs.
+
+Run [51816851269](https://github.com/Morii-OS/mori-packaging/actions/runs/51816851269), the PR #4
+validation dispatch on head `2f1fff7`, was still running when this was written: `Changes`
+(job 160219991772) success, `WebKit amd64` 160220101998, `Debian 13 amd64` 160220102027, `WebKit
+arm64` 160220102036 and `Debian 13 arm64` 160220102040 in progress.
+
+### 10.3 Twenty-five READMEs, one script, and what it refuses to touch
+
+Every repository now leads with what it is in Mori terms, above a paragraph that says where it came
+from. `bin/readme-identity.py` (host-side, not committed) does four things and no more: replaces the
+H1, replaces the first paragraph, appends a `## Part of Mori OS` block naming the upstream project,
+the renaming, the provenance and how it builds, and drops the block's own `## License` heading when
+the file already has one. **Nothing below the first paragraph is edited** — no identifiers, no
+`org.cutefish.*` D-Bus names, no `cutefish_*` Wayland names, no CMake targets, no binary names, no
+technical history, because those are what compatibility and attribution require and a global
+find-and-replace would have destroyed them.
+
+| repository | PR | commit | run on that commit | outcome |
+|---|---|---|---|---|
+| `calculator` | [#2](https://github.com/Morii-OS/mori-calculator/pull/2) | `a10e225` | [51826349492](https://github.com/Morii-OS/mori-calculator/actions/runs/51826349492) | success |
+| `calendar` | [#2](https://github.com/Morii-OS/mori-calendar/pull/2) | `ceb484d` | [51826058543](https://github.com/Morii-OS/mori-calendar/actions/runs/51826058543) | success |
+| `clock` | [#2](https://github.com/Morii-OS/mori-clock/pull/2) | `d44e695` | [51826064187](https://github.com/Morii-OS/mori-clock/actions/runs/51826064187) | success |
+| `compositor` | [#3](https://github.com/Morii-OS/mori-compositor/pull/3) | `5fd6738` | [51826068391](https://github.com/Morii-OS/mori-compositor/actions/runs/51826068391) | success |
+| `computer-use` | [#1](https://github.com/Morii-OS/mori-computer-use/pull/1) | `a9a0dda` | — | - |
+| `core` | [#3](https://github.com/Morii-OS/mori-core/pull/3) | `657efec` | [51826073589](https://github.com/Morii-OS/mori-core/actions/runs/51826073589) | success |
+| `disk-utility` | [#2](https://github.com/Morii-OS/mori-disk-utility/pull/2) | `00cb6b7` | [51826077601](https://github.com/Morii-OS/mori-disk-utility/actions/runs/51826077601) | success |
+| `display-manager` | [#2](https://github.com/Morii-OS/mori-display-manager/pull/2) | `4812224` | [51826081288](https://github.com/Morii-OS/mori-display-manager/actions/runs/51826081288) | success |
+| `documentation` | [#1](https://github.com/Morii-OS/mori-documentation/pull/1) | `8bb3716` | — | - |
+| `files` | [#3](https://github.com/Morii-OS/mori-files/pull/3) | `7970832` | [51826085907](https://github.com/Morii-OS/mori-files/actions/runs/51826085907) | success |
+| `framework` | [#2](https://github.com/Morii-OS/mori-framework/pull/2) | `935ada8` | [51826091559](https://github.com/Morii-OS/mori-framework/actions/runs/51826091559) | success |
+| `icon-theme` | [#2](https://github.com/Morii-OS/mori-icon-theme/pull/2) | `ac86e6f` | [51826093807](https://github.com/Morii-OS/mori-icon-theme/actions/runs/51826093807) | success |
+| `installer` | [#3](https://github.com/Morii-OS/mori-installer/pull/3) | `65abfb3` | [51826098785](https://github.com/Morii-OS/mori-installer/actions/runs/51826098785) | success |
+| `packaging` | [#6](https://github.com/Morii-OS/mori-packaging/pull/6) | `b0d236a` | — | - |
+| `preview` | [#2](https://github.com/Morii-OS/mori-preview/pull/2) | `134f2c1` | [51826104768](https://github.com/Morii-OS/mori-preview/actions/runs/51826104768) | success |
+| `qt-plugins` | [#2](https://github.com/Morii-OS/mori-qt-plugins/pull/2) | `352fb61` | [51826107853](https://github.com/Morii-OS/mori-qt-plugins/actions/runs/51826107853) | success |
+| `settings` | [#3](https://github.com/Morii-OS/mori-settings/pull/3) | `3e51ad2` | [51826112404](https://github.com/Morii-OS/mori-settings/actions/runs/51826112404) | success |
+| `system-monitor` | [#2](https://github.com/Morii-OS/mori-system-monitor/pull/2) | `c6d2643` | [51826118717](https://github.com/Morii-OS/mori-system-monitor/actions/runs/51826118717) | success |
+| `terminal` | [#2](https://github.com/Morii-OS/mori-terminal/pull/2) | `fd1cc7d` | [51826121449](https://github.com/Morii-OS/mori-terminal/actions/runs/51826121449) | success |
+| `text-editor` | [#2](https://github.com/Morii-OS/mori-text-editor/pull/2) | `6e214f1` | [51826127951](https://github.com/Morii-OS/mori-text-editor/actions/runs/51826127951) | success |
+| `toolkit` | [#2](https://github.com/Morii-OS/mori-toolkit/pull/2) | `ced5b05` | [51826131404](https://github.com/Morii-OS/mori-toolkit/actions/runs/51826131404) | success |
+| `video-player` | [#2](https://github.com/Morii-OS/mori-video-player/pull/2) | `3d98a51` | [51826135349](https://github.com/Morii-OS/mori-video-player/actions/runs/51826135349) | success |
+| `wallpapers` | [#2](https://github.com/Morii-OS/mori-wallpapers/pull/2) | `075b773` | [51826138585](https://github.com/Morii-OS/mori-wallpapers/actions/runs/51826138585) | success |
+| `webkit` | [#1](https://github.com/Morii-OS/mori-webkit/pull/1) | `aa76702` | — | - |
+| `xdg-desktop-portal` | [#2](https://github.com/Morii-OS/mori-xdg-desktop-portal/pull/2) | `621e006` | [51826144401](https://github.com/Morii-OS/mori-xdg-desktop-portal/actions/runs/51826144401) | success |
+
+Twenty-one of them have CI, and all twenty-one finished **success**: the README change is a change
+to a file the build does not read, and the runs prove it did not break one. Four do not have CI by
+design — `webkit`, `computer-use`, `documentation` and `packaging` (§8.5) — and their pull requests
+say so rather than implying a test they do not have.
+
+Three wording corrections after reading the results: the `wallpapers` and `icon-theme` build
+paragraphs now say *no test suite, data only* instead of describing a build step those repositories
+do not run; the `webkit` and `computer-use` paragraphs say plainly that no Mori workflow builds
+them; `mori-webkit` gained the one sentence its licence state deserves —
+
+> **One gap:** the repository has no top-level `LICENSE` file…
+
+— because it has none, which §10.4 documents.
+
+### 10.4 The licence inventory, measured rather than assumed
+
+`docs/LICENCES.md` (PR #5, §10.5) is the inventory. What was measured:
+
+- 29 repositories by `License` in the API: **BSD-3-Clause 20, MIT 1** (`mori-terminal`, `LICENSE`
+  1,067 B), **GPL-3.0 3** (`mori-icon-theme`, `mori-boot-theme`, `.github`), **NOASSERTION 1**
+  (`mori-wallpapers`), **none 4** (`mori-webkit`, `mori-packaging`, `mori-documentation`,
+  `mori-screenshot`).
+- `mori-webkit` has no `LICENSE` file — `/blob/main/LICENSE` is 404 — and its README's `## License`
+  section states per-file BSD-2-Clause and LGPL-2.1 and names four paths, **all four of which exist**:
+  `Source/WebCore/LICENSE-APPLE`, `Source/WebCore/LICENSE-LGPL-2.1`, `Source/JavaScriptCore/COPYING.LIB`,
+  `Source/ThirdParty/pdfjs/LICENSE`. The terms are documented; the root file is missing. That is an
+  owner decision, not something to invent.
+- `mori-compositor` carries three extra licence files for code it takes: `LICENSE.chromium` 1,536 B,
+  `LICENSE.apsl` 20,285 B (`src/input/xkb_tracker.cpp`), `LICENSE.sommelier` 1,538 B
+  (`src/wayland/protocols/zwp_text_input_v1.cpp`).
+- **`mori-wallpapers`: the actual problem.** 12 `sources/*.jpg` totalling 7,920,955 bytes carry **no
+  EXIF segment at all** and there is no credits file for them; the 10 `avatars/*.jpg` (670,213 B) *are*
+  credited in `avatars/README.md`. The root `LICENSE` is 406 bytes of Unsplash-summary prose. So the
+  wallpapers cannot be shown to be licensed for redistribution from anything inside the repository.
+  Options and consequences are written in `docs/LICENCES.md`; choosing is the owner's.
+- `mori-icon-theme`: 2,242 SVGs, 1,424 of them symlinks, `LICENSE` 35,129 B GPLv3. Both upstreams are
+  GPL-3.0, so the copyleft is compatible with the surrounding BSD-3 tree — as long as the whole
+  distribution is honest about it, which is what the licence document says.
+- Bundled fonts: `NotoSans-Medium` 507,976 B, `NotoSans-SemiBold` 515,204 B, `OFL.txt` 4,182 B.
+- SPDX headers: toolkit 402/516 files, framework 157/229, settings 248/346, compositor 6/1324.
+- 26 `debian/copyright` DEP-5 files on `mori-packaging` `2f1fff7`.
+
+### 10.5 Three documents that were missing, and the gate that checks them
+
+`mori-os` PR [#5](https://github.com/Morii-OS/mori-os/pull/5) (branch `mori/phase4-blueprint`,
+`64c9eef` then the correction `45b7146`) adds:
+
+- `docs/LICENCES.md` — the inventory above, per repository, with the open decisions listed at the end;
+- `docs/WEBSITE.md` — what the site has to say, where it is hosted, and the §9 item 6 blocker
+  (`docs-deploy.yml` gates on `github.repository == 'cutefishos/cutefish'`);
+- `docs/PHASE4-BLUEPRINT.md` — the Phase 4 checklist reduced to the work that needs the owner's
+  approval or hardware, and nothing else;
+
+plus index entries in `docs/README.md`. Run
+[51825393117](https://github.com/Morii-OS/mori-os/actions/runs/51825393117) and run
+[51826580453](https://github.com/Morii-OS/mori-os/actions/runs/51826580453) (job 160225454500,
+`links, anchors, whose document this is`) both **completed success**. Locally,
+`scripts/check-docs.sh` reports `ok: 19 documents, links and anchors resolve (4 structural note(s))`.
+
+The gate lands *with* this pull request: `docs-check.yml` exists on `mori/phase4-blueprint` and on no
+other branch, so the README and action-log branches cannot be gated by it until the chain merges.
+That is why §10 is written to the gate's rules by hand.
+
+**One claim in the first draft was wrong and says so.** It asserted `mori-webkit` documented nothing;
+its README does document the terms (§10.4). `45b7146` fixes the document and the correction is
+recorded publicly on the pull request
+([comment](https://github.com/Morii-OS/mori-os/pull/5#issuecomment-8073026488)), along with the count
+correction from 24 to 25 README pull requests
+([comment](https://github.com/Morii-OS/mori-os/pull/5#issuecomment-8073036042)).
+
+### 10.6 Descriptions, homepages, topics — and an API that says it worked
+
+`bin/repo-metadata.sh --write` set all 29 repositories: Mori-first descriptions of at most 220
+characters, homepage `https://github.com/Morii-OS/mori-os` (`https://github.com/Morii-OS` for
+`mori-os` and `.github`), and 2–8 technology topics each.
+
+**`PATCH /repos/{owner}/{repo}` silently ignores `topics`.** The response echoes the *previous* list
+and says nothing, so the write appeared to succeed and did not. Topics need
+`PUT /repos/{owner}/{repo}/topics` with `{"names": […]}`. Read back after every write rather than
+trusting the response; that is how this was found, and it is the same reason the README pass was
+verified by reading the files after the push.
+
+While checking identities: `https://morii-os.github.io` returns **404** today, and
+`mori-compositor`'s homepage field pointed at it. Recorded in `docs/WEBSITE.md` as expected rather
+than as a broken link, since no publishing path has been enabled — deliberately.
+
+### 10.7 The two fetch scripts: a second source, and a check that what arrived is whole
+
+§9 item 8 was the last unimplemented Phase 3 line, and implementing it found two defects that had
+nothing to do with retries.
+
+`mori-toolkit` PR [#3](https://github.com/Morii-OS/mori-toolkit/pull/3) (`4687bf9`) and `mori-framework`
+PR [#3](https://github.com/Morii-OS/mori-framework/pull/3) (`7030748`), both on `mori/fetch-hardening`
+based on `mori/ci-owns-build`. Both scripts now take a **list** of hosts (`MORI_SKIA_URLS`,
+`MORI_PDFIUM_URLS`), retry each one `MORI_FETCH_ATTEMPTS` times (default 3) with a growing pause,
+require the fetched revision to **be the pinned tree**, and check two known files exist on disk before
+the tree is believed. Every second source was verified first: `github.com/google/skia` serves
+`ea1e651d…` as tree `7ffd1a57…`, identical to `skia.googlesource.com`; `github.com/chromium/pdfium`
+serves `99da130a…` as `20a3f1f2…`, identical to `pdfium.googlesource.com`; and the two folders
+`fetch-pdfium.sh` takes from Chromium's mirrors are byte-identical between `chromium.googlesource.com`
+and the projects' own repositories (`diff -r`, both projects). `chromium.googlesource.com/pdfium`
+answers *repository not found*, so it is not claimed as a mirror, and Chromium's `build` headers have
+no second host pinning that revision at all — they are retried and the script says why.
+
+**The defect this found** was pre-existing and silent. `git sparse-checkout set --cone <dirs>` does
+not understand the flag on every git this runs under — measured on 2.34.1, where `--cone` becomes the
+first *pattern*:
+
+| | old form | new form |
+|---|---|---|
+| Skia | 3,909 files, **no `BUILD.gn`, no `LICENSE`**, plus `bazel/ example/ platform_tools/ site/ tools/` | 3,829 files, `BUILD.gn` 117,856 B |
+| PDFium | 1,536 files, **no `LICENSE`, no `DEPS`, no `BUILD.gn`, no `pdfium.gni`** | 1,562 files |
+
+Both exited 0. `cmake/Skia.cmake:6` then fails with *"Skia is missing; run scripts/fetch-skia.sh"* —
+pointing at the script that had just reported success. A vendored tree that silently loses its
+`LICENSE` file is also precisely what a licence inventory ought not to have to discover after the fact.
+
+**The second defect**: a blobless `git fetch` that *fails* still records its URL in the config as
+where to ask for blobs (`remote.<url>.promisor=true`), so the next checkout goes back to the dead host
+for them and can leave files out **while still exiting 0**. Each attempt now gets its own repository,
+discarded on failure, and only the host that served the objects survives in the config.
+
+Verified on git 2.34.1, all five cases: default order succeeds; an unreachable first host falls back
+and produces the identical tree (3,829 files for Skia, `fpdfview.h` 65,988 B and `fpdf_view.cpp`
+51,014 B for PDFium — the same bytes from both hosts); a corrupted tree pin rejects both hosts, exits
+1 and leaves nothing in `third_party/`; a broken gitiles archive serves dragonbox and fast_float from
+their own repositories with content identical to the archive; an unreachable Chromium host exits 1
+saying `no source served build_config.h at 0c62137b…` without writing the revision stamp.
+
+The CI consequence is stated in both pull requests rather than left to be discovered: `Cache Skia`
+keys on `hashFiles('mori-toolkit/scripts/fetch-skia.sh')`
+([build.yml:256](https://github.com/Morii-OS/mori-packaging/blob/mori/boot-splash/.github/workflows/build.yml#L256)),
+so the first build after it merges refetches Skia; PDFium has no cache step at all (lines 262–264), so
+that script runs on every framework build regardless.
+
+Runs for these two heads were dispatched and **still in progress** when this was written:
+[51829140574](https://github.com/Morii-OS/mori-toolkit/actions/runs/51829140574) and
+[51829154206](https://github.com/Morii-OS/mori-framework/actions/runs/51829154206).
+
+### 10.8 What this closes from §9, and what it does not
+
+- **Item 8** — bounded retries and a second source for the two fetch scripts: **done**, §10.7.
+- **Item 10** — READMEs, descriptions, topics, homepages: **done**, §10.3 and §10.6. The badge part of
+  that item turned out to be nothing: all 29 repositories' READMEs were scanned for `![` markup and
+  none contains a badge, so there was no upstream status badge to remove.
+- **Item 11** — the licence and asset audit: **measured and documented**, §10.4 and `docs/LICENCES.md`.
+  Not *resolved*: `mori-wallpapers` cannot be shown to be redistributable from what is in the
+  repository, `mori-webkit` has no root `LICENSE` file, and the unlicensed scripts inside
+  `mori-packaging` are unlicensed on purpose until someone chooses a terms for Mori's own work.
+  Those three are owner decisions, listed as such.
+- **Item 14** — the Mori Bloom avatar: still the owner's to approve; uploading it changes the
+  organisation's public appearance.
+- Items 1–7, 9, 12 and 13 are unchanged by this section. `mori-packaging` PRs #1–#6 carry items 1–5
+  and 12, `mori-os` #5 carries item 6's replacement plan, item 9's cache evidence is §8.4 and §10.2,
+  and item 13 is a correction to a *finished* document that §10.2 supersedes.
