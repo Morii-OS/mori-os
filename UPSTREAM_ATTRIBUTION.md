@@ -96,11 +96,29 @@ These are the practical consequences, stated plainly because they are easy to br
 
 | Gap | Detail | Needed |
 |---|---|---|
-| `mori-webkit` has no `LICENSE` file | GitHub detects no license, and none is in the tree; the README's License section is the only statement, describing WebKit's per-file BSD-2-Clause / LGPL-2.1 terms and Apache-2.0 for vendored pdf.js | Add a `LICENSE`/`NOTICE` stating the port's terms and pointing at the per-file notices, so the repository is not ambiguous |
-| `mori-packaging` has no `LICENSE` file | Detected as none, though it contains scripts and packaging with a BSD-3-Clause `copyright` for `2026 Reion Wong` | Same: state the license of the packaging itself |
-| Upstream `plymouth-theme` has no license | Mori has no destination for it yet; when created, it needs an explicit license, especially if the boot art is Mori's own | Decide with the boot theme repository |
-| `mori-wallpapers` detected as NOASSERTION | The Unsplash text is not an SPDX license | Keep as-is upstream; resolve by replacing the photography Mori cannot redistribute |
+| `mori-webkit` has no `LICENSE` file | GitHub detects no license because it looks for one at the repository root. The notices are there: `Source/WebCore/LICENSE-APPLE`, `Source/WebCore/LICENSE-LGPL-2`, `Source/WebCore/LICENSE-LGPL-2.1`, `Source/JavaScriptCore/COPYING.LIB`, `Source/WTF/LICENSE-{LLVM,libc++,dragonbox,simde}.txt` and seven `Source/ThirdParty` directories that carry their own (ANGLE, gtest, libsysprof-capture, pdfjs, skia, unifdef, xdgmime), and the README's License section points at them. `mori-packaging/debian/cutefish-webkit/debian/copyright` declares BSD-2-Clause and LGPL-2+ per file | Add a root `LICENSE`/`NOTICE` that repeats what the tree already states, so the repository is not ambiguous to a scanner |
+| `mori-packaging` has no `LICENSE` file | Detected as none. Its README has a License section, but it answers a different question: "each package's licence is in its `debian/copyright`". Nothing states the terms on which the scripts and packaging themselves are offered, though every `debian/*/debian/copyright` names `2026 Reion Wong <reionwong@gmail.com>` | Same: state the license of the packaging itself, or ask its author to |
+| Upstream `plymouth-theme` has no license | 31 files, 37 KB, and GitHub reports no license; the README's closing sentence claims GPLv3 with no `LICENSE`, no `COPYING` and no SPDX header anywhere in the tree. Its content is artwork — the logo, the bullet and entry pixmaps, a Plymouth script, sixteen GRUB menu images — so the claim cannot be repaired by writing a license text ourselves. Two screenshots its README embeds are absent from the tree. Mori has no destination for it, and `mori-packaging/debian/plymouth-theme/MISSING.md` records the gap so the build leaves it out | Decide with the boot-theme repository. Ask the upstream author to publish the terms, or draw Mori-original boot art |
+| `mori-wallpapers` detected as NOASSERTION | The Unsplash text is not an SPDX license. Its provenance is also uneven: `avatars/README.md` names all ten photographers with the source photo URL for each, and the twelve files in `sources/` — `default.jpg` and `wallpaper-1.jpg` through `wallpaper-11.jpg`, the ones actually installed to `/usr/share/backgrounds` — record no photographer at all | Keep as-is upstream; resolve by replacing the photography Mori cannot trace, and keep the avatars' credits file in any copy |
 | Mori contributions' license policy | Nothing yet states under what license *new* Mori code is offered, or whether contributions must be BSD-3-Clause for compatibility | Write a `CONTRIBUTING.md` for Mori and a per-repository licensing policy |
+
+## Phase 3 re-check of the four flagged repositories
+
+Inspected on the migrated checkouts on 2026-12-25, after the build work, to see whether anything
+above had changed or had been misread:
+
+| Repository | What was checked | Result |
+|---|---|---|
+| `mori-webkit` | root license file, in-tree license files, `Source/ThirdParty` contents, README License section | No root `LICENSE`; per-component notices intact; packaging `copyright` declares the terms. Nothing to redistribute is unlicensed, but the repository still reads as unlicensed to a scanner |
+| `mori-packaging` | root `LICENSE`, README License section, one `copyright` per packaged project | No license for the repository itself; each package's `debian/copyright` present and specific, including the statically linked Ghostty dependencies listed in `terminal` |
+| `mori-icon-theme` | `LICENSE` body, file inventory | Full canonical GPLv3 text (674 lines), 2,242 SVGs and no PNGs, a `links/` tree of theme fallback links, and no third-party icon attribution anywhere in the tree — the theme's own work under GPL-3+ |
+| `mori-wallpapers` | `LICENSE` body, `README.md`, `avatars/README.md`, installed file list | A 12-line paraphrase of the Unsplash permission, not its full text; 10 avatars credited with URLs; 12 uncredited wallpapers in `sources/`, which are the files the build installs |
+| `mori-terminal` | `LICENSE`, the packaging `copyright` comment on static linking | MIT, with libghostty-vt (MIT), simdutf, Highway, Wuffs and uucode named in `debian/terminal/debian/copyright` — a statically linked binary whose notices are carried |
+
+No license text, copyright header or attribution file was edited, added or removed in any component
+repository during Phase 3. Checked file by file: none of the seven open branding pull requests lists
+a `LICENSE`, `COPYING`, `NOTICE` or third-party path among its changes, which is what obligation 4
+requires of a branding pass.
 
 ## Who to credit
 
