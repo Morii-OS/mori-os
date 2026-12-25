@@ -1,3 +1,4 @@
+<!-- identity: upstream -->
 # Architecture
 
 How the Cutefish desktop is put together: the processes that run, the
@@ -5,6 +6,15 @@ libraries they share, the Wayland protocols between them, and the path a
 frame and an input event take through the system. It is written for people
 who want to read or change the code, and assumes some familiarity with Linux
 and Wayland.
+
+This is upstream's description, kept because the architecture is what Mori
+builds: Mori inherits it unchanged and keeps the names below wherever they are
+interfaces — `cutefish_*` protocols, `org.cutefish.*` services, `Cutefish::`
+CMake targets, package names. The Mori-authored view of the same system, and the
+record of which of those names must not be treated as branding, is
+[Mori OS Architecture](../ARCHITECTURE.md). One claim below is true of upstream
+and not of Mori, and the section that makes it says so: Mori operates no APT
+archive and publishes nothing.
 
 ![The Cutefish system in tiers: kernel, system services, desktop processes, libraries and applications](images/architecture/overview.svg)
 
@@ -38,9 +48,12 @@ Exo, Ash, Ozone, Viz and `views` code, reimplemented for this desktop.
 ## Repositories
 
 Each component is a repository under
-[github.com/cutefishos](https://github.com/cutefishos). Everything installs
-into `/usr`; [Building Cutefish from Source](building.md) builds the
-desktop's repositories in order.
+[github.com/cutefishos](https://github.com/cutefishos), where this architecture
+came from; the repositories Mori builds are its copies under
+[github.com/Morii-OS](https://github.com/Morii-OS), named in
+[the repository map](../REPOSITORY_MAP.md). Everything installs
+into `/usr`; [Building Cutefish OS from source](building.md) builds the
+desktop's repositories in order, from upstream's remotes.
 
 ![Which repositories build on cutefish-framework and cutefish-toolkit, and which stand alone](images/architecture/repositories.svg)
 
@@ -60,7 +73,7 @@ desktop's repositories in order.
 | Applications | `settings`, `terminal`, `text-editor`, `preview`, `video-player`, `calendar`, `calculator`, `clock`, `disk-utility`, `system-monitor` |
 | Data | `icons`, `wallpapers`, `plymouth-theme` |
 | `packaging` | Debian packaging, the APT repository workflow and the live ISO |
-| `cutefish` | Project overview and this documentation |
+| `cutefish` | Project overview and this documentation; the repository Mori fills that role with is `mori-os` |
 
 The repositories carry no packaging of their own; it all lives in
 `packaging`.
@@ -504,10 +517,20 @@ Every repository builds with CMake (the computer-use server with Cargo), and
 the toolkit builds its pinned Skia with GN and Ninja.
 
 Packages are built by public GitHub Actions workflows in the `packaging`
-repository, on fresh Debian 13 machines, for `amd64` and `arm64`. They are
-published to the APT repository at
+repository, on fresh Debian 13 machines, for `amd64` and `arm64`. Upstream
+publishes them to the APT repository at
 [download.cutefish.org](https://download.cutefish.org), with signed build
-provenance for every file. The live ISO is built with live-build from the same
+provenance for every file.
+
+Mori publishes no archive, and nothing in this paragraph is true of Mori yet.
+`Morii-OS/mori-packaging` holds no signing credentials, its workflows refuse to
+upload unless an operator says where, and its ISO build stops rather than
+installing from somebody else's repository — so the packages its CI builds are
+artifacts of a build, not a distribution, and no Mori OS ISO or repository has
+been published. What has to exist first is in
+[the Phase 4 blueprint](PHASE4-BLUEPRINT.md).
+
+The live ISO is built with live-build from the same
 repository, and `cutefish-installer` installs it: a toolkit application with
 a D-Bus activated root service, which runs only from a live medium, that
 erases the chosen disk, copies the image onto it, creates the first user and
