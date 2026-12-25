@@ -475,11 +475,39 @@ proof that the path is right: `bash /work/iso/ci-build.sh` in a container where 
 is not mounted exits 127, so a green job means the script ran inside `debian:trixie`
 against `/work`, not on the runner.
 
-At 14:39 UTC the package run has `Changes` — including the new quoting check — and both
-`WebKit` jobs green, with `Debian 13 arm64` 15 minutes into its `Build` step and amd64 13.
-The point where the previous run died, 46 seconds in, is behind both of them. **Until that
-run reports, §6 is validated by parsing, local execution, a green ISO workflow and the jobs
-above — not yet by a full green package workflow.**
+At 15:06 UTC the package run is still going, 43 minutes past the point where the previous
+run died at 46 seconds. Per job, from the API rather than inference:
+
+| Job | State at 15:06 UTC |
+| --- | --- |
+| `Changes` | completed, success — including the new quoting check |
+| `Debian 13 arm64` | `Check out the projects`, `Cache Skia`, `Fetch Skia`, `Fetch PDFium` all green; `Build` in progress |
+| `Debian 13 amd64` | the same steps green; `Build` in progress |
+| `WebKit arm64` | completed, success in 9 s |
+| `WebKit amd64` | `Free disk space`, `Check out WebKit` green; `Build` in progress since 14:23 |
+| `Repository`, `Install` | not started; both need the package jobs above |
+
+`WebKit arm64` is green rather than slow: its build steps are conditional on the
+architecture, so `Free disk space`, `Check out WebKit` and `Build` all report `skipped`
+and the job finishes by uploading an empty artifact. That is upstream's design, not a
+Mori skip, and it means the arm64 row of the WebKit matrix proves only that the job
+schedules. Two things this run has already settled independently of its outcome: the
+`Changes` lint passes against the real workflows on the runner, and both third-party
+fetches — §12 item 10's weak point — succeeded inside CI on both architectures.
+
+What remains outstanding is the `Build` step itself, which no tool here can see while a
+job is in progress: `gh run view --job --log` refuses until completion, and the
+`/jobs/<id>/logs` redirect intermittently fails its TLS handshake. So `Repository` and
+`Install` — the first `Install` run this repository has ever had that reaches its own
+script — are still unverified. **Until the run reports, §6 is validated by parsing, local
+execution, a green ISO workflow and the jobs above — not yet by a full green package
+workflow.** `build.yml` and the nightly share `group: packages` with
+`cancel-in-progress: false`, so tonight's 18:00 UTC dispatch will queue behind this run
+rather than cutting it short. It runs on `main`, which does not carry the §6.1 bug —
+main's four container blocks contain no apostrophe in a comment, which is how the bug was
+traced to this phase's comments — but it does carry `PUBLISHED:
+https://download.cutefish.org/debian`, so that nightly takes unchanged packages from
+upstream's archive instead of building Mori's, which is the thing §5 asked to remove.
 
 ## 7. Dependencies (§4B)
 
@@ -832,7 +860,9 @@ repository precisely so they outlive a scratch directory.
     then `GnuTLS recv error (-110)`) ended the first attempt and the fetch had to
     be re-run by hand inside a loop that succeeded on its first pass. Harmless
     interactively, and a nightly-CI failure waiting to happen. Same for
-    `fetch-skia.sh`.
+    `fetch-skia.sh`. Run `51797410437` fetched both successfully on both
+    architectures, so the risk did not bite there — which does not remove it, since a
+    reset connection is not something the script can be relied on to dodge.
 11. Phase 4 begins with: a Mori boot splash decision (§5), `video-player` and
     `computer-use` in isolation, `cutefish-webkit`, the ISO from a Mori archive, and
     the `po/` refresh from §9.
