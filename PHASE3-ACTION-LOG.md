@@ -217,12 +217,31 @@ every package in the index it just built, so a dependency Mori cannot build fail
 CI rather than a user's apt. `cutefish-desktop` is excluded with a comment naming
 the §5 gap.
 
-Validated by parsing each file (`ruby -ryaml`, jobs and `if:` conditions as
-expected) and by running the changed scripts locally: `project-source.sh` for
-10 names, `build.sh --map`, `build.sh --list`, and the explicit-gap error path.
+**One cross-repository trigger was reviewed and left alone.** `build.yml`'s `Publish`
+job ends by starting `package.yml` on `secrets.FOLLOW_UP_REPOSITORY` with
+`secrets.FOLLOW_UP_TOKEN` — a repository named by a secret, so nothing in the tree says
+where it points. It sits inside the job that now requires a manual `publish: true`
+dispatch, and with no secrets configured it prints "No build follows this one". If
+those secrets are ever set for Mori, the repository must be a Morii-OS one; that
+belongs in §12 as a condition on the secrets rather than a code change.
 
-Not verified: no CI run has executed on GitHub yet, since the branch is new. That
-is stated in §12 rather than assumed.
+**No secret is committed.** `grep` over the three workflows finds only
+`secrets.NAME` references — `APT_SIGNING_KEY`, `R2_ACCOUNT_ID`,
+`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `FOLLOW_UP_TOKEN`,
+`FOLLOW_UP_REPOSITORY` — and no literal value. All six are unread on this
+organisation, which is why the publish steps refuse rather than improvise.
+
+Validated by parsing each file (`ruby -ryaml`, jobs and `if:` conditions as
+expected) and by running the changed scripts locally: `project-source.sh` against all
+26 entries in `versions` — 23 resolve to a Morii-OS URL and a directory,
+`plymouth-theme` exits 3 because its `MISSING.md` is the gap, and
+`cutefish-desktop` and `cutefish-ghostty-vt` refuse because they have no checkout
+(one is native, one is built from pinned tarballs). An unknown name exits 4. Also
+`build.sh --map`, `build.sh --list`, and the explicit-gap error path.
+
+Not verified: no CI run has executed on GitHub yet. The branch cannot be pushed
+(§3.2), so §5's four requirements are met by reading and by local execution, not by
+a green check on the repository.
 
 ## 7. Dependencies (§4B)
 
@@ -411,13 +430,17 @@ added beside them:
    nothing in this phase says upstream's tests passed (§8.1). Whatever makes that
    true — a retry, or `DEB_BUILD_OPTIONS=nocheck` until it is understood — belongs
    in `debian/cutefish-ghostty-vt/debian/rules`, not in the log.
-4. `cutefish-framework` (PDFium fetch), then `terminal` once
-   `cutefish-ghostty-vt-dev` exists in that environment.
+4. `terminal` in the same isolated environment, where installing
+   `cutefish-ghostty-vt-dev` is what a chroot does without touching this machine (§8.2).
 5. Push `mori/build-name-resolution` and `mori/dev-environment`, open PRs, and see
    one CI run through — until then §6 is validated by parsing and local execution
    only, not by a green workflow.
 6. Narrow the token to the repositories and permissions actually used, and rotate
-   the one that appeared in chat.
+   the one that appeared in chat. Give it **Contents: Read and write** if the
+   branches here are to be pushed (§3.2), and nothing above that.
+7. If `FOLLOW_UP_REPOSITORY` and `FOLLOW_UP_TOKEN` are ever configured, the
+   repository must be one under Morii-OS (§6) — the workflow will otherwise start a
+   build in a repository nothing in this organisation owns.
 7. `scripts/fetch-pdfium.sh` in `mori-framework` has no retry: a single
    `Recv failure: Connection reset by peer` from `pdfium.googlesource.com` ended
    the fetch and the framework build had to be started again. Harmless by hand,

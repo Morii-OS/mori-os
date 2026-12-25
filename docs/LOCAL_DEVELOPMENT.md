@@ -167,6 +167,30 @@ not, for different reasons:
   it is deferred because nothing else needs it and a chroot build costs the same
   effort.
 
+## Continuous integration
+
+Three workflows in `mori-packaging`, and two rules hold across all of them.
+
+**Mori CI builds Mori sources.** Every place that needs a repository asks
+`debian/project-source.sh`, which answers from `project-map` or refuses. Nothing
+falls back to `cutefishos/*` if a name does not resolve: an unresolvable project is a
+failed job, and a project with a `debian/<project>/MISSING.md` is reported as a gap and
+left out. `PUBLISHED` — the archive a run would otherwise compare against and take
+unchanged packages from — is empty, so until a Mori archive exists every run builds
+everything from source and says so in the log rather than quietly reading
+`download.cutefish.org`.
+
+**Nothing publishes unless asked.** `build.yml` runs on a push to `main` and nightly;
+`iso.yml` on `iso/**`; `pages.yml` on `web/**`. All three produce artifacts. A push or
+a schedule never uploads to a bucket, never writes the site and never prunes a nightly:
+publishing takes a `workflow_dispatch` with `publish: true`, and the step also refuses
+if `BUCKET` is unset or the repository unsigned. The bucket variables are empty, so an
+accidental dispatch cannot reach Cutefish's archive — which matters most in `iso.yml`,
+whose pruning step is `aws s3 sync --delete`.
+
+`build.yml` ends its publish job by starting `package.yml` in a repository named by the
+`FOLLOW_UP_REPOSITORY` secret. With no secrets configured it prints that no build
+follows and exits; if those secrets are ever set, they must name a Morii-OS repository.
 
 ## Authentication
 
