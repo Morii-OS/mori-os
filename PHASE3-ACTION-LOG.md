@@ -256,8 +256,8 @@ Built with `debian/build.sh <projects>`, no `--install`, results in
 | `filemanager` | `mori-files` @ `1e7ae30` | `cutefish-filemanager 1.0-1` | Passed |
 | `settings` | `mori-settings` @ `2b1163e` | `cutefish-settings 1.0-1` | Passed |
 | `wallpapers` | `mori-wallpapers` @ `d0e37fb` | `cutefish-wallpapers 1.0-1` | Passed (dependency of `filemanager`, pulled in by the ordering) |
-| `cutefish-ghostty-vt` | pinned tarballs, Zig 0.17.1 | `cutefish-ghostty-vt 1.0.1-1` | In progress at the time of writing; the upstream tests ran under `zig build test-lib-vt` |
-| `cutefish-toolkit` | `mori-toolkit` @ `ffbc7e7` + fetched Skia | `cutefish-toolkit 1.0-1` | Passed: Skia fetched (114 MB, pinned `ea1e651d…`, `bin/gn` excluded from the tarball as the `vendor` file requires), 919/919 Skia objects then the toolkit to 100%, `cutefish-toolkit_1.0-1_amd64.deb` at 3.6 MB and 158 paths |
+| `cutefish-ghostty-vt` | pinned tarballs, Zig 0.17.1 | `cutefish-ghostty-vt-dev 1.0.1-1` | Passed, with its tests unconfirmed: the archive fetched, both SHA-256s and the minisign signatures checked, compiled, and `cutefish-ghostty-vt-dev_1.0.1-1_amd64.deb` produced with the static library, headers and the `cutefish-ghostty-vt.pc` module. `debian/rules` runs `zig build test-lib-vt` before installing, and the build did not stop — `dpkg-buildpackage` reported no `make` failure — but the log carries two `failed command:` lines for test shards, so **the upstream test suite's verdict for this package is not established by this run.** It is recorded as compiled, not as tested. |
+| `cutefish-toolkit` | `mori-toolkit` @ `ffbc7e7` + fetched Skia | `cutefish-toolkit 1.0-1` | Passed: Skia fetched (114 MB, pinned `ea1e651d…`, `bin/gn` excluded from the tarball as the `vendor` file requires), 919/919 Skia objects then the toolkit to 100%, `cutefish-toolkit_1.0-1_amd64.deb` at 3.6 MB — 158 files across 218 paths |
 
 Two honest caveats about these builds:
 
@@ -280,7 +280,7 @@ Two honest caveats about these builds:
 | Project | Status | Why |
 |---|---|---|
 | `cutefish-framework` | Not run | Needs the pinned PDFium fetch; sequenced after the toolkit build |
-| `terminal` | Blocked | Needs `cutefish-ghostty-vt-dev` present; the package is being built now, and installing a `-dev` package on this host was ruled out by §7 ("do not use `build.sh --install` on the host") |
+| `terminal` | Blocked | Its `Build-Depends` name `cutefish-ghostty-vt-dev`, which Mori now has as a file and this host does not have installed. `dpkg-buildpackage` checks build dependencies against the dpkg database before it compiles anything, so the only way to satisfy it here is to install the package — writing Mori's files into `/usr`, which §7 forbids. Pointing `pkg-config` at an unpacked copy with `PKG_CONFIG_SYSROOT_DIR` would satisfy the compiler but not the dependency check, so it is not a workaround for a host build; it is what a chroot does for free. |
 | `video-player` | Blocked | §7: `libmpv-dev` would remove `libjack-jackd2-0` |
 | `cutefish-computer-use` | Blocked | Needs `rustc`, deliberately deferred |
 | `icons`, `clock`, `text-editor`, `calendar`, `calculator`, `preview`, `disk-utility`, `system-monitor`, `xdg-desktop-portal-cutefish`, `cutefish-installer`, `cutefish-webkit` | Not run | Buildable in principle; sequenced after §7's named list. `cutefish-webkit` is a 28 000-file WebKit tree and takes hours. |
@@ -405,14 +405,24 @@ added beside them:
    simulation. It unlocks the isolated builds that §7 needs.
 2. Finish the two builds in flight, then repeat the §8.1 consumers inside an
    isolated environment where Mori's own toolkit satisfies the dependencies.
-3. `cutefish-framework` (PDFium fetch), then `terminal` once
+3. Re-run `zig build test-lib-vt` for `cutefish-ghostty-vt` on an idle machine and
+   record its exit code. The packaged build produced a `.deb` without a `make`
+   failure while its test step printed two `failed command:` shard lines, so
+   nothing in this phase says upstream's tests passed (§8.1). Whatever makes that
+   true — a retry, or `DEB_BUILD_OPTIONS=nocheck` until it is understood — belongs
+   in `debian/cutefish-ghostty-vt/debian/rules`, not in the log.
+4. `cutefish-framework` (PDFium fetch), then `terminal` once
    `cutefish-ghostty-vt-dev` exists in that environment.
-4. Push `mori/build-name-resolution` and `mori/dev-environment`, open PRs, and see
+5. Push `mori/build-name-resolution` and `mori/dev-environment`, open PRs, and see
    one CI run through — until then §6 is validated by parsing and local execution
    only, not by a green workflow.
-5. Narrow the token to the repositories and permissions actually used, and rotate
+6. Narrow the token to the repositories and permissions actually used, and rotate
    the one that appeared in chat.
-6. Phase 4 begins with: a Mori boot splash decision (§5), `video-player` and
+7. `scripts/fetch-pdfium.sh` in `mori-framework` has no retry: a single
+   `Recv failure: Connection reset by peer` from `pdfium.googlesource.com` ended
+   the fetch and the framework build had to be started again. Harmless by hand,
+   and a nightly-CI failure waiting to happen.
+8. Phase 4 begins with: a Mori boot splash decision (§5), `video-player` and
    `computer-use` in isolation, `cutefish-webkit`, the ISO from a Mori archive, and
    the `po/` refresh from §9.
 
