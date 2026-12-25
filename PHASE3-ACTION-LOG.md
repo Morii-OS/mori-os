@@ -719,7 +719,7 @@ For Phase 4, once the credential can write: push both Phase 3 branches, open pul
 
 | Document | State |
 |---|---|
-| `mori-os/docs/LOCAL_DEVELOPMENT.md` | Written in Phase 2, substantially rewritten here: `project-map`/`--map` instead of the bridge, the inspect-not-install rule and the version-ordering reason, the three dependency gaps with their simulations, the Zig command line, and an authentication section that describes what exists rather than the Phase 2 plan. |
+| `mori-os/docs/LOCAL_DEVELOPMENT.md` | Written in Phase 2, substantially rewritten here: `project-map`/`--map` instead of the bridge, the inspect-not-install rule and the version-ordering reason, the three dependency gaps with their simulations, the Zig command line, and an authentication section that describes what exists rather than the Phase 2 plan. §6.1 added the two CI rules that are not obvious from the files — container scripts are run by path because a quoted one splits at an apostrophe, and no workflow has a `pull_request` trigger, so a pull request shows no checks and a branch is only tested when dispatched — plus the `gh workflow run` line for doing that. |
 | `mori-os/docs/README.md` | Phase 2 index entry kept. |
 | `mori-os/.gitignore` | `!/scripts/` from Phase 2 kept, and `!/PHASE*-ACTION-LOG.md` added — `/*` is ignored by design, so a document needs an explicit exception to be tracked at all. |
 | `mori-packaging/project-map`, `debian/project-source.sh`, `debian/plymouth-theme/MISSING.md` | New in §4/§5 — the mapping reference, the CI doc and the boot-theme doc are these files. The map's own comment was corrected in §4's follow-up: it still told the reader to pass `--skip plymouth-theme`, which stopped being true when `MISSING.md` became the signal. |
@@ -751,19 +751,22 @@ added beside them:
 
 | Change | Undo |
 |---|---|
-| `mori-packaging` commits `c3346da`, `154d667`, `51a8e84`, `b5bfe9a`, `aad7afe`, `3e250da` on `mori/build-name-resolution` | `git revert` the range, or delete the branch; `main` is untouched |
-| `mori-os` commits `4e3aa0f`…`666f8e9` on `mori/dev-environment`, and `0153139`, `f208882`, `9f6974c`, `2664358` on `mori/foundation` | same. `mori/foundation` is PR #1's head branch and was only ever appended to |
+| `mori-packaging` commits `c3346da`, `154d667`, `51a8e84`, `b5bfe9a`, `aad7afe`, `3e250da`, `1096629`, `4b1af1c` on `mori/build-name-resolution` | `git revert` the range, or delete the branch — locally **and** on `origin`, which closes nothing by itself: [mori-packaging#2](https://github.com/Morii-OS/mori-packaging/pull/2) is open against it. `main` has no commit from this phase |
+| `mori-os` commits on `mori/dev-environment` — every hash is in [mori-os#2](https://github.com/Morii-OS/mori-os/pull/2) — and `0153139`, `f208882`, `9f6974c`, `2664358` on `mori/foundation` | same. `mori/foundation` is PR #1's head branch and was only ever appended to; `mori/dev-environment` is PR #2's and is stacked on #1, so closing #1 leaves #2 with a base to retarget |
+| The throwaway CI branch | `mori/ci-guard-probe` (`d75406a`, `3015ec5`) was deleted from `origin` on 25 December. Its two runs and their logs remain, and `build.yml` was never edited on `main` |
+| CI runs and artifacts | Nothing to undo: no run had `publish: true`, `BUCKET` is empty in all three workflows, and artifacts expire after their retention (7 days). `51788614703` was cancelled at 14:23 UTC (§6.1) |
 | Built packages | `rm -rf mori-packaging/out` |
 | Fetched Skia / PDFium / Zig | `rm -rf mori-toolkit/third_party mori-framework/third_party .build/zig`; each is in `.git/info/exclude`, which is local-only |
 | Credential | `gh auth logout --hostname github.com`, then revoke the token on GitHub |
-| System packages | `sudo apt remove gh` — the one package this phase added (§7). Nothing was removed or upgraded, so there is nothing to restore |
+| System packages | `sudo apt remove gh` — the only package this phase's own commands added (§7). §13.1's eighteen came from another session and are not this phase's to remove; nothing anywhere was removed or upgraded, so there is nothing to restore |
 
 The `dpkg -l` snapshot Phase 2 kept at `/tmp/mori-phase2/final-list.txt` is gone;
 `/tmp` was cleaned during the phase, along with the one-off check scripts this log
 cites by path. The durable record of every host transaction is
-`/var/log/apt/history.log`, which is why §7 cites it by timestamp instead, and the
-only scripts that survive on purpose are the two committed ones —
-`mori-os/scripts/name-bridge.sh` and `mori-os/scripts/check-deb-contents.sh`.
+`/var/log/apt/history.log`, which is why §7 cites it by timestamp instead, and the only scripts that survive on purpose are the committed ones —
+`mori-os/scripts/name-bridge.sh` and `mori-os/scripts/check-deb-contents.sh` here, and
+`mori-packaging`'s `debian/ci/*.sh` plus `iso/ci-build.sh`, which §6.1 put in the
+repository precisely so they outlive a scratch directory.
 
 ## 12. Outstanding, in order
 
