@@ -384,6 +384,15 @@ sixteen lines below the `-c '` at line 267. Three things follow from that:
 The block's last `'` opened a second unterminated string, which is a syntax error at
 end of file. CI never reached it: `bash -e` stopped the step on `build.sh`'s exit 1.
 
+Scanning the version CI ran for that shape, of the five inlined container scripts **two
+were broken**: the `Build` one above, and the `Install` one, where `than on someone's
+laptop` in a comment split it six lines in and the rest ran on the host — `arch`, then an
+`index` path under `/repo`, which exists in the container and not on the runner, so the
+job would have failed with `No package index at /repo/dists/trixie-nightly/main/…` and
+pointed at the repository instead of at a quote. The `WebKit`, `Index` and `iso.yml`
+blocks contain no apostrophe before their closing one, which is why the run had one
+passing container build and one failing one in the same image on the same architecture.
+
 Reproduced on this laptop, with the same shape and a `docker` on `PATH` that only prints
 the arguments it was given (`/tmp/mori-ci/quote/step.sh`):
 
