@@ -938,3 +938,82 @@ reach one with anyway.
 Commented at job level on
 [mori-packaging#4](https://github.com/Morii-OS/mori-packaging/pull/4#issuecomment-8075392965), on
 the PR whose head that run built, and the overstated sentence reported there as well.
+
+### 10.13 The Cutefish references that remain, counted rather than estimated
+
+"Identifiers are kept" was an argument in §10.3 and never a count, so every retained reference was
+measured at the top of each repository's chain — the `mori/readme-identity` heads listed in the
+pull-request table, plus `mori-os` at `45b7146`, `.github` at `01b631ff` and `mori-boot-theme` at
+`a545967` — with `git grep -I -c -i cutefish` per checkout, and the same for `org.cutefish.`,
+`cutefish_` and `github.com/cutefishos`:
+
+| repository | head | `cutefish` | `org.cutefish.*` | `cutefish_*` | upstream links |
+|---|---|---|---|---|---|
+| `mori-compositor` | `5fd6738` | 5405 | 195 | 554 | 26 |
+| `mori-toolkit` | `ced5b05` | 1469 | 17 | 285 | 31 |
+| `mori-framework` | `935ada8` | 896 | 20 | 31 | 28 |
+| `mori-core` | `657efec` | 2831 | 116 | 1 | 29 |
+| `mori-display-manager` | `4812224` | 182 | 12 | 3 | 27 |
+| `mori-files` | `7970832` | 531 | 81 | 2 | 28 |
+| `mori-settings` | `3e51ad2` | 1501 | 83 | 2 | 76 |
+| `mori-terminal` | `fd1cc7d` | 394 | 0 | 1 | 27 |
+| `mori-text-editor` | `6e214f1` | 456 | 5 | 2 | 26 |
+| `mori-preview` | `134f2c1` | 419 | 3 | 2 | 26 |
+| `mori-video-player` | `3d98a51` | 426 | 3 | 2 | 26 |
+| `mori-calendar` | `ceb484d` | 519 | 6 | 2 | 26 |
+| `mori-calculator` | `a10e225` | 173 | 1 | 2 | 26 |
+| `mori-clock` | `d44e695` | 669 | 14 | 4 | 26 |
+| `mori-disk-utility` | `00cb6b7` | 596 | 9 | 3 | 26 |
+| `mori-system-monitor` | `c6d2643` | 321 | 2 | 2 | 26 |
+| `mori-installer` | `65abfb3` | 970 | 24 | 3 | 27 |
+| `mori-xdg-desktop-portal` | `621e006` | 162 | 16 | 0 | 3 |
+| `mori-qt-plugins` | `352fb61` | 96 | 4 | 3 | 2 |
+| `mori-icon-theme` | `ac86e6f` | 37 | 0 | 26 | 2 |
+| `mori-wallpapers` | `075b773` | 6 | 0 | 0 | 2 |
+| `mori-packaging` | `b0d236a` | 377 | 0 | 0 | 36 |
+| `mori-documentation` | `8bb37168` | 3 | 0 | 0 | 0 |
+| `mori-computer-use` | `a9a0dda` | 40 | 5 | 9 | 2 |
+| `mori-webkit` | `aa76702e` | 761 | 1 | 0 | 3 |
+| `mori-os` | `45b7146` | 656 | 23 | 18 | 54 |
+| `.github` | `01b631ff` | 30 | - | - | - |
+| `mori-boot-theme` | `a545967` | 4 | 0 | 0 | 0 |
+| **total, 28 heads** | | **19,930** | **640** | **957** | **611** |
+
+Twenty-eight of the organisation's 29 repositories are counted; `mori-screenshot` is absent because
+it has one commit and no pull request, and that commit documents why the repository is empty. Three
+rows came from shallow clones fetched **by branch name** rather than by SHA — GitHub answered
+`couldn't find remote ref` to `git fetch --depth 1 origin <sha>` for `mori-documentation`,
+`mori-computer-use` and `mori-webkit` — and the fetched SHA was compared against the pull request
+head before it was counted, which is how those three matched.
+
+Why each family stays, and what removing it would cost:
+
+- **640 `org.cutefish.*`** — D-Bus service and interface names. They are the wire names every
+  client asks for, so renaming them is a coordinated change across the session, the portals and any
+  third-party application that talks to Mori's settings, bought for no user-visible gain. That is
+  why `docs/architecture.md` names these interface families out loud (§10.11) instead of leaving a
+  reader to assume a rename is pending.
+- **957 `cutefish_*`** — two unrelated things, measured apart rather than lumped. In
+  `mori-compositor` the bulk are Wayland protocol interface names (`cutefish_shell_v1`,
+  `cutefish_window_hints_v1`, `cutefish_status_item_v1`, `cutefish_surface_blur_v1`,
+  `cutefish_shell_surface_v1` — renaming one is a protocol change every client must follow) and
+  CMake helper functions (`cutefish_add_test` alone occurs 152 times in that repository).
+  `mori-icon-theme`'s 26 are **all CMake functions** in `cmake/install-theme.cmake.in`
+  (`cutefish_install`, `cutefish_copy`, `cutefish_source`), not icon file names — checked before
+  writing this sentence, because the first draft assumed they were file names and that would have
+  been a wrong claim in a table about accuracy.
+- **611 `github.com/cutefishos`** — provenance, kept deliberately: the `## Part of Mori OS` blocks
+  §10.3 added name the project the code came from, `UPSTREAM_ATTRIBUTION.md` and `docs/LICENCES.md`
+  cite it, and `mori-packaging`'s 36 keep upstream's homepage and tarball fields so a `.deb` can be
+  traced back to the source it was built from.
+- **the remaining 17,722** — binary package names (`mori-packaging` declares 25 `Package:
+  cutefish-*` stanzas, counted with `git grep -I -oE '^Package: cutefish[a-z0-9-]*'`), installed
+  file paths and `.desktop` names, CMake targets and `project()` names, `Copyright:` lines naming
+  Cutefish authors, and the inherited git history in `mori-os`'s own documents, where 656 of them
+  are the record of what was migrated and why.
+
+The visible branding is not in that list because it was changed: the boot splash (§4), the session
+branding in `mori-core`/`mori-compositor`/`mori-display-manager`, `mori-settings`, the installer's
+own two tests (§10.1), and the descriptions, topics and homepages (§10.6). What is left is names
+and attribution, and no find-and-replace was run anywhere in this phase — §10.3's script refuses to
+edit below the first paragraph, and the table above is the size of what that refusal preserves.
