@@ -1,0 +1,40 @@
+name: Documentation
+
+# What docs-deploy.yml was for, minus the publishing.
+#
+# docs-deploy.yml could never run here: its only step was
+# `if: github.repository == 'cutefishos/cutefish'`, and if that had ever been
+# true it would have used WEBSITE_REPO and WEBSITE_DISPATCH_TOKEN to trigger a
+# deployment of upstream's website from a push to a Mori branch. A workflow whose
+# real effect depends on secrets naming somebody else's repository is not a
+# Mori CI check, so it is gone rather than left dormant.
+#
+# This one checks the files in this repository and writes nothing anywhere.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.md'
+      - 'docs/**'
+      - 'scripts/check-docs.sh'
+      - '.github/workflows/docs-check.yml'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: links, anchors, whose document this is
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the documentation
+        run: scripts/check-docs.sh

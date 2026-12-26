@@ -1,7 +1,7 @@
 # Adding a Language
 
-Cutefish is written in US English. The project maintains sixteen catalogs
-itself: `es`, `pt_BR`, `fr`, `de`, `ru`, `ja`, `ko`, `it`, `zh_CN`, `zh_TW`,
+Mori is written in US English, and inherits the sixteen catalogs upstream
+maintains: `es`, `pt_BR`, `fr`, `de`, `ru`, `ja`, `ko`, `it`, `zh_CN`, `zh_TW`,
 `zh_HK`, `pl`, `cs`, `id`, `vi` and `ms`. A wrong translation in one of them is corrected by a pull request
 against `po/<code>.po`; later updates keep the correction. Any other
 language comes in as a pull request, one per repository, and is welcome
@@ -51,7 +51,7 @@ catalogs already in `po/` show the finished form.
      `#. TRANSLATORS:` comments explain short or ambiguous text; neither is
      shown.
    - Desktop `Keywords` stay a list of words, each followed by `;`.
-   - Leave product names (Cutefish) and technical names (Wi-Fi, Bluetooth,
+   - Leave product names (Mori, Cutefish) and technical names (Wi-Fi, Bluetooth,
      VPN, PID, MiB) as they are unless the language has its own form.
    - Leave `Last-Translator` and `Language-Team` empty; the commit names the
      translator.

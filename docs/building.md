@@ -1,7 +1,18 @@
-# Building Cutefish from Source
+<!-- identity: upstream -->
+# Building Cutefish OS from source
 
-How to build the Cutefish desktop from source and install it on an existing
-Linux distribution.
+This is the upstream project's guide, kept because it documents the
+components, what each one is for and how they fit together. It builds
+**Cutefish OS**: every repository below is `github.com/cutefishos/*`, and
+a build done this way is not a Mori OS build. To build Mori, use
+[Local Development](LOCAL_DEVELOPMENT.md) with the `Morii-OS/*` remotes it
+describes, or the packaging in
+[mori-packaging](https://github.com/Morii-OS/mori-packaging), which is what
+CI runs. The names `cutefish-toolkit`, `cutefish-dm` and the rest are
+upstream's and Mori's: Mori keeps them for compatibility.
+
+How to build the desktop from source and install it on an existing Linux
+distribution, as upstream documents it.
 
 This guide is written for people trying Cutefish early and for AI coding
 agents doing the build for them. Commands are complete and run in order;
