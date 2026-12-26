@@ -1,0 +1,200 @@
+#!/usr/bin/env bash
+# Validates a Mori OS image without mounting it.
+#
+# The Phase 4 brief asks for an ISO that has been booted, and booting is the job of boot-iso.sh.
+# Before that is worth doing, the image has to be the image we think we built: a hybrid medium
+# with the boot loader files, the boot arguments, the squashfs, and - inside the squashfs - the
+# files the installed system will be made of.
+#
+# Loop devices do not work on this host (`losetup` fails; the module is not present), so the usual
+# way of looking inside an ISO - mount it, or kpartx it - is unavailable. Everything here goes
+# through tools that read the medium as a file instead: `xorriso` for the ISO9660 tree and the
+# Joliet/El Torito metadata, `unsquashfs` for the filesystem image, which lists and extracts
+# without a mount. That also means these checks are the only inspection possible of an image before
+# it is booted, which is why they are strict about names.
+#
+#   scripts/vm/check-iso.sh IMAGE [WORKDIR]
+#
+# Exit 0 means every check passed. A check that cannot be made - a missing tool, a path absent from
+# the image - is a failure, not a skip: an unverified image is not a validated one.
+set -Eeuo pipefail
+
+img=${1:?usage: check-iso.sh IMAGE [WORKDIR]}
+work=${2:-/data/mori-p4/vm/iso-check}
+[[ -f $img ]] || { echo "no image at $img" >&2; exit 1; }
+mkdir -p "$work"
+
+for tool in xorriso unsquashfs sha256sum; do
+  command -v "$tool" > /dev/null || { echo "missing tool: $tool" >&2; exit 1; }
+done
+
+fail=0
+pass=0
+ok()   { printf 'ok   %s\n' "$1"; pass=$((pass + 1)); }
+bad()  { printf 'FAIL %s\n' "$1"; fail=$((fail + 1)); }
+note() { printf '     %s\n' "$1"; }
+
+# have <path>: is that path in the ISO's Rock Ridge tree? xorriso quotes what -find prints, and the
+# quotes are part of its output rather than of the name, so they come off before the path is used.
+have() { [[ -n $(xorriso -indev "$img" -find "$1" -maxdepth 1 2>/dev/null || true) ]]; }
+
+# unquote <path-as-xorriso-printed-it>: strip the surrounding quotes from one -find result.
+unquote() { local p=$1; printf '%s' "${p#\'}" | sed "s/'\$//"; }
+
+# iso_get <iso-file> <dest-file>: copy one file out of the image. -osirrox on is required: xorriso
+# refuses image-to-disk copies by default as a safety measure, and without it every extraction here
+# fails with "image-to-disk copies are not enabled by option -osirrox" and the check reports a
+# missing file rather than a missing tool. The destination is a file path, not a directory: passing
+# a directory fails with "Attempt to replace DISK directory ... by ISO file".
+iso_get() { xorriso -osirrox on -indev "$img" -extract "$1" "$2" > /dev/null 2>&1 || true; }
+
+echo "== the medium =="
+size=$(stat -c %s "$img")
+# A live image with a desktop, a kernel and a squashfs is not going to be small. The floor is here
+# to catch a build that wrote an ISO containing nothing but the boot loader, which is a thing that
+# has happened to live-build when the chroot stage failed and was noticed only at boot time.
+if (( size > 300 * 1024 * 1024 )); then
+  ok "image is $size bytes ($(awk -v s="$size" 'BEGIN{printf "%.1f", s/1024/1024/1024}') GiB)"
+else
+  bad "image is only $size bytes, which is too small to hold a desktop"
+fi
+printf '%s  %s\n' "$(sha256sum "$img" | cut -d' ' -f1)" "$(basename "$img")" | tee "$img.sha256"
+ok "SHA-256 recorded at $img.sha256"
+
+# The hybrid MBR: the first sector ends in 55aa, which is what makes the same file boot from a USB
+# stick as well as from a DVD or an EFI shell. isohybrid is not installed on this host, so this is
+# read from the bytes rather than asserted from the build log.
+mbr=$(od -An -tx1 -j 510 -N 2 "$img" | tr -d ' ')
+if [[ $mbr == "55aa" ]]; then
+  ok "first sector carries the MBR boot signature ($mbr), so the image is hybrid"
+else
+  bad "no MBR boot signature in the first sector (read '$mbr', expected '55aa')"
+fi
+
+echo
+echo "== the ISO9660 tree =="
+# Volume identifiers live in the Primary Volume Descriptor at sector 16 (byte offset 32768) of the
+# image. The fields are fixed-width ASCII padded with NULs: volume ID at byte 40 within the PVD
+# (offset 32808), publisher ID at byte 300 (offset 33068), data preparer at byte 428 (offset 33196).
+# Reading the bytes rather than running isoinfo keeps this host-independent - isoinfo is in
+# genisoimage/cdrkit, which live-build pulls in only on some distributions.
+volume=$(dd if="$img" bs=1 skip=32808 count=32 status=none 2>/dev/null | tr -d '\0 ' || true)
+publisher=$(dd if="$img" bs=1 skip=33068 count=128 status=none 2>/dev/null | tr -d '\0 ' || true)
+preparer=$(dd if="$img" bs=1 skip=33196 count=128 status=none 2>/dev/null | tr -d '\0 ' || true)
+note "volume='$volume' publisher='$publisher' preparer='${preparer:0:40}'"
+# An image that still names Cutefish or Debian here is the cosmetic-rename defect this phase is
+# explicitly not supposed to ship, and it is visible to anyone who runs `xorriso -toc` on the file.
+if [[ ${volume,,} == *cutefish* || ${publisher,,} == *cutefish* ]]; then
+  bad "the medium identifies itself as Cutefish (volume='$volume' publisher='$publisher')"
+elif [[ ${volume,,} == mori* ]]; then
+  ok "volume id reads '$volume'"
+else
+  bad "volume id reads '${volume:-none}' - not a Mori-labelled medium"
+fi
+# El Torito boot catalogue: a real hybrid ISO must have one. -report_el_torito as_mkisofs prints
+# the mkisofs options that would recreate it; an image with no boot entries prints nothing useful.
+eltor=$(xorriso -indev "$img" -report_el_torito as_mkisofs 2>/dev/null || true)
+if grep -qE '^\-(b|e) ' <<< "$eltor"; then
+  ok "El Torito boot catalogue present: $(grep -E '^\-(b|e) ' <<< "$eltor" | tr '\n' ' ')"
+else
+  bad "no El Torito boot catalogue found, so the image cannot boot as an optical disc or EFI medium"
+fi
+
+# Paths live-build is expected to produce. Names are matched by glob because the kernel and initrd
+# carry the kernel version.
+for path in /live /boot /EFI /isolinux; do
+  have "$path" && ok "$path present" || bad "$path missing from the image"
+done
+sq=$(unquote "$(xorriso -indev "$img" -find /live -maxdepth 1 -name '*.squashfs' 2>/dev/null | head -1 || true)")
+[[ -n $sq ]] && ok "squashfs at $sq" || { bad "no squashfs under /live"; }
+for pat in vmlinuz initrd; do
+  hit=$(xorriso -indev "$img" -find / -name "*$pat*" 2>/dev/null | head -3 | tr '\n' ' ' || true)
+  [[ -n $hit ]] && ok "$pat present: $hit" || bad "no $pat anywhere in the image"
+done
+for efi in /EFI/BOOT/BOOTX64.EFI /EFI/boot/bootx64.efi; do
+  have "$efi" && { ok "EFI loader at $efi"; found_efi=1; break; }
+done
+[[ ${found_efi:-} == 1 ]] || bad "no EFI loader in the image, so it cannot boot a UEFI machine"
+
+echo
+echo "== the boot entries =="
+# The append line is where the live system's username and hostname are set. Everything downstream -
+# autologin, the session, the installer's own idea of who is asking - reads these, and a wrong value
+# here looks exactly like a broken display manager when the machine is booted.
+mkdir -p "$work/boot"
+for cfg in /isolinux/isolinux.cfg /boot/grub/grub.cfg /boot/grub/i386-pc/grub.cfg; do
+  if have "$cfg"; then
+    f="$work/boot/$(basename "$cfg")"
+    iso_get "$cfg" "$f"
+    if [[ -f $f ]]; then
+      for want in 'boot=live' 'username=mori' 'hostname=mori' 'splash'; do
+        if grep -q -- "$want" "$f"; then ok "$(basename "$cfg") carries $want"; else bad "$(basename "$cfg") does not carry $want"; fi
+      done
+      if grep -qi 'cutefish' "$f"; then bad "$(basename "$cfg") names cutefish"; else ok "$(basename "$cfg") names no cutefish"; fi
+    else
+      bad "$cfg listed but could not be extracted"
+    fi
+  fi
+done
+
+echo
+echo "== inside the squashfs =="
+# No mount: unsquashfs reads the filesystem image directly. This is the part of the check that looks
+# at what the installed system will contain, rather than at the container it is delivered in.
+if [[ -n ${sq:-} ]]; then
+  mkdir -p "$work/extract"
+  root="$work/extract/$(basename "$sq")"
+  iso_get "$sq" "$root"
+  if [[ -f $root ]]; then
+    ok "extracted $(basename "$root") ($(awk -v s=$(stat -c %s "$root") 'BEGIN{printf "%.1f GiB", s/1024/1024/1024}'))"
+    # unsquashfs prints every path under the extraction root it would use, so the listing is
+    # normalised by removing that prefix: the names compared below are the names the installed
+    # system has, which is what the checks are about.
+    listing=$(unsquashfs -no-progress -q -l "$root" 2>/dev/null | sed -e 's|^squashfs-root||' | grep -v '^$' | sort || true)
+    for p in /usr/lib/os-release /usr/share/wayland-sessions/mori-wayland.desktop \
+             /usr/bin/cutefish-compositor /usr/share/plymouth/themes/mori-bloom/mori-bloom.plymouth \
+             /usr/share/icons/Cutefish/index.theme /var/lib/dpkg/status; do
+      if printf '%s\n' "$listing" | grep -qxF "$p"; then ok "rootfs has $p"; else bad "rootfs is missing $p"; fi
+    done
+    mkdir -p "$work/rootfs"
+    unsquashfs -no-progress -q -f -d "$work/rootfs" "$root" \
+      /usr/lib/os-release /usr/share/wayland-sessions/mori-wayland.desktop \
+      /etc/os-release /var/lib/dpkg/status 2>/dev/null || true
+    if [[ -f $work/rootfs/usr/lib/os-release ]]; then
+      id=$(sed -n 's/^ID=//p' "$work/rootfs/usr/lib/os-release" || true)
+      if [[ $id == mori ]]; then ok "/usr/lib/os-release ID=mori"; else bad "/usr/lib/os-release ID='$id'"; fi
+      if grep -q '^NAME="Mori OS"' "$work/rootfs/usr/lib/os-release"; then
+        ok "/usr/lib/os-release NAME=\"$(sed -n 's/^NAME=//p' "$work/rootfs/usr/lib/os-release" | tr -d '"')\""
+      else
+        bad "/usr/lib/os-release does not name Mori OS: $(head -2 "$work/rootfs/usr/lib/os-release" | tr '\n' ' ')"
+      fi
+    else
+      bad "no /usr/lib/os-release extractable from the root filesystem"
+    fi
+    if [[ -f $work/rootfs/var/lib/dpkg/status ]]; then
+      n=$(grep -c '^Package: ' "$work/rootfs/var/lib/dpkg/status" || true)
+      # A live desktop image carries its own dpkg database, and that database is the honest package
+      # manifest for the medium: not the list the build script hoped to install, but the list the
+      # image will report once it is booted. A handful of entries means the chroot stage was never
+      # populated, which a 3 GB squashfs on its own does not prove.
+      if (( n >= 100 )); then
+        ok "root filesystem carries a dpkg database of $n packages"
+        awk '/^Package: /{p=$2} /^Version: /{v=$2} /^Architecture: /{a=$2} /^$/{if(p!=""){printf "%s\t%s\t%s\n",p,v,a; p=""} }' \
+          "$work/rootfs/var/lib/dpkg/status" > "$work/package-manifest.tsv"
+        ok "package manifest written to $work/package-manifest.tsv ($(wc -l < "$work/package-manifest.tsv") lines)"
+        old=$(cut -f1 "$work/package-manifest.tsv" | grep -c '^cutefish-' || true)
+        note "$old package names still begin with cutefish - wave 1 renames five binaries, and the rest of the desktop follows in later waves"
+      else
+        bad "the dpkg database holds only $n packages, so the image's root filesystem was not populated"
+      fi
+    else
+      bad "no /var/lib/dpkg/status in the root filesystem - no package manifest can be read from the image"
+    fi
+  else
+    bad "$sq could not be extracted from the image"
+  fi
+fi
+
+echo
+echo "== result: $pass passed, $fail failed =="
+exit "$(( fail > 0 ? 1 : 0 ))"
