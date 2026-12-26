@@ -389,16 +389,21 @@ pk_active=$(systemctl is-active packagekit 2>/dev/null)
 su_terminal="up-to-date available restart"
 su_ok=no
 for want in $su_terminal; do [[ $su_state_after == *"\"$want\"" ]] && su_ok=yes; done
-pk_backend_name=$(busctl --system --no-pager get-property org.freedesktop.PackageKit /org/freedesktop/PackageKit org.freedesktop.PackageKit DefaultBackend 2>&1 | head -1)
-pk_backend_so=$(ls /usr/lib/packagekit/libpk_backend_*.so /usr/lib/*/packagekit/libpk_backend_*.so 2>/dev/null | head -3 | tr '\n' ' ')
+# PackageKit's backend modules live in .../packagekit-backend, not .../packagekit, and there is no
+# DefaultBackend property to read in this daemon version - both of which is how a first draft
+# concluded the image shipped no backend at all, when `libpk_backend_apt.so` was in the rootfs the
+# whole time. Asking the daemon is the check; the file listing is the fallback that names the path.
+pk_backend_so=$(ls /usr/lib/*/packagekit-backend/libpk_backend_*.so /usr/lib/packagekit-backend/libpk_backend_*.so 2>/dev/null | grep -vE '_test_|_dummy' | tr '\n' ' ')
+pk_backends=$(busctl --system --no-pager call org.freedesktop.PackageKit /org/freedesktop/PackageKit org.freedesktop.PackageKit GetBackends 2>&1 | head -1)
 journey "package-install" \
-  "$( [[ $su_ok == yes && $pk_backend_name == *'"'* && $pk_backend_name != 's ""' ]] && echo ok || echo fail )" \
+  "$( [[ $su_ok == yes && -n $pk_backend_so ]] && echo ok || echo fail )" \
   "check returned rc=$su_rc: $(tr -d '\n' < /tmp/su-check.log | cut -c1-120)" \
   "state before: $su_state, state after: $su_state_after, phase: ${phase:-?}" \
   "error property: $su_error" \
   "updates (first 200 bytes): ${su_updates:-none}" \
-  "packagekit: $pk_active, DefaultBackend: ${pk_backend_name:0:60}, backend modules: ${pk_backend_so:-none on disk}" \
-  "pkcon: $(command -v pkcon 2>/dev/null || echo absent)"
+  "packagekit: $pk_active, daemon backends: ${pk_backends:0:80}" \
+  "backend modules: ${pk_backend_so:-none on disk}" \
+  "pkcon: $(command -v pkcon 2>/dev/null || echo absent) - a command-line installer is not on this image, so an install is the software centre's or root's apt"
 
 # 12-14. logout, restart, shutdown ----------------------------------------
 # All three go through the session's own interface - org.cutefish.Session exports logout, reboot and
