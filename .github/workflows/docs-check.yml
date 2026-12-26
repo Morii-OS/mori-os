@@ -18,6 +18,7 @@ on:
       - '**.md'
       - 'docs/**'
       - 'scripts/check-docs.sh'
+      - 'scripts/check-identity.py'
       - '.github/workflows/docs-check.yml'
   pull_request:
   workflow_dispatch:
@@ -38,3 +39,34 @@ jobs:
 
       - name: Check the documentation
         run: scripts/check-docs.sh
+
+      # The repository's own README is the one this checkout holds, so a mistake in it is
+      # a failure: a heading that still says Cutefish, a badge for a build that is not
+      # this repository's, a link that goes nowhere on the default branch.
+      #
+      # The checker takes a directory of sibling checkouts, so this checkout is given a
+      # sibling-shaped name before it is pointed at itself.
+      - name: Identity validation, this repository
+        run: |
+          mkdir -p "$RUNNER_TEMP/scan"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/scan/mori-os"
+          python3 scripts/check-identity.py --repos mori-os --root "$RUNNER_TEMP/scan"
+
+      # The same rules across the other 28 repositories, as they stand on GitHub right now
+      # rather than as they stand on unmerged branches. Report-only on purpose: a finding in
+      # somebody else's repository is information for the next pass, not a reason to turn
+      # this repository's documentation check red, and legitimate inherited attribution must
+      # never fail a build.
+      - name: Identity validation, every repository (report only)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/check-identity.py --fetch --github --report-only --json identity-scan.json
+
+      - name: Keep the organisation-wide scan
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: identity-scan
+          path: identity-scan.json
+          if-no-files-found: ignore
