@@ -378,14 +378,27 @@ fi
 su_state_after=$(udbus get-property org.cutefish.Services "$su_path" "$su_iface" state)
 su_updates=$(udbus get-property org.cutefish.Services "$su_path" "$su_iface" updates | head -c 200)
 pk_active=$(systemctl is-active packagekit 2>/dev/null)
-pk_backend=$(dpkg-query -W -f='${Status}\n' 'packagekit-backend-apt*' 2>/dev/null | tr '\n' ' ')
+# The state strings are the ones mori-core's SoftwareUpdate::stateName() actually returns - unknown,
+# checking, up-to-date, restart, available, updating, error - read from that switch, not guessed. A
+# first draft compared against "up to date" with spaces, so a check that had in fact completed was
+# reported as a failure of the update mechanism.
+#
+# A terminal state is not by itself this journey: on an image with no PackageKit backend the daemon
+# has nothing to ask, and "up to date" would then be a polite way of saying "never looked". The
+# backend the daemon reports is part of the verdict for that reason.
+su_terminal="up-to-date available restart"
+su_ok=no
+for want in $su_terminal; do [[ $su_state_after == *"\"$want\"" ]] && su_ok=yes; done
+pk_backend_name=$(busctl --system --no-pager get-property org.freedesktop.PackageKit /org/freedesktop/PackageKit org.freedesktop.PackageKit DefaultBackend 2>&1 | head -1)
+pk_backend_so=$(ls /usr/lib/packagekit/libpk_backend_*.so /usr/lib/*/packagekit/libpk_backend_*.so 2>/dev/null | head -3 | tr '\n' ' ')
 journey "package-install" \
-  "$( [[ $su_state_after == *"available"* || $su_state_after == *"up to date"* || $su_state_after == *"updates"* ]] && echo ok || echo fail )" \
+  "$( [[ $su_ok == yes && $pk_backend_name == *'"'* && $pk_backend_name != 's ""' ]] && echo ok || echo fail )" \
   "check returned rc=$su_rc: $(tr -d '\n' < /tmp/su-check.log | cut -c1-120)" \
   "state before: $su_state, state after: $su_state_after, phase: ${phase:-?}" \
   "error property: $su_error" \
   "updates (first 200 bytes): ${su_updates:-none}" \
-  "packagekit: $pk_active, backend: ${pk_backend:-none installed}, pkcon: $(command -v pkcon 2>/dev/null || echo absent)"
+  "packagekit: $pk_active, DefaultBackend: ${pk_backend_name:0:60}, backend modules: ${pk_backend_so:-none on disk}" \
+  "pkcon: $(command -v pkcon 2>/dev/null || echo absent)"
 
 # 12-14. logout, restart, shutdown ----------------------------------------
 # All three go through the session's own interface - org.cutefish.Session exports logout, reboot and
