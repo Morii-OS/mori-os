@@ -133,7 +133,8 @@ Error: /data/work/src/cutefish-toolkit is not a Git checkout with a commit
 ```
 
 Phase 3 ran real builds through the map — the results, including which projects build and which do
-not, are in `PHASE3-ACTION-LOG.md` in the same workspace as these documents.
+not, are in [PHASE3-ACTION-LOG.md](PHASE3-ACTION-LOG.md), which joins this repository on the
+`mori/dev-environment` branch and so reads correctly once both documentation branches are merged.
 
 
 ## Part C — The laptop: exact, reversible procedure

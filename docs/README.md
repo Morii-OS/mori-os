@@ -7,6 +7,9 @@ Documentation for the Cutefish desktop.
   travel through them.
 - [Building Cutefish from Source](building.md): build the desktop and
   install it on an existing Linux distribution.
+- [Local Development on the Mori OS Laptop](LOCAL_DEVELOPMENT.md): the
+  Mori workspace layout, the origin/upstream remote model, and how to
+  branch, build and integrate without touching the installed system.
 - [Adding a Language](translating.md): translate Cutefish into a new
   language or correct an existing translation.
 - [Design Rules](design-rules.md): layout rules for insets and scroll
