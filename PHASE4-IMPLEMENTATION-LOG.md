@@ -179,10 +179,114 @@ The installer change was checked before being made: `mori-installer/src/core/pla
 `UUID=` into `fstab`, and nothing in `layout.cpp` reads a filesystem label back, so renaming the
 label cannot break a boot.
 
+The installer PR #8 went through the same correction as the compositor. Its CI run 15 failed
+`KeepAwake.holdsSleepIdleAndTheLidUntilReleased` because `daemon/keepawake.cpp:42` now inhibits as
+"Mori Installer" while `tests/keepawake_test.cpp:107` still expected "Cutefish Installer". `132aa49`
+fixed the test expectation and also the one other place the old button label was still asserted —
+`tests/capture.cpp:283`, the row-width guard, now measures `Try Mori`, which is what
+`src/installerwindow.cpp:313` sets; the row that binds in that guard is "Partition Manually" and
+"Erase Disk and Install", so the shorter string loses no coverage. Run 16 succeeded, 43/43 tests,
+and PR #8 merged as `3acccf3`.
+
+## 2026-12-26 — what the package builds actually tested
+
+`cutefish-ghostty-vt`'s build log carries six `failed command:` lines from
+`zig build test-lib-vt` — shards of `ghostty-vt-test` and `ghostty-vt-c-test` — while the package
+built and installed. Read alone that looks like a passing build over failing tests, which Gate B
+does not allow. It is not:
+
+- `Maker.zig:3359` prints `failed command: ` only on the path that reports a *failing* step, and it
+  first prints one `error:` line per error message (`Maker.zig:3337-3353`). The log has no `error:`
+  line and no `Build Summary` failure.
+- `Maker/Step/Run.zig:2691` says the field is set unconditionally: "We have to set the failed
+  command here regardless of whether this function returns an error because only after this
+  function returns does the logic determine whether the child process termination was success or
+  failure."
+- Upstream says so outright, in `src/lib_vt.zig:550` and `src/main.zig:30`, in the `test {}` block
+  of the very suites being run: "Zig 0.16.0 has made test logging more strict. Now, *anything*
+  that gets printed to stderr results in a 'failed command' message, even if the tests ultimately
+  passed." Those tests deliberately exercise error paths, and the `(warn)` lines above each message
+  are that stderr.
+- The recipe is `$(ZIG) build test-lib-vt …` with no leading `-`, and `make` continued to
+  `dh_prep` without an `Error N`, so it exited 0.
+
+No test was skipped or disabled by Mori: `override_dh_auto_test` runs, and `DEB_BUILD_OPTIONS` was
+not set to `nocheck`. The exit status of the step is measured directly in
+`/root/bin/p4-ghostty-repro.sh` rather than only argued from the source.
+
+`debian/ci/test-status.sh`, run over the whole packaging tree, is what says plainly how little a
+green package build proves: 16 projects are configured `-DBUILD_TESTING=OFF`, `cutefish-webkit`
+empties its test step outright, 6 have no test override at all, and only
+`cutefish-computer-use`, `cutefish-ghostty-vt` and `qt-plugins` run tests during the package
+build. The suites themselves run in each component's own pipeline.
+
+## 2026-12-26 — the automated-test baseline, counted
+
+`/root/bin/p4-test-counts.sh` reads the latest completed `main` run of every repository in the
+organisation out of its CI log (`/data/mori-p4/test-counts.tsv`, logs under
+`/data/mori-p4/logs/ci`). Actual counts, 29 repositories:
+
+```
+TOTALS repos=29 tests=2452 passed=2451 failed=1
+```
+
+The one failure is pre-existing on `mori-clock` `main` at `b158f8b` (run `51920705056`), not
+something this phase introduced:
+
+```
+/__w/mori-clock/mori-clock/src/mori-clock/tests/layout/fit_test.cpp:135: Failure
+add city: "Wczoraj, -15:30 GODZ." needs 123x14 in 120 of 290.0,25.0 120.0x15.0
+```
+
+— a Polish string that overflows a 120 px slot by 3 px. It is carried into the known-issues list as
+a baseline defect with the run id that shows it. Repositories with no CTest suite at all report
+`total=0`: `mori-boot-theme`, `mori-icon-theme`, `mori-os`, `mori-packaging`, `mori-wallpapers`.
+
+## 2026-12-26 — M2 closed: the migration test ran, and corrected two checks that had never run
+
+`/root/bin/p4-compose.sh 20261226115251 20261226134017` built both apt archives under
+`/root/p4/archives/mig` and executed both halves of the migration test against a real Debian 13
+chroot (`/data/mori-p4/chroot/mig`). The run log is
+`/data/mori-p4/logs/migration-3.log`; the two prior runs are also kept.
+
+**`rename-parity.sh` was wrong in two ways and both were caught by running it.** The first run
+(`migration-1.log`) reported `FAIL cutefish-icon-theme -> mori-icon-theme: one of the two ships no
+/usr/share/doc/…` — while both packages *did* ship it. The cause: `docdir()` piped `dpkg-deb` into
+`grep -q`; grep stopped reading at its first match, dpkg-deb died of SIGPIPE, and pipefail turned
+that into a failed test. The second run (`migration-2.log`) was green on parity — all five pairs —
+but the icon-theme comparison passed for the wrong reason: `dpkg-deb -c` prints symlinks as
+"`<mode> <owner> <size> <date> ./path -> target`", so the naive `awk '{print $NF}'` used the link's
+*target* as its path. The package installs 2299 entries of which 1438 are symlinks; the last-field
+reading collapses them to 1273 distinct lines, meaning about 1025 installed paths the check could
+not see. Both bugs are the script's, not the packaging's.
+
+Commit `f2c53a4` fixed both: `paths()` reads symlink lines as `path -> target` (the file-mode field
+distinguishes a symlink); `normalize()` and `docdir()` operate on a captured variable rather than a
+pipeline, so no pipefail hazard remains. Five negative cases were proven before the run: a payload
+`.so` removed, a doc directory absent from both packages, an extra file added under the new doc
+directory, a doc directory absent from the new package only, and one symlink installed at a
+different path. That last case passes under the old `$NF` code and fails under `f2c53a4`, which is
+the whole point of the change.
+
+**`upgrade-check.sh` made two claims it could not support.** The old step-3 assertions — `FAIL
+cutefish-desktop is gone`, `FAIL cutefish-release is gone`, `FAIL cutefish-icon-theme is gone` —
+contradicted the packaging design: a transitional is installed on purpose, and `cutefish-settings`
+at 1.0 is exactly the kind of package Mori did not rebuild that still `Depends: cutefish-icon-theme`
+by name. The old step-4 probe used `dpkg-buildpackage`, which needs `build-essential`, which the
+plain Debian 13 test system does not carry, so the run stopped at "unmet build dependencies" before
+exercising any resolution.
+
+Commit `48dc36e` replaced both. Steps 3 to 5 now assert — for each pair in `rename-pairs.txt` — that
+the old name survived as a stand-in (installed, section `oldlibs`, same version as its Mori
+counterpart, `Depends` on it, zero files outside its doc directory) while the Mori name owns the
+payload, that `/usr/lib/os-release` reads `ID=mori` and the divert is owned by `mori-release` alone,
+that the probe resolves through the Mori package without the old payload returning, and that
+`apt-get autoremove` actually removes the stand-ins (`cutefish-wallpapers` stays because the
+`cutefish-settings` package in the test archive still names it; this is the correct result and the
+reason is recorded). The final run reports **19 assertions, 19 ok, 0 failed**.
+
 ## Still open at the time of writing
 
-- The migration test has been written but **not yet run**; it needs both archives, which is why
-  pass 2 exists.
 - No Mori archive has been published, no ISO has been built, and no VM has been booted with a
   Mori image. `PHASE4-VM-VALIDATION.md` stays empty of results until that happens.
 - The icon-theme directory rename (`/usr/share/icons/Cutefish` → `Mori`, five repositories) is

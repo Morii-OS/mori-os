@@ -141,11 +141,35 @@ root) with the wrong column semantics (the directory name, not `Org/repo`). `iso
 guard line, which names the old host in order to refuse it, is excluded with an
 `identity-scan:ignore` marker rather than by narrowing the pattern.
 
-**`debian/ci/rename-static-check.sh`** — the metadata check. Three negative cases, each
+**`debian/ci/rename-static-check.sh`** — the metadata check. Four negative cases, each
 rejected with exit 1: the un-renamed tree; a tree with only the real stanzas and no
-transitionals; and a stale `cutefish-icon-theme.install` file left beside a renamed `Package:`
-line, which is how a rename silently installs nothing. The corrected tree exits 0 with five
+transitionals; a stale `cutefish-icon-theme.install` file left beside a renamed `Package:`
+line, which is how a rename silently installs nothing; and — added after the new-name build
+failed, see §7 — a renamed package with no install file and no rules line naming its destdir,
+which is the same defect arriving by another route. The corrected tree exits 0 with five
 `ok` lines.
+
+**`debian/ci/rename-parity.sh`** — the file-list comparison. Given the old-name and new-name
+directories of `.deb` files, each pair must hold exactly one archive and those two archives must
+install identical file lists, with one exception stated in the open: Debian policy names
+`/usr/share/doc/<binary-package>` after the package, so that path *must* differ in a rename. It is
+normalised by a substitution anchored to that prefix and to nothing else, and each side is then
+separately required to ship its own documentation directory — otherwise the normalisation would be
+matching an absence against an absence and calling it a match. Five negative cases, each rejected
+with exit 1: a payload `.so` removed from the new package; a doc directory missing from both; an
+extra file added under the new doc directory; a doc directory missing from the new package alone;
+and one symlink installed at a different path.
+
+That last case is why the check was rewritten once it was run. It read the last field of every
+`dpkg-deb -c` line, and for a symlink that field is the link's *target*: two archives in which
+every link had moved would have agreed. Measured on `mori-icon-theme`, which installs 2299 entries
+of which **1438 are symlinks**, the last-field reading collapses them to 1273 distinct lines — just
+over a thousand installed paths the comparison could not see. Entries are now read as
+`path -> target`. The same first run also produced a failure that was not true — the icon theme was
+reported as shipping no doc directory while shipping one, because the assertion piped `dpkg-deb`
+into `grep -q`, `grep -q` stopped reading at its first match, the writer died of a broken pipe, and
+`pipefail` reported that as a failed check. Both bugs are the check's, not the packaging's, and
+both are visible in the run logs in §7.
 
 **`debian/ci/migration-test.sh`** — takes two directories of `.deb` files built from the *same
 commits*, indexes each into a real apt archive with `dpkg-scanpackages --multiversion` plus a
@@ -154,14 +178,27 @@ carry and cannot gain while a build holds the dpkg lock), runs `rename-parity.sh
 `upgrade-check.sh` inside a Debian 13 reached through `RUNNER` or docker. With neither
 available it **exits 2 rather than reporting a migration nobody ran**.
 
-**`debian/ci/upgrade-check.sh`** — four steps: install `cutefish-desktop` from the old archive;
-`dist-upgrade` against both archives left enabled at once, because a published suite keeps its
-history and an upgrade that only resolves once the old names are deleted is an upgrade that
-will not happen; assert the new names are installed, the old ones gone, `dpkg --audit` silent,
-`apt-get check` satisfied, `/usr/lib/os-release` reads `ID=mori` with `NAME="Mori OS"`, the
-divert has exactly one owner and that owner is `mori-release`, and no divert is recorded against
-`cutefish-release`; then build a probe package that `Depends: cutefish-icon-theme` and assert it
-resolves to `mori-icon-theme` without bringing the old name back.
+**`debian/ci/upgrade-check.sh`** — five steps, written after the first run rather than before it.
+Step 0 clears `/etc/apt/sources.list.d` so a rerun cannot inherit the previous run's renamed
+archive and install the stand-in as its own starting point. Step 1 installs `cutefish-desktop` from
+the old archive and counts the files that actually arrived. Step 2 `dist-upgrade`s against both
+archives left enabled at once, because a published suite keeps its history and an upgrade that only
+resolves once the old names are deleted is an upgrade that will not happen. Step 3 asserts, for
+each pair in `rename-pairs.txt`, that the old name survived as a stand-in — installed, in section
+`oldlibs`, at the same version as its Mori counterpart, `Depends` on it by name, owning no file
+outside its own documentation directory — while the Mori name owns the payload; plus `dpkg --audit`
+silent, `apt-get check` satisfied, `/usr/lib/os-release` reading `ID=mori` with `NAME="Mori OS"`,
+the divert owned by exactly one package and that package being `mori-release`, and no divert
+recorded against `cutefish-release`. Step 4 installs a probe package that `Depends:
+cutefish-icon-theme` and asserts the old name still resolves, resolves *to* `mori-icon-theme`, and
+does not put the old payload back. Step 5 asserts `apt-get -s autoremove` offers the stand-ins and
+that removing them breaks neither dpkg nor apt nor the installed files nor the divert.
+
+Step 3 originally read "the old names are gone". It was written that way and it failed that way,
+and the assertions were the wrong ones: a transitional is *meant* to stay installed, so that
+software Mori does not rebuild keeps resolving, and `cutefish-settings` at 1.0 is that software.
+The assertions were changed to describe what has to be true, not what was assumed, and §7 records
+which of the five stand-ins `autoremove` was then able to remove and why the other two could not.
 
 ## 6. CI
 
@@ -170,16 +207,154 @@ resolves to `mori-icon-theme` without bringing the old name back.
 before the independence gate has passed. The dependency was verified with PyYAML rather than by
 eye.
 
+The job has since run on a hosted runner. `Build packages` run #10 (id `51954960738`) was
+dispatched against `mori/phase4-package-identity` at `3128813`; the `Package identity` job (id
+`160635095973`, `ubuntu-24.04`) completed successfully at 13:33:14Z with:
+
+```
+ok   cutefish-icon-theme      -> mori-icon-theme        debian/icons/debian/control
+ok   cutefish-wallpapers      -> mori-wallpapers        debian/wallpapers/debian/control
+ok   cutefish-qt-plugins      -> mori-qt-plugins        debian/qt-plugins/debian/control
+ok   cutefish-desktop         -> mori-desktop           debian/cutefish-desktop/debian/control
+ok   cutefish-release         -> mori-release           debian/cutefish-desktop/debian/control
+ok   24 projects in project-map resolve under the Morii-OS organisation
+ok   no Mori build or publish path names a Cutefish archive, bucket or fetch host
+```
+
+`Changes` succeeded on the same run, and it reported `SUITE: trixie-nightly` with `PUBLISHED:`
+and `BUCKET:` empty — the run builds, it publishes nothing, which is also what the `publish`
+job's `if` requires (`github.event_name == 'workflow_dispatch' && inputs.publish`).
+
+One thing this does *not* prove: the workflow triggers on `push` to `main`, on the nightly
+schedule and on dispatch, and not on `pull_request`. So a rename branch has no CI unless someone
+dispatches it, which is what run #10 was. The gate is enforced automatically only once the branch
+is on `main`.
+
 ## 7. Results
 
-Fill this section from the run; nothing here is a prediction.
+Two archives, built from the same commits, one under each name:
 
-- Old-name archive: build id `20261226115251`, log `/data/mori-p4/logs/build-all-2.log`.
-- New-name archive: build id recorded below at run time.
-- `rename-parity.sh`: not yet run.
-- `upgrade-check.sh`: not yet run. The test chroot is `/data/mori-p4/chroot/mig`, reached with
-  `/root/bin/p4-mig-chroot.sh`, deliberately separate from the build chroot because the test
-  mutates a dpkg database and a divert.
+- **Old-name archive**, build id `20261226115251`, kept at `/root/p4/archives/old-20261226115251`:
+  171 files, 399 MB, 25 projects, **25 OK and 0 failed**. Logs `/data/mori-p4/logs/build-all-2.log`
+  (the first ten projects, which aborted at `cutefish-ghostty-vt` with `make[1]: zig: No such file
+  or directory`) and `/data/mori-p4/logs/build-all-3.log` (the same ten plus the remaining fifteen,
+  run after a pinned Zig 0.17.0 was placed in the chroot). 46 binary packages including `-dbgsym`.
+  `cutefish-webkit` is not in it: it has its own CI job because it takes hours, and it is not
+  installed by `mori-desktop`.
+- **New-name archive**, first attempt build id `20261226133440` — **it failed, and the failure is
+  the point of building it.** `qt-plugins` aborted at:
 
-Until those four lines change, M2's gate is enforced in CI and the rename is *designed* to be
-survivable, which is not the same as being proven so.
+  ```
+  dh_missing: warning: usr/lib/x86_64-linux-gnu/libcutefish-qt-scrolling.so exists in debian/tmp but is not installed to anywhere
+  dh_missing: error: missing files, aborting
+       * dh_installdocs: cutefish-qt-plugins (0), mori-qt-plugins (0)
+  make: *** [debian/rules:4: binary] Error 255
+  ```
+
+  The cause is not the `.install` file the rename left behind — there is no `.install` file.
+  `dh_auto_install` installs into `debian/<package>` only while a source package has **one**
+  binary stanza, and into `debian/tmp` from two onwards; the transitional is the second stanza.
+  The old packaging relied on that implicit single-stanza destdir, so `cutefish-qt-plugins` built
+  and `mori-qt-plugins` built empty. `icons` and `wallpapers` are packaged the same way and would
+  have failed identically had the run reached them.
+
+  Neither `rename-static-check.sh` nor CI saw it: the check looked for a stale
+  `debian/<old-name>.install`, and the workflow's build job does not build the renamed stanzas
+  until they are on `main`. Two commits followed. `65b5350` extends the check to require that each
+  renamed package says where its files come from — an install file of its own, or a rules file
+  naming `debian/<package>` — and run against the tree as it stood it failed exactly those three
+  and passed `mori-desktop` (which has `mori-desktop.install`) and `mori-release` (whose rules
+  writes `debian/mori-release/usr/lib/os-release`). `5c70f75` adds the stated
+  `dh_auto_install --destdir=debian/<new-name>` to the three, which keeps the installed file list
+  identical to the old name's, so `rename-parity.sh` has something to prove.
+
+  Second attempt: build id `20261226134017`, log `/data/mori-p4/logs/build-all-4b.log`, from a
+  second workspace `/root/p4/ws2` whose `packaging` is a worktree at `5c70f75` and whose projects
+  are the same pinned commits — `--map` resolves all 24 projects under Morii-OS at the same hashes
+  pass 3 used, so the two archives differ only by the rename. It is built without `--install`: the
+  build chroot already holds the old names, and installing the renamed packages would remove them
+  from under a build still using them.
+- Composed for the test by `/root/bin/p4-compose.sh`: NEW is every pass-3 binary except the five
+  renamed names, plus every pass-4 binary — **51 `.deb` files, 31 indexed packages**, against the
+  old archive's **46 files, 26 indexed packages**. The two differ by exactly the rename:
+  `cutefish-{icon-theme,wallpapers,qt-plugins,desktop,release}` and their `-dbgsym` go out,
+  `mori-*` for the same five come in, and the five `cutefish-*` names reappear at 1.1 as
+  stand-ins.
+
+### `rename-parity.sh` — run, and passing
+
+Log `/data/mori-p4/logs/migration-3.log`. The archive-level result of the M2 gate:
+
+```
+ok   cutefish-icon-theme          -> mori-icon-theme          2298 files  (doc: /usr/share/doc/cutefish-icon-theme -> /usr/share/doc/mori-icon-theme)
+ok   cutefish-wallpapers          -> mori-wallpapers          32 files  (doc: /usr/share/doc/cutefish-wallpapers -> /usr/share/doc/mori-wallpapers)
+ok   cutefish-qt-plugins          -> mori-qt-plugins          19 files  (doc: /usr/share/doc/cutefish-qt-plugins -> /usr/share/doc/mori-qt-plugins)
+ok   cutefish-desktop             -> mori-desktop             12 files  (doc: /usr/share/doc/cutefish-desktop -> /usr/share/doc/mori-desktop)
+ok   cutefish-release             -> mori-release             8 files  (doc: /usr/share/doc/cutefish-release -> /usr/share/doc/mori-release)
+```
+
+Every file the old package installed is installed by the new one at the same path, and the only
+difference in each list is the documentation directory's name, which the check prints rather than
+hides. Two earlier runs of this line are part of the record: `/data/mori-p4/logs/migration-1.log`
+failed the icon-theme pair on a doc directory that was present (the `grep -q`/`pipefail` bug above),
+and `migration-2.log` passed all five pairs only after the symlink paths were actually compared.
+
+### `upgrade-check.sh` — run against a real Debian 13, and passing
+
+Same log, run inside `/data/mori-p4/chroot/mig` — a Debian 13 debootstrapped for this purpose and
+kept separate from the build chroot because the test mutates a dpkg database and a divert. Reached
+through `RUNNER=/root/bin/p4-mig-chroot.sh`, which binds `/root/p4` at the same path inside it.
+
+- step 1, from the old archive alone: **440 packages newly installed**, `cutefish-icon-theme`
+  owning **2234 files**, `/usr/lib/os-release` diverted *by cutefish-release*, `ID=mori`.
+- step 2, `dist-upgrade` against both archives: **5 upgraded, 5 newly installed, 0 removed** — the
+  five old names moved to 1.1 and the five `mori-*` names appeared, for 47 kB of net change and
+  8.8 MB of archives. The five stand-ins are 2044, 2216, 2456, 2528 and 3004 bytes between them —
+  12 kB — against 331 kB for `mori-icon-theme` alone, which is what "owns no files" costs.
+- steps 3 to 5: **19 assertions, 19 ok, 0 failed** — 24 `ok` lines across the whole run once the
+  five parity lines above are included.
+
+```
+ok   cutefish-icon-theme -> mori-icon-theme: name survived, payload moved
+ok   cutefish-wallpapers -> mori-wallpapers: name survived, payload moved
+ok   cutefish-qt-plugins -> mori-qt-plugins: name survived, payload moved
+ok   cutefish-desktop    -> mori-desktop: name survived, payload moved
+ok   cutefish-release    -> mori-release: name survived, payload moved
+ok   nothing is left half-installed
+ok   apt is satisfied
+ok   the system still identifies as Mori
+ok   os-release is Mori content, not Debian's
+ok   the divert survived with exactly one owner
+ok   no divert is recorded against the old name
+ok   a Depends on the old name still resolves
+ok   resolving it did not put the old payload back
+ok   and the Mori package is what carries the files
+     autoremove would remove: cutefish-desktop cutefish-qt-plugins cutefish-release
+ok   the stand-ins are automatically removable
+ok   removing them left nothing half-configured
+ok   removing them left apt satisfied
+ok   the icon theme is still on disk afterwards
+ok   the divert outlived them
+```
+
+`apt-get autoremove` took three of the five and left two, and the two it left are the interesting
+part of the result rather than a defect: `cutefish-wallpapers` is still named by
+`cutefish-settings` at 1.0 — a Mori package that has not been rebuilt with the renamed dependency,
+which is exactly the case the stand-in exists to cover — and `cutefish-icon-theme` was pinned by
+this check's own probe package. Once wave 2 rebuilds `cutefish-settings` against
+`mori-wallpapers`, the last dependency-by-old-name disappears and autoremove takes it too.
+
+The first run of the upgrade half (`migration-2.log`) reached step 3 with the parity check green and
+then produced `FAIL cutefish-desktop is gone`, `FAIL cutefish-release is gone`, `FAIL
+cutefish-icon-theme is gone` before dying in step 4 with `dpkg-checkbuilddeps: error: unmet build
+dependencies: build-essential:native`. Both were the check's faults, not the packaging's, and §5
+records how each was corrected. The assertions were not weakened to reach green: they were replaced
+by ones that describe what a transitional is for, and the file counts those new assertions check are
+measured from the installed system rather than from the package database.
+
+With both of those checks executed and green, M2's gate — no active Mori package path points at
+Cutefish infrastructure, and the renamed packages are upgradable from the old ones — is now
+demonstrated rather than designed. What remains unproven is the same list as before: the renamed
+packages have not yet been installed from a *signed* archive, and nothing here exercised
+`cutefish-webkit`, which is still unbuilt.
+
