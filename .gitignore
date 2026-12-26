@@ -15,6 +15,10 @@
 # Phase action logs record what was actually run on the development machine,
 # which is project documentation and not a build product.
 !/PHASE*-ACTION-LOG.md
+# The identity pass and the package rename plan are the same kind of record:
+# not build output, but the reasoning a reviewer needs beside the diff.
+!/MORI-IDENTITY-INDEPENDENCE-REPORT.md
+!/PACKAGE_IDENTITY_MIGRATION.md
 # The handoff and execution prompt for a phase that runs elsewhere are the
 # record of what this machine knew at the handover, so they are tracked too.
 !/CLOUD-*-PHASE*.md

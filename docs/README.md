@@ -31,5 +31,9 @@ that runs.
 
 Outside `docs/`: [the repository map](../REPOSITORY_MAP.md) for which repository
 holds what, [CONTRIBUTING.md](../CONTRIBUTING.md) for the design rules a change is
-expected to follow, and [UPSTREAM_ATTRIBUTION.md](../UPSTREAM_ATTRIBUTION.md) for
-what Mori owes the projects it is built on.
+expected to follow, [UPSTREAM_ATTRIBUTION.md](../UPSTREAM_ATTRIBUTION.md) for
+what Mori owes the projects it is built on,
+[MORI-IDENTITY-INDEPENDENCE-REPORT.md](../MORI-IDENTITY-INDEPENDENCE-REPORT.md)
+for every upstream name in the organisation and what was done to each, and
+[PACKAGE_IDENTITY_MIGRATION.md](../PACKAGE_IDENTITY_MIGRATION.md) for the package
+rename those names are waiting on.

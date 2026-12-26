@@ -126,8 +126,10 @@ with it, and does not speak for it.
 | [UPSTREAM_ATTRIBUTION.md](UPSTREAM_ATTRIBUTION.md) | Licenses, copyright, third-party code, obligations |
 | [DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md) | Remotes, build workspace, the exact steps for the dev laptop |
 | [MIGRATION_STATUS.md](MIGRATION_STATUS.md) | What was actually migrated, verified how, and what failed |
+| [MORI-IDENTITY-INDEPENDENCE-REPORT.md](MORI-IDENTITY-INDEPENDENCE-REPORT.md) | Every upstream name in the organisation, classified, with what this pass changed and what it deliberately left |
+| [PACKAGE_IDENTITY_MIGRATION.md](PACKAGE_IDENTITY_MIGRATION.md) | The `cutefish-*` → `mori-*` package rename: dependency order, transitionals, upgrade tests, rollback |
 | [ROADMAP.md](ROADMAP.md) | The ordered plan from here to an installable Mori OS |
-| [PHASE2-ACTION-LOG.md](PHASE2-ACTION-LOG.md), [PHASE3-ACTION-LOG.md](PHASE3-ACTION-LOG.md) | What was actually run on the development laptop, command by command, with what passed and what was blocked |
+| [PHASE2-ACTION-LOG.md](PHASE2-ACTION-LOG.md), [PHASE3-ACTION-LOG.md](PHASE3-ACTION-LOG.md), [PHASE35-ACTION-LOG.md](PHASE35-ACTION-LOG.md) | What was actually run, command by command, with what passed and what was blocked |
 
 ## Feedback
 
