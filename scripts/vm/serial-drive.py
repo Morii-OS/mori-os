@@ -17,9 +17,14 @@ with a carriage return appended, which is what a tty in canonical mode treats as
 Nothing here waits for or interprets guest output: the caller greps the log. Inventing
 a prompt matcher here would hide a hung boot inside a timeout.
 
+While the driver is holding a line because the guest has not taken it yet, it is not also reading
+guest output, so the transcript lags by that much. Nothing is lost - the kernel buffers both sides
+- but a run that stalls reads as a pause in the log rather than as a broken console.
+
     serial-drive.py SOCKET LOG COMMAND_FIFO
 
-Exit codes: 2 usage/socket error, 1 unexpected I/O error, 0 guest closed the socket.
+Exit codes: 2 usage/socket error, 1 the console stopped accepting input or an unexpected I/O
+error, 0 guest closed the socket.
 """
 
 import errno
@@ -28,6 +33,45 @@ import select
 import socket
 import sys
 import time
+
+
+# How long the driver will hold a line while the guest digests what it has already been given.
+# See send_to_guest(): a write that finds the kernel buffer full is backpressure, not a dead
+# console, and a console that accepts nothing at all for this many seconds really is gone.
+# Override with SERIAL_DRIVE_SEND_WAIT for a self-test that wants the failure quickly.
+SEND_WAIT = float(os.environ.get("SERIAL_DRIVE_SEND_WAIT", "300"))
+
+
+class SendStalled(Exception):
+    """The guest stopped accepting console input."""
+
+
+def send_to_guest(conn, data, wait=None):
+    """Deliver every byte of data, waiting for the guest to take it; return seconds waited.
+
+    The connection is non-blocking so the logging side of the loop never stalls, which also means
+    conn.send() raises BlockingIOError instead of blocking when the socket buffer is full. That
+    happens whenever a host types a script faster than a TCG guest reads its serial port, and it
+    clears by itself.
+
+    conn.sendall() is deliberately not used here: on a non-blocking socket it can push part of the
+    buffer and then raise, which leaves the caller unable to tell what the guest already received,
+    so a retry would duplicate the front of the line.
+    """
+    wait = SEND_WAIT if wait is None else wait
+    started = time.time()
+    while data:
+        try:
+            sent = conn.send(data)
+        except BlockingIOError:
+            sent = 0
+        if sent:
+            data = data[sent:]
+            continue
+        if time.time() - started >= wait:
+            raise SendStalled("%d byte(s) undelivered after %.0fs" % (len(data), wait))
+        select.select([], [conn], [], 0.5)
+    return time.time() - started
 
 
 def main(argv):
@@ -99,13 +143,19 @@ def main(argv):
                     pending += chunk
                     while b"\n" in pending:
                         line, pending = pending.split(b"\n", 1)
-                        if line:
-                            try:
-                                conn.sendall(line + b"\r")
-                                log.write(b"\n---- sent: " + line + b" ----\n")
-                            except OSError as exc:
-                                sys.stderr.write("error: send failed: %s\n" % exc)
-                                return 1
+                        if not line:
+                            continue
+                        try:
+                            waited = send_to_guest(conn, line + b"\r")
+                        except (SendStalled, OSError) as exc:
+                            sys.stderr.write("error: console stopped accepting input: %s\n" % exc)
+                            log.write(b"\n==== serial-drive: console stopped accepting input: "
+                                      + str(exc).encode() + b" ====\n")
+                            return 1
+                        note = b""
+                        if waited > 1:
+                            note = b" [held %.1fs for the guest to catch up]" % waited
+                        log.write(b"\n---- sent: " + line + b" ----" + note + b"\n")
     finally:
         for closer in (lambda: os.close(fifo), conn.close, log.close):
             try:
