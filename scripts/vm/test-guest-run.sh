@@ -79,7 +79,7 @@ if mode == "silent":
     time.sleep(600)
     sys.exit(0)
 
-if mode == "shell":
+if mode in ("shell", "shelluser"):
     # A console a previous run left logged in. The transcript already carries a `login:` line from
     # that session, so a harness that searches the whole log for the prompt is satisfied by text the
     # guest printed before this run started, types a username into a live shell, and reports a login
@@ -157,6 +157,23 @@ else:
     sys.exit(0)
 
 client.sendall(b"\nLinux MoriSelfTest 6.0.0 #1 SMP\nLast login: now on ttyS0\n")
+
+# A console that loses a line of a long typed script - the fault the host cannot see by looking at the
+# file the guest ends up with, because a truncated heredoc is still a non-empty file, so `test -s`
+# called that a good copy and a journey measured on a script that had quietly lost a section was
+# reported as a finding about the operating system. `corrupt` mode forwards every CR-terminated line
+# except the one carrying MORI_DROP_LINE, which is precisely what the checksum check must catch.
+_partial = bytearray()
+
+def to_master(data):
+    if mode != "corrupt":
+        return data.replace(b"\r", b"\n")
+    _partial.extend(data)
+    parts = _partial.split(b"\r")
+    del _partial[:]
+    _partial.extend(parts[-1])              # an incomplete line is delayed, never dropped
+    return b"".join(part + b"\n" for part in parts[:-1] if b"MORI_DROP_LINE" not in part)
+
 env = {"HOME": "/root", "PATH": os.environ["PATH"], "TERM": "linux", "PS1": " MoriSelfTest # "}
 pid, master = pty.fork()
 if pid == 0:
@@ -183,7 +200,7 @@ while open_sockets:
         target = master if source is client else client
         try:
             if target is master:
-                os.write(target, data.replace(b"\r", b"\n"))
+                os.write(target, to_master(data))
             else:
                 target.sendall(data)
         except OSError:
@@ -195,13 +212,15 @@ PYEOF
 cat > "$work/journey.sh" <<'JEOF'
 #!/usr/bin/env bash
 echo "JOURNEY_RAN uid=$(id -u) user=$(whoami)"
+echo "JOURNEY_ENV=${MORI_TEST_MARKER:-absent}"
 echo "JOURNEY_HOSTNAME=$(hostname)"
+# MORI_DROP_LINE: a comment whose only purpose is to be the line the corrupt console loses.
 echo "JOURNEY_END"
 JEOF
 
 pass=0; fail=0
 check() { # name expected_rc actual_rc evidence(only required when 0 is expected)
-  local name=$1 want=$2 got=$3 evidence=$4
+  local name=$1 want=$2 got=$3 evidence=${4:-}
   if [[ $got == "$want" ]] && { [[ $want != 0 ]] || [[ -n $evidence ]]; }; then
     echo "ok   $name (exit $got)"; pass=$((pass + 1))
   else
@@ -225,15 +244,16 @@ run_case() { # mode name [skip_root] [skip_mount] [seed_megabytes] -> sets case_
     # this case did, failing the run it was there to test.
     python3 -c 'import sys; sys.stdout.write("MORI_MOUNTED_1\n" + ("x" * 70 + "\n") * 30000)' > "$serial"
   fi
-  python3 "$work/guest.py" "$sock" "$mode" root live > "$work/$name-guest.log" 2>&1 &
+  PATH="${EXTRA_PATH:+$EXTRA_PATH:}$PATH" python3 "$work/guest.py" "$sock" "$mode" root live > "$work/$name-guest.log" 2>&1 &
   local guest=$!
   python3 "$here/serial-drive.py" "$sock" "$serial" "$in" > "$work/$name-driver.log" 2>&1 &
   local driver=$!
   # The driver waits for the guest to listen, so give the server a moment before the client starts.
   for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -S $sock ]] && break; sleep 0.5; done
-  NAME=$name LOGDIR=$work LOGIN_USER=root LOGIN_PASS=$work/pass MOUNT_POINT=$work \
+  NAME=$name LOGDIR=$work LOGIN_USER=${CASE_LOGIN_USER:-root} LOGIN_PASS=$work/pass MOUNT_POINT=$work \
+    GUEST_ENV="${GUEST_ENV:-}" \
     SKIP_MOUNT=$skip_mount SKIP_ROOT=$skip_root LOGIN_WAIT=${LOGIN_WAIT:-10} LOGIN_ATTEMPTS=2 \
-    timeout 420 bash "$here/guest-run.sh" "$work/journey.sh" 120 > "$work/$name-run.log" 2>&1 \
+    timeout 420 bash "${RUNNER:-$here/guest-run.sh}" "$work/journey.sh" 120 > "$work/$name-run.log" 2>&1 \
     && case_rc=0 || case_rc=$?
   kill "$guest" "$driver" 2>/dev/null || true
   wait "$guest" "$driver" 2>/dev/null || true
@@ -337,6 +357,73 @@ fi
 
 run_case silent silentguest
 check "a silent console fails, and says so" 1 "$case_rc" ""
+
+# ------------------------------------------------- a console that loses a line of the typed script
+# The integrity check on the script transfer is only worth having if a real loss is caught. `corrupt`
+# mode forwards every line the host types except the one marked MORI_DROP_LINE, so the guest ends up
+# with a shorter file that is still non-empty - exactly what the old `test -s` check accepted.
+run_case corrupt corruptscript
+check "a script that arrived a line short is not run" 1 "$case_rc" \
+  "$(grep -o 'did not arrive intact.*' "$work/corruptscript-run.log" 2>/dev/null | head -1)"
+check "and the reason names the checksum that disagreed" 1 \
+  "$([[ $(grep -c 'host md5 [0-9a-f]*, guest reported' "$work/corruptscript-run.log" 2>/dev/null || echo 0) -eq 1 ]] && echo 1 || echo 0)" \
+  "$(grep -o 'host md5.*' "$work/corruptscript-run.log" 2>/dev/null | head -1)"
+
+# The negative control for the check above: the previous revision of the harness, run against the very
+# same console, had no way to see the loss. It must report a successful run, which is what shows the
+# new check is the thing doing the work and not a side effect of the fake guest.
+git -C "$here/../.." show HEAD:scripts/vm/guest-run.sh > "$work/guest-run-previous.sh" 2>/dev/null \
+  || cp "$here/guest-run.sh" "$work/guest-run-previous.sh"
+if grep -q "test -s /tmp/" "$work/guest-run-previous.sh"; then
+  RUNNER="$work/guest-run-previous.sh" run_case corruptold corruptprevious
+  check "the previous revision accepted that same corrupted transfer (negative control)" 0 "$case_rc" \
+    "$(grep -o 'MORI_EXIT_0, output' "$work/corruptprevious-run.log" 2>/dev/null | head -1)"
+else
+  echo "skip the previous-revision control: HEAD already carries the checksum check"
+fi
+
+# ---- the two things the installed-system run found broken ------------------------------------
+# GUEST_ENV: an option set on the host has to arrive in the guest. The first run of
+# inspect-installed.sh was launched with WRITE_CONSOLE=1 in the host environment, the guest never saw
+# it, and the script reported that it had changed nothing - which the log reads as a decision rather
+# than as a dropped setting. The share is the only way anything reaches a guest run, so the environment
+# travels that way too, and this case only passes if it does.
+GUEST_ENV="MORI_TEST_MARKER=carried" run_case real guestenv 1 0
+check "GUEST_ENV reaches the guest script" 0 "$case_rc" \
+  "$(grep -l 'JOURNEY_ENV=carried' "$case_out" 2>/dev/null)"
+RUNNER="$work/guest-run-previous.sh" GUEST_ENV="MORI_TEST_MARKER=carried" run_case real envprevious 1 0
+check "the previous revision dropped that same environment (negative control)" 0 "$case_rc" \
+  "$(grep -l 'JOURNEY_ENV=absent' "$case_out" 2>/dev/null)"
+
+# A reused console is not necessarily a root console. `whoami`, `id` and `sudo` below are stand-ins on
+# the fake guest's PATH so its shell can report uid 1000 until something escalates it: the harness must
+# notice the uid it was told and run sudo, and the previous revision returned straight out of the reuse
+# branch, after which its caller printed "root console shell is live" about a shell that could not
+# create /mnt/share.
+flag=$work/escalated
+mkdir -p "$work/fakebin"
+printf '#!/bin/sh\necho mori\n' > "$work/fakebin/whoami"
+printf '#!/bin/sh\nif [ -e %s ]; then echo 0; else echo 1000; fi\n' "$flag" > "$work/fakebin/id"
+printf '#!/bin/sh\n: > %s\nexit 0\n' "$flag" > "$work/fakebin/sudo"
+chmod +x "$work/fakebin/whoami" "$work/fakebin/id" "$work/fakebin/sudo"
+
+rm -f "$flag"
+EXTRA_PATH="$work/fakebin" CASE_LOGIN_USER=mori run_case shelluser reuseduser 0 1
+check "a reused console held by an ordinary user is escalated, not trusted" 0 "$case_rc" \
+  "$(grep -l 'JOURNEY_RAN uid=0' "$case_out" 2>/dev/null)"
+check "and the escalation is visible in the transcript as a sudo call" 0 "$case_rc" \
+  "$(grep -o "sudo -p 'MORI_SUDOPW ' -i" "$work/reuseduser-run.log" | head -1)"
+
+rm -f "$flag"
+EXTRA_PATH="$work/fakebin" CASE_LOGIN_USER=mori RUNNER="$work/guest-run-previous.sh" run_case shelluser reusedprevious 1 1
+check "the previous revision called that same user shell a root shell (negative control)" 0 "$case_rc" \
+  "$(grep -l 'JOURNEY_RAN uid=1000' "$case_out" 2>/dev/null)"
+# The evidence is deliberately two things at once: the run has to say it reused the console, and it must
+# not have sent a sudo - a check that only counted the missing sudo would also pass on a run that never
+# reached the reuse branch at all.
+check "and it never sent a sudo for it (negative control)" 0 "$case_rc" \
+  "$(n=$(grep -c "sudo -p 'MORI_SUDOPW ' -i" "$work/reusedprevious-run.log" 2>/dev/null || true);
+     [[ ${n:-0} -eq 0 ]] && grep -o 'already holds a shell from an earlier run' "$work/reusedprevious-run.log" | head -1)"
 
 echo "== $pass passed, $fail failed"
 [[ $fail -eq 0 ]]
