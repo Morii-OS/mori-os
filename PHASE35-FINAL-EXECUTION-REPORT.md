@@ -324,9 +324,10 @@ Check runs attached to the current `main` commit: 24 check runs across 23 reposi
 success and 1 `builds as a Debian package` skipped (`mori-boot-theme`; the Debian job is
 conditional). The remaining 6 repositories return no completed check run for their current
 `main` commit: five have no workflow of their own (`mori-screenshot`, `mori-documentation`,
-`mori-computer-use`, `mori-webkit`, `.github`), and `mori-packaging`'s run for `16ea489` was
-still queued behind the long-running WebKit jobs of the previous run when this was written —
-see item 13.
+`mori-computer-use`, `mori-webkit`, `.github`), and `mori-packaging`'s `Build packages` run for
+`16ea489` had not finished when this was written — it queued behind the previous run's WebKit
+builds, which are the long part. That previous run, 51918752115 on `2cac739`, completed with
+every job green; see item 13 for what its `Publish` job did and did not do.
 
 ### The one failure, analysed rather than excused
 
@@ -411,10 +412,25 @@ only be reviewed, not landed. Nothing in this pass depended on an access level n
 has; where work could not be integrated it was left on a preserved branch and named in item 8
 rather than claimed as landed.
 
-**Not verified, and not claimed.** Whether the packaging workflow's publish step would upload
-anything if it were triggered with different secrets. On the evidence, it does not publish:
-run 51866054522 logs `R2 is not configured; skipping.` for both architectures, the repository
-has no secrets configured and `/actions/variables` returns 404.
+**Whether anything was published — checked, and it was not.** Two separate publish paths exist
+and both were read in the Actions logs rather than inferred.
+
+* `Build ISO` run 51866054522 logs `R2 is not configured; skipping.` for both architectures.
+* `Build packages` run 51918752115 on `2cac739` finished `completed / success` with every job
+  green — `Changes`, `Debian 13 amd64`, `Debian 13 arm64`, `WebKit amd64`, `WebKit arm64`,
+  `Repository`, `Install amd64`, `Install arm64`, `Publish`. The `Publish` job's own log
+  (`logs/packaging-publish-run8.log`, line 169 and 174) shows `R2_ACCOUNT_ID:` empty and then
+  `R2 or the signing key is not configured; skipping.` The job passes because the guard exits
+  before any `aws s3 sync`. The same log prints the values the step would have used:
+  `BUCKET: cutefish-deb` and `PUBLISHED: https://download.cutefish.org/debian`.
+* The repository has no secrets configured and `GET /actions/variables` returns 404.
+
+So the workflow currently builds packages and an ISO without uploading anything. What is **not**
+verified is whether it would upload if the secrets were present — the guard's `else` branch runs
+`s3 sync … s3://$BUCKET/debian/…` and `packaging/web/publish.sh`, and `$BUCKET` defaults to
+upstream's bucket name. That is the risk handed to Phase 4 below: the first person to configure
+Cloudflare credentials for Mori would publish Mori's packages into upstream's bucket unless the
+default is changed first.
 
 **Phase 4 handover — decisions this pass deliberately did not make.**
 
@@ -504,6 +520,7 @@ All paths are relative to the Phase 3.5 evidence directory in the working sandbo
 | `recovery/final-main-state-3.tsv` | post-verification default-branch heads, live heading and embedded-image count |
 | `recovery/open-pr-head-refs.tsv` | all 59 open pull requests, each head ref confirmed present on the remote |
 | `recovery/packaging-poll-2.log` | the packaging runs as they were still queueing at the time of writing |
+| `recovery/logs/packaging-publish-run8.log` | the `Publish` job log: empty `R2_ACCOUNT_ID`, the skip, and the `BUCKET` / `PUBLISHED` values it would have used |
 | `recovery/identity-reports-final/` | `INDEX.md` plus one Markdown report per repository |
 | `recovery/live-pages-2.json`, `recovery/live-metadata-2.json` | what anonymous visitors actually receive, per repository |
 | `recovery/compositor-claim-verification.md` | every compositor capability claim against its source file |
