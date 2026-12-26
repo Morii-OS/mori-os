@@ -102,9 +102,69 @@ refuses to invent one — so the build supplies the repository itself, locally, 
    out of the image rather than out of the build log, because the log records what the build
    asked for and the image records what it got.
 
-## 5. Not established by this document
+## 5. The image that was actually built
 
-- No Mori desktop image has been built yet; the numbers above are a base-system rehearsal.
-- Nothing here is evidence that the image boots. `PHASE4-VM-VALIDATION.md` carries boot and
-  installation results, and stays empty until a VM has actually been run.
+| fact | value |
+| --- | --- |
+| image | `mori-os-validation.iso`, **1,667,891,200 bytes** |
+| SHA-256 | `ef6225890840a8b718f828245a37167b59e98fa7c75973afda8ba3740e0b584b` |
+| build id of its packages | `20261226140957` |
+| volume identifier | `MORI_LIVE_20261226-15:54` |
+| build log | `/data/mori-p4/logs/iso-real-20261226T155440Z.log` |
+| image validation | `scripts/vm/check-iso.sh` → **39 passed, 0 failed** (`/data/mori-p4/logs/iso-check-5.log`) |
+| packages inside | **983** (`/data/mori-p4/vm/iso-check/package-manifest.tsv`, read out of the image's dpkg database, not out of the build log) |
+| names still carrying the old brand | **18** `cutefish-*` binary packages — the transitional aliases this phase deliberately keeps, listed in `PHASE4-PACKAGING-INDEPENDENCE.md` |
+
+It is a **development / validation image**, built against a loopback archive with
+`[trusted=yes]`, unsigned, unpublished, with no download URL. It is not a release artifact and must
+not be described as one.
+
+It booted: `PHASE4-VM-VALIDATION.md` §5 records a UEFI/TCG live boot to `mori login:` and twelve
+journeys measured inside it. That is the difference between this table and a claim.
+
+## 6. Two rebuilds this document has to be honest about
+
+The first image carried a product defect — `/etc/os-release` answered Debian on a Mori system — and
+fixing it turned into two more findings, both of which belong to the image build rather than to the
+package build, because only the image build produced the conditions that exposed them.
+
+**The archive was assembled from two builds, and says so.** A fix landing after a completed
+hundred-minute build should not require rebuilding a hundred minutes of unchanged packages, and it
+must not require a suite that quietly holds two versions of something. `scripts/iso/build-staged.sh`
+stages one merged directory — whole source packages replaced, never single `.deb` files, because
+`publish.sh` reads `.changes` and a `.changes` missing a binary is a broken release — publishes that,
+and then refuses to continue unless the published index carries exactly one version of every package
+and the `mori-release` it indexes is the overlay's. The result is a provenance manifest
+(`/root/p4/tmp/iso-provenance.tsv`: package, version, architecture, build, source) in which the build
+id is visible per package, because `debian/build.sh` put it in the version. The cost of spanning two
+builds is disclosed in the artifact rather than hidden.
+
+Two bugs in that staging logic were found by running it, each caught by a guard this script did not
+have before:
+
+- copying a release's files by globbing the `.changes` basename minus the extension — that basename
+  ends in `_amd64`, so the glob matched nothing and `publish.sh` died on a missing `.dsc`. The file
+  list now comes from the `.changes` itself, via `dcmd --no-changes --no-buildinfo`, which also has to
+  be handed a path containing a slash: given a bare filename `dcmd` treats it as the command to exec.
+- removing a replaced source package by filename prefix — `cutefish-desktop` also builds
+  `mori-desktop`, `mori-release` and `cutefish-release`, so the base versions of those survived and
+  the duplicate guard correctly aborted: `ABORT: two .deb files for the same binary package:
+  cutefish-desktop cutefish-release mori-desktop mori-release`. The removal now follows the file list
+  the `.changes` declares. The guard is what made the mistake visible; without it the image would have
+  contained whichever copy `apt-ftparchive` happened to index first.
+
+**The corrected package then failed the image build**, at `mori-release`'s preinst, because a
+debootstrap/live-build tree already diverts `/etc/os-release` to `/etc/os-release.debootstrap` and
+`dpkg-divert` refuses a second record for one path: `build.sh exited 123` at 18:01:47
+(`/data/mori-p4/logs/iso-staged-20261226T175824Z.log`), with the same fault again in `postrm` while
+cleaning up. The fix and the run that verified it in the ISO's own target system are in
+`PHASE4-VM-VALIDATION.md` §6. A test that installs into a chroot without that foreign diversion could
+never have found it.
+
+## 7. Not established by this document
+
+- Nothing in this file is evidence that an image boots. `PHASE4-VM-VALIDATION.md` carries the boot,
+  journey and installation results, and states what has not been run.
+- No installed system has been produced yet: the installer has never been driven against a real Mori
+  guest from this host. `PHASE4-INSTALLER.md` records those attempts as they happen.
 - The image is not published, has no URL, and must not be described as a release artifact.
