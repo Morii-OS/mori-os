@@ -249,6 +249,26 @@ markdown: INDEX.md + 29 repository reports
 `identity-scan-final-2.json` (machine-readable) and `identity-reports-final/` — one Markdown
 report per repository plus `INDEX.md`.
 
+The same tool run over the **complete default-branch trees** rather than the fetched READMEs
+(`--root` a directory of 29 clones, each at the commit in `final-main-state-3.tsv`) gives
+**228 ok, 5 note, 0 warn, 0 error** — `identity-scan-fulltree.json`,
+`identity-reports-fulltree/`. That is the run which exercises the `note` class, because only a
+full tree contains the files the class is about, and the five notes are exactly what the class
+exists for:
+
+| Repository | File | Kept identifier |
+|---|---|---|
+| mori-core | `session/cutefish-wayland.desktop:2` | `Name=Cutefish (Wayland)` |
+| mori-core | `session/cutefish-wayland.desktop:3` | `Comment=Cutefish desktop session` |
+| mori-installer | `data/cutefish-installer-autostart.desktop:3` | `Name=Install Cutefish` |
+| mori-installer | `data/cutefish-installer.desktop:3` | `Name=Install Cutefish` |
+| mori-installer | `data/cutefish-installer.desktop:4` | `Comment=Install Cutefish on this computer` |
+
+These are session and autostart entries that existing files and running sessions refer to. They
+are recorded as inherited content that is correct to keep, not as defects, and they are not
+counted in the clean README result above. Renaming them changes what a desktop entry resolves
+to, so it is Phase 4 work with the package rename, not a documentation fix.
+
 Progression across the pass, for honesty about what changed: the first live scan reported
 104 errors; every one was a false positive caused by resolving links against READMEs on disk
 rather than against the fetched tree. The resolver was fixed to confirm each link through the
@@ -454,6 +474,11 @@ has no secrets configured and `/actions/variables` returns 404.
 | mori-boot-theme | yes — #1→1947f2a | `main` @ 1947f2a | yes — h1 "Mori Boot Theme" |
 | .github | yes — #1→ad2a5d8, #2→6d2816b, #3→12aef1d | `main` @ 12aef1d | yes — h1 "Mori OS — organisation defaults", org profile rendered |
 
+The commits shown are the default branches as they stood when each row was verified. Landing this
+report advances `mori-os` once more by its own merge; the post-verification heads, with the live
+heading and embedded-image count for every repository, are recorded in `final-main-state-3.tsv`,
+and the Documentation run for the merged commit is the check that governs it.
+
 ---
 
 ## Appendix A — where the evidence lives
@@ -470,6 +495,10 @@ All paths are relative to the Phase 3.5 evidence directory in the working sandbo
 | `recovery/merge-commit-checks.tsv` | check runs attached to each current `main` commit |
 | `recovery/pr-state-final-3.tsv`, `recovery/pr-tally-3.log` | all 131 pull requests, state, merge flag, branch, merge SHA |
 | `recovery/identity-scan-final-2.json`, `.log` | final live identity validation, machine-readable |
+| `recovery/identity-scan-fulltree.json`, `.log`, `recovery/identity-reports-fulltree/` | the same validator over complete default-branch trees; the five `note` findings |
+| `recovery/final-main-state-3.tsv` | post-verification default-branch heads, live heading and embedded-image count |
+| `recovery/open-pr-head-refs.tsv` | all 59 open pull requests, each head ref confirmed present on the remote |
+| `recovery/packaging-poll-2.log` | the packaging runs as they were still queueing at the time of writing |
 | `recovery/identity-reports-final/` | `INDEX.md` plus one Markdown report per repository |
 | `recovery/live-pages-2.json`, `recovery/live-metadata-2.json` | what anonymous visitors actually receive, per repository |
 | `recovery/compositor-claim-verification.md` | every compositor capability claim against its source file |
