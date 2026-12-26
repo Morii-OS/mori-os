@@ -177,6 +177,37 @@ else
   bad "no isolinux configuration in the image, so it cannot boot in BIOS mode"
 fi
 
+# Whether the image boots with nobody at the machine. This was not a theoretical worry: the
+# rehearsal image, built without Mori's bootloader config, sat at the live-build GRUB menu until
+# a Return was sent over the QEMU monitor, because live-build's own
+# /usr/share/live/build/bootloaders/grub-pc/config.cfg carries no timeout at all and GRUB then
+# waits indefinitely. Mori ships config/bootloaders/grub-pc/config.cfg with `set timeout=1` and
+# `timeout_style=hidden`, and that one file is what both the BIOS and the UEFI grub read -
+# grub.cfg's first line is `source /boot/grub/config.cfg` - so if it is absent or has no timeout,
+# an unattended validation boot stops here and the failure looks like a dead image.
+if have /boot/grub/config.cfg; then
+  iso_get /boot/grub/config.cfg "$work/boot/config.cfg"
+  gtimeout=$(sed -n 's/^[[:space:]]*set[[:space:]]*timeout=//p' "$work/boot/config.cfg" 2>/dev/null | head -1 || true)
+  if [[ $gtimeout =~ ^[0-9]+$ ]]; then
+    ok "grub config.cfg sets timeout=$gtimeout, so the image boots unattended"
+  elif [[ -n $gtimeout ]]; then
+    bad "grub config.cfg sets timeout=$gtimeout, which is not an automatic boot"
+  else
+    bad "grub config.cfg sets no timeout: GRUB waits for a keypress"
+  fi
+else
+  bad "no /boot/grub/config.cfg, so GRUB falls back to its default of waiting for input"
+fi
+
+if [[ -e ${isolinux_cfgs[0]:-} ]]; then
+  itimeout=$(grep -h '^timeout' "${isolinux_cfgs[@]}" 2>/dev/null | head -1 | awk '{print $2}' || true)
+  if [[ $itimeout =~ ^[0-9]+$ ]] && (( itimeout > 0 )); then
+    ok "isolinux sets timeout $itimeout (tenths of a second), so BIOS boot is unattended"
+  else
+    bad "isolinux sets no usable timeout (reads '${itimeout:-none}')"
+  fi
+fi
+
 for cfg in /boot/grub/grub.cfg /boot/grub/i386-pc/grub.cfg; do
   if have "$cfg"; then
     f="$work/boot/$(basename "$cfg")"
