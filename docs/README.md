@@ -5,9 +5,12 @@ rules it is designed by. Mori is a derivative of the Cutefish OS project, and th
 component names below are upstream's, kept because they are the names of the code
 that runs.
 
-- [Architecture](architecture.md): the processes, libraries and
-  protocols that make up the desktop, and how a frame and an input event
-  travel through them.
+- [Mori OS Architecture](../ARCHITECTURE.md): Mori's own description of the
+  system, and the table of which `cutefish` names are behavioural and must not be
+  treated as branding.
+- [Architecture](architecture.md): upstream's description of the same system,
+  kept because it is the more detailed reference for the code — the processes,
+  libraries and protocols, and how a frame and an input event travel through them.
 - [Local Development on the Mori OS Laptop](LOCAL_DEVELOPMENT.md): the
   Mori workspace layout, the origin/upstream remote model, and how to
   branch, build and integrate without touching the installed system. This is
