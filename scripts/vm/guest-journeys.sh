@@ -90,7 +90,19 @@ as_user() {
 }
 
 # A D-Bus call as the session user, on the session bus: the same call the shell's own menus make.
-udbus() { as_user busctl --no-pager --user "$@" 2>&1; }
+#
+# `call` gets an explicit reply deadline. busctl's default is 25 s, and under TCG the compositor took
+# 4.3 s to answer SnapWindow and 2.3 s to answer RestoreWindow in scripts/vm/probe-snap.sh - a Gate D
+# run therefore reported "Call failed: Connection timed out" for a window manager that was working,
+# just slowly. The unit is seconds, which the probe established by passing a number far too large to be
+# microseconds and seeing multi-second calls answered anyway.
+udbus() {
+  if [[ ${1:-} == call ]]; then
+    as_user busctl --no-pager --user --timeout="${BUS_TIMEOUT:-120}" "$@" 2>&1
+  else
+    as_user busctl --no-pager --user "$@" 2>&1
+  fi
+}
 
 # Is this a reply, or a sentence about why there was no reply? busctl answers with a D-Bus type
 # letter and a value (`b true`, `s "idle"`), or with nothing at all for a void method; an error is
@@ -223,45 +235,110 @@ else
 fi
 
 # 5. window management -----------------------------------------------------
-# A real move through the compositor's own interface, verified against the geometry it reports:
-# move, snap, minimise, restore. What a person drags with a mouse, this asks the window manager to
-# do, and then asks the window manager what the window's bounds are now.
-wm_row=$(winlist "$(winjson)" | grep -F "|$app|" | head -1)
+# A real move through the compositor's own interface, verified against the geometry it reports: move,
+# snap, minimise, restore. What a person drags with a mouse, this asks the window manager to do, and
+# then asks the window manager what the window's bounds are now.
+#
+# Two things this used to get wrong, both found by running it rather than by reading it.
+#
+# The first is the choice of window. The section reused the calculator from journey 4, and
+# mori-calculator/src/ui/calculatorwindow.cpp:112-113 sets minimum size == maximum size. The compositor
+# reads exactly that in shell_surface_geometry.cpp:243 (`computeResizable()` returns
+# `m_minimumSize.isEmpty() || m_minimumSize != m_maximumSize`), marks the window not resizable, and
+# wm/window_state.cpp:163 then refuses the snap with `if (isSnappedStateType(next) && !canSnap())
+# return;`. That is the product behaving correctly: a fixed-size calculator cannot be snapped to half
+# the screen. Demanding that it change size reported a working window manager as broken.
+#
+# So the window under test is now chosen from a list, and resizability is MEASURED - a size is asked
+# for and the compositor is asked what it kept - before any snap is expected. A window whose size cannot
+# be changed produces `blocked` with the numbers that show why, never `ok`, and never `fail` either.
+#
+# The second is what a reply means. SnapWindow answered `b true` and SetWindowBounds answered `b true`
+# while the size they were refused stayed unaltered: window_debug_service.cpp:228 returns true whenever
+# the id exists, without consulting canSnap(). The boolean is not an account of what happened, so this
+# section keys its verdict on the reported `state` word and the reported bounds, and records the
+# disagreement between the reply and the effect as the finding it is.
+wm_candidates=("${JOURNEY_WM_APP:-cutefish-text-editor}" "$app")
+wm_row=""
+wm_app_used=""
+for candidate in "${wm_candidates[@]}"; do
+  if [[ $candidate != "$app" ]]; then
+    as_user setsid "$candidate" > /dev/null 2>&1 || true
+  fi
+  for _ in 1 2 3 4 5 6 7 8; do
+    sleep 5
+    wm_row=$(winlist "$(winjson)" | grep -F "|$candidate|" | head -1)
+    [[ -n $wm_row ]] && break
+  done
+  [[ -n $wm_row ]] && { wm_app_used=$candidate; break; }
+done
 if [[ -n $wm_row ]]; then
   wid=${wm_row%%|*}
   bounds=$(printf '%s' "$wm_row" | cut -d'|' -f3)
   bx=$(printf '%s' "$bounds" | cut -d, -f1); by=$(printf '%s' "$bounds" | cut -d, -f2)
+  bw=$(printf '%s' "$bounds" | cut -d, -f3); bh=$(printf '%s' "$bounds" | cut -d, -f4)
   # busctl takes a method's whole signature as ONE argument - `MoveWindow tii 12 492 182` - not one
   # argument per type letter. Typing them apart makes busctl read `t` as the signature and everything
   # after it as extra arguments, so the compositor answers "Too many parameters for signature." and
   # the window never moves. A first draft reported that as a broken window manager on a build that
   # was working: the single-letter calls (MinimizeWindow t, RestoreWindow t) happened to be valid and
   # did return `b true`, which is what made the failure look like the product's rather than the harness's.
+  bounds0=$bounds; bw0=$bw; bh0=$bh
   moved=$(udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.cutefish.WindowDebug1 MoveWindow tii "$wid" "$((bx + 120))" "$((by + 80))")
   sleep 5
-  bounds2=$(winlist "$(winjson)" | grep -F "|$app|" | head -1 | cut -d'|' -f3)
-  snapped=$(udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.cutefish.WindowDebug1 SnapWindow tb "$wid" true)
-  sleep 5
-  bounds3=$(winlist "$(winjson)" | grep -F "|$app|" | head -1 | cut -d'|' -f3)
+  bounds2=$(winlist "$(winjson)" | grep -F "|$wm_app_used|" | head -1 | cut -d'|' -f3)
+
+  # Resizability measured, not assumed: ask for a smaller frame and see what the compositor kept.
+  asked_w=$((bw > 200 ? bw - 60 : bw + 60)); asked_h=$((bh > 200 ? bh - 60 : bh + 60))
+  sized=$(udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.cutefish.WindowDebug1 SetWindowBounds tiiii "$wid" "$((bx + 20))" "$((by + 20))" "$asked_w" "$asked_h")
+  sleep 6
+  row_sized=$(winlist "$(winjson)" | grep -F "|$wm_app_used|" | head -1)
+  bounds_sized=$(printf '%s' "$row_sized" | cut -d'|' -f3)
+  got_w=$(printf '%s' "$bounds_sized" | cut -d, -f3); got_h=$(printf '%s' "$bounds_sized" | cut -d, -f4)
+  resizable=no
+  [[ "$got_w,$got_h" != "$bw,$bh" ]] && resizable=yes
+  bx=$(printf '%s' "$bounds_sized" | cut -d, -f1); by=$(printf '%s' "$bounds_sized" | cut -d, -f2)
+  bw=$got_w; bh=$got_h
+
+  snapped=""; bounds3=""; state3=""
+  if [[ $resizable == yes ]]; then
+    snapped=$(udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.cutefish.WindowDebug1 SnapWindow tb "$wid" true)
+    sleep 6
+    row_snap=$(winlist "$(winjson)" | grep -F "|$wm_app_used|" | head -1)
+    bounds3=$(printf '%s' "$row_snap" | cut -d'|' -f3)
+    state3=$(printf '%s' "$row_snap" | cut -d'|' -f4)
+  fi
   minimized=$(udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.cutefish.WindowDebug1 MinimizeWindow t "$wid")
-  sleep 5
-  state_min=$(winlist "$(winjson)" | grep -F "|$app|" | head -1 | cut -d'|' -f4)
+  sleep 6
+  state_min=$(winlist "$(winjson)" | grep -F "|$wm_app_used|" | head -1 | cut -d'|' -f4)
   restored=$(udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.cutefish.WindowDebug1 RestoreWindow t "$wid")
-  sleep 5
-  state_now=$(winlist "$(winjson)" | grep -F "|$app|" | head -1)
-  if [[ $bounds != "$bounds2" && $bounds2 != "$bounds3" ]]; then
+  sleep 6
+  state_now=$(winlist "$(winjson)" | grep -F "|$wm_app_used|" | head -1)
+  truth=""
+  [[ $resizable == no && $sized == *"true"* ]] && truth="SetWindowBounds answered $sized and the size stayed ${bw}x${bh}: the debug interface's boolean is not an account of what the window manager did (see the note above)."
+
+  if [[ $resizable != yes ]]; then
+    journey "window-management" blocked \
+      "the window under test ($wm_app_used, id $wid) cannot be resized by the compositor: asked ${asked_w}x${asked_h}, kept ${bw}x${bh}, so canSnap() is false by design and a snap cannot be measured on it" \
+      "bounds: start $bounds0, after MoveWindow $bounds2, after SetWindowBounds $bounds_sized; move=$moved size=$sized snap=not-attempted minimise=$minimized state after minimise=$state_min restore=$restored" \
+      "$truth" \
+      "tried: ${wm_candidates[*]} - JOURNEY_WM_APP selects the window this journey is measured on"
+  elif [[ $bounds0 != "$bounds2" && "$bounds_sized" != "$bounds3" ]]; then
     journey "window-management" ok \
-      "window id $wid ($app) bounds: $bounds -> moved: $bounds2 -> snapped: $bounds3" \
-      "minimise returned ${minimized#b }, state after: $state_min; restore returned ${restored#b }, state after: $state_now"
+      "window id $wid ($wm_app_used) bounds: $bounds0 -> moved to $bounds2 -> resized to $bounds_sized -> snapped to $bounds3, state reported by the compositor: $state3" \
+      "the compositor accepted a size change from ${bw0}x${bh0} to ${bw}x${bh}, which is what made the snap measurable; minimise returned ${minimized#b }, state after: $state_min; restore returned ${restored#b }, state after: $state_now" \
+      "$truth"
   else
     journey "window-management" fail \
-      "bounds did not change as asked: start $bounds, after MoveWindow $bounds2, after SnapWindow $bounds3" \
-      "calls returned: move=${moved:-none} snap=${snapped:-none} min=${minimized:-none} restore=${restored:-none}"
+      "the window is resizable - SetWindowBounds changed it from ${bw0}x${bh0} to ${bw}x${bh} - but the bounds did not move as asked: start $bounds0, after MoveWindow $bounds2, after SnapWindow $bounds3, state after SnapWindow $state3" \
+      "calls returned: move=${moved:-none} snap=${snapped:-none} min=${minimized:-none} restore=${restored:-none}" \
+      "$truth"
   fi
 else
-  journey "window-management" blocked "no application window in the compositor's list to manage (launch-app did not produce one)"
+  journey "window-management" blocked "no application window in the compositor's list to manage (${wm_candidates[*]} produced none)"
 fi
 pkill -U "${uid:-1}" -f "$app" 2>/dev/null
+[[ -n ${wm_app_used:-} && $wm_app_used != "$app" ]] && pkill -U "${uid:-1}" -f "$wm_app_used" 2>/dev/null
 
 # 6. workspaces ------------------------------------------------------------
 # Asked of the interfaces the compositor actually exports. Mori's compositor registers
