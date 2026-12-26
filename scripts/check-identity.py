@@ -32,7 +32,8 @@ found in a file Mori wrote; --report-only exits 0 regardless.
 
 Usage:
   scripts/check-identity.py [--root DIR] [--public-root DIR] [--repos a,b]
-                            [--github] [--json OUT] [--report-only] [--quiet]
+                            [--github] [--json OUT] [--markdown-dir DIR]
+                            [--report-only] [--quiet]
 
 --root is the tree being validated. --public-root is the tree a link naming a default
 branch is resolved against, and defaults to --root; pass the exported default branches
@@ -121,7 +122,7 @@ def opening_paragraphs(text, limit=3):
     return ' '.join(p for p in paras if not re.fullmatch(r'\*[^*]+\*', p.strip()))
 
 
-def check_readme(repo, path, findings, trees, verify_assets=True):
+def check_readme(repo, path, findings, trees, verify_assets=True, remote=None):
     text = read(path)
     if not text:
         add(findings, 'title', 'error', path, 'README.md is empty or missing')
@@ -200,6 +201,12 @@ def check_readme(repo, path, findings, trees, verify_assets=True):
             if not m or m.group(2) != 'main' or m.group(1) not in trees:
                 continue
             target = os.path.join(trees[m.group(1)], urllib_unquote(m.group(3)))
+            if not os.path.exists(target) and remote is not None:
+                # --fetch gives the tool READMEs only, so a sibling file that genuinely
+                # exists on GitHub looks missing here. Ask GitHub rather than report it.
+                if remote(m.group(1), urllib_unquote(m.group(3))):
+                    add(findings, 'links', 'ok', f'{path}:{i + 1}', f'{url} resolves on {m.group(1)} main')
+                    continue
             if not os.path.exists(target):
                 add(findings, 'links', 'error', f'{path}:{i + 1}',
                     f'{url} does not resolve on the default branch of {m.group(1)}')
@@ -264,6 +271,112 @@ def metadata(repo):
     return {'description': f[0], 'homepage': f[1], 'topics': [t for t in f[2].split(',') if t], 'default_branch': f[3]}
 
 
+LEVEL_ORDER = ('error', 'warn', 'note', 'ok')
+
+LEVEL_MEANING = {
+    'ok': 'reads as a Mori OS project',
+    'note': 'inherited content that is correct to keep',
+    'warn': 'neither Mori\'s nor wrong, but not misleading',
+    'error': 'a public statement that misrepresents the repository',
+}
+
+
+def write_markdown(outdir, wanted, results, totals, root, args):
+    """Render one Markdown report per repository, plus an index.
+
+    The JSON is the machine-readable record; these are the pages a person reads. Each
+    finding keeps its check and its file, and the levels are kept apart on purpose: a
+    protocol name, a package name or an attribution line is a note, not a defect, and a
+    report that mixed them together would read as though the inheritance were unfinished.
+    """
+    os.makedirs(outdir, exist_ok=True)
+    source = ('the default-branch files as GitHub is serving them right now'
+              if args.fetch else 'the working tree at --root')
+    rows = []
+    for repo in wanted:
+        findings = results.get(repo, [])
+        counts = Counter(f['level'] for f in findings)
+        name = repo.replace('/', '-')
+        with open(os.path.join(outdir, f'{name}.md'), 'w') as fh:
+            fh.write(f'# Identity report: {repo}\n\n')
+            fh.write(f'Scanned from {source} (`{root}`).\n\n')
+            fh.write(f'Findings: ' + ', '.join(f'{counts[k]} {k}' for k in LEVEL_ORDER if counts[k]) + '.\n\n')
+            fh.write('| Level | Check | Where | Detail |\n|---|---|---|---|\n')
+            for level in LEVEL_ORDER:
+                for f in [x for x in findings if x['level'] == level]:
+                    where = f['where'] if f['where'].startswith(repo) else os.path.relpath(f['where'], root)
+                    detail = f['detail'].replace('|', '\\|').replace('\n', ' ')
+                    fh.write(f'| {level} | {f["check"]} | `{where}` | {detail} |\n')
+            fh.write('\n## Kept on purpose\n\n')
+            notes = [f for f in findings if f['level'] == 'note']
+            if notes:
+                fh.write('These reference the upstream project because they have to: they are wire '
+                         'identifiers, package or repository names, licence terms, or attribution.\n\n')
+                for f in notes:
+                    fh.write(f'- **{f["check"]}** — {f["detail"]}\n')
+            else:
+                fh.write('None.\n')
+            fh.write('\n## To look at\n\n')
+            todo = [f for f in findings if f['level'] in ('warn', 'error')]
+            if todo:
+                for f in todo:
+                    fh.write(f'- **{f["level"]} / {f["check"]}** — `{f["detail"]}`'
+                             f'{" at " + f["where"] if f["where"] != repo else ""}\n')
+            else:
+                fh.write('Nothing outstanding.\n')
+        rows.append((repo, counts, len(findings)))
+
+    with open(os.path.join(outdir, 'INDEX.md'), 'w') as fh:
+        fh.write('# Identity validation, every repository\n\n')
+        fh.write(f'Scanned from {source}.\n\n')
+        fh.write('| Repository | ok | note | warn | error | Report |\n|---|---|---|---|---|---|\n')
+        for repo, counts, _ in rows:
+            fh.write(f'| {repo} | {counts["ok"]} | {counts["note"]} | {counts["warn"]} | '
+                     f'{counts["error"]} | [{repo}.md](<{repo.replace("/", "-")}.md>) |\n')
+        fh.write(f'\nTotals: ' + ', '.join(f'{totals[k]} {k}' for k in LEVEL_ORDER if totals[k]) + '.\n\n')
+        fh.write('| Level | Meaning |\n|---|---|\n')
+        for k in LEVEL_ORDER:
+            fh.write(f'| {k} | {LEVEL_MEANING[k]} |\n')
+        errs = [(repo, f) for repo, counts, _ in rows for f in results.get(repo, [])
+                if f['level'] == 'error']
+        fh.write(f'\n{len(errs)} error(s).')
+        for repo, f in errs:
+            fh.write(f'\n\n- **{repo}** `{f["check"]}` at `{f["where"]}`: {f["detail"]}')
+        fh.write('\n')
+
+
+def remote_exists_factory():
+    """A resolver that asks GitHub whether a path exists on a default branch.
+
+    Used only in --fetch mode, where the tool has READMEs on disk and nothing else, so
+    the local filesystem cannot answer questions about sibling files. Results are cached:
+    the same CONTRIBUTING.md link appears in many READMEs.
+    """
+    cache = {}
+
+    def resolve(repo, relpath):
+        if '..' in relpath.split('/') or relpath.startswith('/'):
+            return False
+        key = (repo, relpath)
+        if key in cache:
+            return cache[key]
+        default = ''
+        try:
+            got = subprocess.run(['gh', 'api', f'repos/Morii-OS/{repo}', '--jq', '.default_branch'],
+                                 capture_output=True, text=True, timeout=60)
+            default = got.stdout.strip() if got.returncode == 0 else ''
+            r = subprocess.run(['gh', 'api', f'repos/Morii-OS/{repo}/contents/{relpath}'
+                                + (f'?ref={default}' if default else '')],
+                               capture_output=True, text=True, timeout=60)
+            ok = r.returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            ok = False
+        cache[key] = ok
+        return ok
+
+    return resolve
+
+
 def wanted_list(args):
     return args.repos.split(',') if args.repos else REPOS
 
@@ -279,6 +392,8 @@ def main():
                     help='validate the default-branch README of every repository, fetched through the API')
     ap.add_argument('--cache', default=None, help='where --fetch writes the fetched trees (default: a temp dir)')
     ap.add_argument('--json', default=None, help='write the machine-readable result here')
+    ap.add_argument('--markdown-dir', default=None,
+                    help='write one Markdown report per repository, plus INDEX.md, into this directory')
     ap.add_argument('--report-only', action='store_true', help='always exit 0')
     ap.add_argument('--quiet', action='store_true')
     args = ap.parse_args()
@@ -299,6 +414,7 @@ def main():
     scan = {r: os.path.join(root, r) for r in wanted if os.path.isdir(os.path.join(root, r))}
     trees = {r: os.path.join(pub, r) for r in wanted if os.path.isdir(os.path.join(pub, r))}
     missing = [r for r in wanted if r not in scan]
+    remote = remote_exists_factory() if args.fetch else None
 
     results, totals = {}, Counter()
     for repo in wanted:
@@ -309,7 +425,8 @@ def main():
             continue
         readme = os.path.join(scan[repo], 'README.md')
         if os.path.isfile(readme):
-            check_readme(repo, readme, findings, trees, verify_assets=not args.fetch)
+            check_readme(repo, readme, findings, trees, verify_assets=not args.fetch,
+                         remote=remote)
         else:
             add(findings, 'title', 'warn', repo, 'no README.md')
         check_desktop_files(repo, scan[repo], findings)
@@ -353,6 +470,10 @@ def main():
     if args.json:
         json.dump({'root': root, 'repos': wanted, 'missing': missing, 'totals': dict(totals),
                    'errors': len(errors), 'results': results}, open(args.json, 'w'), indent=1)
+    if args.markdown_dir:
+        write_markdown(args.markdown_dir, wanted, results, totals, root, args)
+        if not args.quiet:
+            print(f'markdown: {args.markdown_dir}/INDEX.md + {len(wanted)} repository reports')
     return 1 if errors and not args.report_only else 0
 
 
