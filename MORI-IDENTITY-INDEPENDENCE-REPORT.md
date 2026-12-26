@@ -72,12 +72,13 @@ organisation, and any edit made without the inventory row that justified it. Eve
 §6 was matched back to a classified row first — 1,274 of 1,274 matched, none unmatched.
 
 One defect in the tooling was found while checking its own arithmetic, and is worth recording because
-it understated the result rather than overstating it: the first scanners skipped any *path* containing
-`/.git`, which also matched every repository's `.github` directory — 25 of them — so CI recipes, issue
-and pull-request templates and the organisation profile had never been scanned, and the "all 29" totals
-covered 28 repositories. The exclusion is now a directory named exactly `.git`. The `.github`
-repository contributes 30 rows (A 1, B 21, D 8, C 0) and contributes nothing to the removal count: its
-identity work was done by earlier branches already in the chain.
+it understated the work rather than the result: the first scanners skipped any *path* containing
+`/.git`, and `.github` contains `/.git` — so the CI recipe directories of 24 repositories, their issue
+and pull-request templates, and the organisation profile were outside the inventory while the "all 29"
+totals were printed. They hold 69 rows between them (39 in 22 repositories' `.github` directories, 30 in
+the `.github` repository itself: A 1, B 21, D 8, **C 0**), the same 69 in both trees, which is why no
+removal or addition in this report came from the blind spot. The exclusion is now a directory named
+exactly `.git`, and the organisation profile and shared CI recipe are audited like any other file.
 
 
 ## 3. The classification scheme
@@ -735,13 +736,14 @@ Eleven things this pass found that were not in the brief, each with what was don
     the package that asked for it. Found while auditing packages; written up in
     [PACKAGE_IDENTITY_MIGRATION.md §7](PACKAGE_IDENTITY_MIGRATION.md).
 
-11. **The scanner had a bug that hid 25 repositories' CI.** Its path filter skipped anything containing
+11. **The scanner had a bug that hid 24 repositories' CI directories.** Its path filter skipped anything containing
     `/.git`, and `.github` contains `/.git` — so every repository's CI configuration, its issue and
     pull-request templates and the organisation profile were outside the inventory while the totals
     claimed all 29 repositories. Found by re-deriving the per-repository totals from the row file instead
     of trusting the summary, fixed to exclude only a directory named exactly `.git`, and both passes were
-    then re-run from scratch. `.github` contributes 30 rows (A 1, B 21, D 8, **C 0**), which were missing
-    from both scans equally, so no removal or addition in this report was produced by the blind spot. The
+    then re-run from scratch. Those directories hold 69 rows between them — 39 across 22 repositories' `.github`
+    directories and 30 in the `.github` repository itself (A 1, B 21, D 8, **C 0**) — the same 69 in both
+    trees, so no removal or addition in this report was produced by the blind spot. The
     three classifier rules added in the same round — comments that state provenance are B, an enumerated
     component or binary name is D, a "built on Cutefish" sentence is B — were checked row by row on both
     trees, and they move rows identically on each side, which is why the removed and appeared counts are
