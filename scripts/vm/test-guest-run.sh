@@ -41,11 +41,23 @@ srv.listen(1)
 client, _ = srv.accept()
 client.setblocking(False)
 
-def take_until_cr(timeout=10):
-    """One console line: serial-drive.py terminates every line with CR, as a terminal does."""
-    buf = b""
+_buf = bytearray()
+
+def take_until_cr(timeout=60):
+    """One console line: serial-drive.py terminates every line with CR, as a terminal does.
+
+    The buffer is kept between calls, so two lines that arrive in one read are two lines and not one
+    line plus a lost second; and a wait that times out returns None rather than an empty line, because
+    a getty that has been given nothing has not been given a wrong username. Returning "" there made a
+    quiet console look like a string of failed logins, and the fake guest hung up on a harness that was
+    simply taking its time - the shape of the bug this whole file exists to catch.
+    """
     end = time.time() + timeout
     while time.time() < end:
+        if b"\r" in _buf:
+            line = bytes(_buf[: _buf.index(b"\r")])
+            del _buf[: _buf.index(b"\r") + 1]
+            return line.decode("utf-8", "replace")
         try:
             ready, _, _ = select.select([client], [], [], 0.2)
         except (OSError, ValueError):
@@ -58,15 +70,50 @@ def take_until_cr(timeout=10):
             continue
         if not data:
             return None
-        buf += data
-        if b"\r" in buf:
-            return buf.split(b"\r", 1)[0].decode("utf-8", "replace")
-    return buf.decode("utf-8", "replace")
+        _buf.extend(data)
+    return None
 
 if mode == "silent":
     # A console that answers nothing: the 8250 is there, the socket is connected, and no prompt
     # ever arrives. The harness must give up rather than report a login it never got.
     time.sleep(600)
+    sys.exit(0)
+
+if mode == "shell":
+    # A console a previous run left logged in. The transcript already carries a `login:` line from
+    # that session, so a harness that searches the whole log for the prompt is satisfied by text the
+    # guest printed before this run started, types a username into a live shell, and reports a login
+    # failure for a console that has been answering every line. The banner below is deliberately the
+    # same shape the real boot produced; the difference from `real` is that no getty is waiting.
+    client.sendall(b"\nDebian GNU/Linux 13 MoriSelfTest 13 MoriSelfTest ttyS0\nMoriSelfTest login: \nLinux MoriSelfTest 6.0.0 #1 SMP\nLast login: now on ttyS0\nMORI_EXIT_7\n")
+    pid, master = pty.fork()
+    if pid == 0:
+        os.execvpe("/bin/bash", ["bash", "--noprofile", "--norc", "-i"],
+                   {"HOME": "/root", "PATH": os.environ["PATH"], "TERM": "linux", "PS1": " MoriSelfTest # "})
+    open_sockets = [client, master]
+    while open_sockets:
+        try:
+            ready, _, _ = select.select(open_sockets, [], [], 1.0)
+        except (OSError, ValueError):
+            break
+        for source in list(ready):
+            try:
+                data = source.recv(4096) if source is client else os.read(source, 4096)
+            except (BlockingIOError, OSError):
+                continue
+            if not data:
+                if source in open_sockets:
+                    open_sockets.remove(source)
+                continue
+            target = master if source is client else client
+            try:
+                if target is master:
+                    os.write(target, data.replace(b"\r", b"\n"))
+                else:
+                    target.sendall(data)
+            except OSError:
+                if source in open_sockets:
+                    open_sockets.remove(source)
     sys.exit(0)
 
 if mode == "echo":
@@ -91,7 +138,9 @@ if mode == "echo":
     sys.exit(0)
 
 client.sendall(b"\nDebian GNU/Linux 13 MoriSelfTest 13 MoriSelfTest ttyS0\nMoriSelfTest login: ")
-for attempt in range(3):
+# A serial getty keeps offering the prompt; it is not a website with a lockout. Three was an
+# accident of the first draft and turned a slow harness into a closed console.
+for attempt in range(8):
     name = take_until_cr()
     if name is None:
         sys.exit(0)
@@ -215,13 +264,44 @@ else
   echo "FAIL the sudo case never reached a shell to type the probe into"; fail=$((fail + 1))
 fi
 
+# The console a second run finds already open. Both halves are required: the run has to succeed, and
+# it must succeed without typing a username into the shell that was already sitting there - the real
+# host produced "-bash: mori: command not found" for exactly that, and a harness that only checked the
+# exit status would not have distinguished the reused console from a fresh login.
+run_case shell reused
+check "a console an earlier run left open is reused" 0 "$case_rc" \
+  "$(grep -l JOURNEY_RAN "$case_out" 2>/dev/null)"
+if grep -q 'already holds a shell' "$work/reused-run.log"; then
+  echo "ok   the reused console was reported as reused, not as a login"; pass=$((pass + 1))
+else
+  echo "FAIL the reused console took the login path anyway"; fail=$((fail + 1))
+fi
+if grep -qF 'command not found' "$work/reused-serial.log"; then
+  echo "FAIL a username was typed into the live shell: $(grep -F -m1 'command not found' "$work/reused-serial.log")"; fail=$((fail + 1))
+else
+  echo "ok   nothing was typed into the shell as if it were a login prompt"; pass=$((pass + 1))
+fi
+# The reused console's transcript also carries a `MORI_EXIT_7` from the session before it, so this run
+# is the test for the completion check as well: reporting the stale 7 would mean the harness stopped
+# waiting the moment it typed the command and collected whatever fragment the share happened to hold.
+if grep -q '== MORI_EXIT_0,' "$work/reused-run.log"; then
+  echo "ok   the run waited for this run's exit marker, not the previous run's"; pass=$((pass + 1))
+else
+  echo "FAIL the completion marker was matched against old transcript text: $(grep -o 'MORI_EXIT_[0-9]*' "$work/reused-run.log" | tail -1)"; fail=$((fail + 1))
+fi
+if [[ -n ${case_out:-} ]] && grep -q JOURNEY_END "$case_out"; then
+  echo "ok   the collected output is a finished run, not a fragment"; pass=$((pass + 1))
+else
+  echo "FAIL the collected output was cut short"; fail=$((fail + 1))
+fi
+
 run_case echo echoguest
 check "an echoing guest is not mistaken for a shell" 1 "$case_rc" ""
-if [[ -f $work/echoguest-serial.log ]] && grep -qF 'MORI_SHELL_$(whoami)' "$work/echoguest-serial.log" \
-   && grep -qF 'root' "$work/echoguest-serial.log"; then
-  echo "ok   the echo control offered a prompt and echoed the username and probe back, so the miss above was earned"; pass=$((pass + 1))
+if [[ -f $work/echoguest-serial.log ]] && grep -qF 'MORI_SHELL_$(whoami)_$(id -u)' "$work/echoguest-serial.log" \
+   && ! grep -qE 'MORI_SHELL_[a-z]+_[0-9]+' "$work/echoguest-serial.log"; then
+  echo "ok   the echo control returned the probe unchanged, with no expanded name and uid to match on"; pass=$((pass + 1))
 else
-  echo "FAIL the echo control never received the probe - the check above proves nothing"; fail=$((fail + 1))
+  echo "FAIL the echo control never received the probe, or answered it like a shell would"; fail=$((fail + 1))
 fi
 
 run_case silent silentguest

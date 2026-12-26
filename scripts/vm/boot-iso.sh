@@ -17,6 +17,16 @@
 #
 #   SERIAL=socket  LOGDIR=... NAME=... UEFI=1 MEMORY=3072 boot-iso.sh IMAGE DISK [SECONDS]
 #
+# BOOT_ORDER selects what the machine boots from: d for a live image, c for a disk the live image
+# installed itself onto. The same script does both, because the validation is one story - boot the
+# delivered image, install from it, boot what the installer wrote - and two scripts would be two
+# places for that story to drift apart.
+#
+# NO_REBOOT=0 lets a guest reboot re-boot the machine in place instead of ending the run. The
+# default keeps -no-reboot, so a kernel panic that would loop forever on a real machine stops here.
+# A restart journey needs the opposite: the evidence is the same QEMU process coming back with a
+# login prompt, which -no-reboot deliberately forbids.
+#
 # Two serial modes, because two different things are being measured. The default -serial
 # file: records the boot and nothing else: a validation run that only watches bytes arrive
 # cannot log in. QEMU permits one chardev per serial port and the monitor's sendkey types
@@ -58,13 +68,13 @@ args=(
   -m "${MEMORY:-3072}"
   -drive "if=virtio,file=$disk"
   -cdrom "$image"
-  -boot order=d
+  -boot "order=${BOOT_ORDER:-d}"
   -device virtio-net-pci,netdev=n0 -netdev "user,id=n0,hostfwd=tcp::${SSH_PORT:-2222}-:22"
   "${serial[@]}"
   -monitor "unix:$out/$name-qemu.sock,server,nowait"
   -virtfs "local,path=$out,mount_tag=morishare,security_model=none"
-  -no-reboot
 )
+if [[ "${NO_REBOOT:-1}" == 1 ]]; then args+=(-no-reboot); fi
 
 # OVMF for the UEFI path; the BIOS path is the same image with SeaBIOS, and which one the
 # image supports is one of the things being measured rather than assumed.

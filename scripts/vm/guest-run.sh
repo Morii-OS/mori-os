@@ -120,6 +120,9 @@ expect() { # fixed string, matched by bash rather than by grep, so no pattern ch
 expect_re() {
   local pattern=$1 timeout=${2:-60} scope=${3:-whole} mark=0 rc waited=0
   [[ $scope == new ]] && mark=$(wc -c < "$log")
+  # Without this line a `send` scope silently searched the whole transcript, which is the one scope
+  # the reused-console probe below needs: the answer to the line just typed, and nothing older.
+  [[ $scope == send ]] && mark=$send_mark
   while (( waited < timeout )); do
     rc=0
     tail -c +"$((mark + 1))" "$log" 2>/dev/null | tr -d '\r' | grep -qE -- "$pattern" || rc=$?
@@ -135,20 +138,37 @@ expect_re() {
 # shell, so MORI_SHELL_mori and MORI_ROOT_0 can only be output.
 probe_user() { send 'echo MORI_SHELL_$(whoami)'; expect 'MORI_SHELL_'"$login_user" "${1:-15}"; }
 
-# The order matters. Probing first would type the probe at the login prompt, which a real getty
-# answers with "Login incorrect" and a test guest answers by burning one of its three attempts, so
-# the sequence is: wait for the prompt, give the user, give the password, then ask whether a shell
-# answered. A boot that has not reached the prompt yet gets a nudge to make getty reprint it, since
-# an idle prompt prints nothing on its own.
+# What is on the console *now* is asked before anything is assumed, in a form both answers can be
+# read from: a line containing `$(whoami)_$(id -u)`. A shell expands it and prints a name and a
+# number; a getty echoes the typed characters back unchanged, so the reply still holds `$(` and the
+# pattern cannot match anything but output. This exists because a second run against the same boot
+# inherits the first run's shell *and* its transcript, and a search for `login:` over the whole log is
+# satisfied by the prompt the earlier session answered twenty minutes ago: the real host typed a
+# username into a live root shell, read "-bash: mori: command not found", and reported a login failure
+# for a console that had answered every command.
+#
+# The cost is one failed login on a console that is a getty - the probe line is read as a username -
+# which is why it is paid once, here, and the login path below never probes blind again: after this the
+# harness knows which of the two it is talking to.
+ask_console() { send 'echo MORI_SHELL_$(whoami)_$(id -u)'; expect_re 'MORI_SHELL_[a-z]+_[0-9]+' "${1:-10}" send; }
+
 login() {
   local attempt=1
+  if ask_console "${SHELL_WAIT:-10}"; then
+    echo "   console already holds a shell from an earlier run; no login attempted"
+    return 0
+  fi
+  # A getty. Whatever prompt its failed login left behind is answered with an empty line, and the
+  # prompt waited for is one printed *after* that - never one already in the transcript.
+  send ' '
   while (( attempt <= ${LOGIN_ATTEMPTS:-3} )); do
-    if ! expect 'login:' "${LOGIN_WAIT:-300}" "$scope"; then
-      send ' '
-      scope=send
-      expect 'login:' 30 || { echo "!! no login prompt on the console" >&2; return 1; }
-    fi
-    scope=send
+    expect 'login:' "${LOGIN_WAIT:-60}" send && break
+    send ' '
+    attempt=$((attempt + 1))
+  done
+  (( attempt <= ${LOGIN_ATTEMPTS:-3} )) || { echo "!! no login prompt on the console within the window" >&2; return 1; }
+  attempt=1
+  while (( attempt <= ${LOGIN_ATTEMPTS:-3} )); do
     send "$login_user"
     if expect 'Password:' 25; then
       send_secret
@@ -161,6 +181,7 @@ login() {
     probe_user 30 && break
     echo "   console refused login attempt $attempt" >&2
     attempt=$((attempt + 1))
+    expect 'login:' 30 send || { echo "!! the console stopped offering a prompt" >&2; return 1; }
   done
   [[ ${SKIP_ROOT:-0} == 1 ]] && return 0
   # A root shell for the rest of the run, so no later journey needs sudo and no later line needs
@@ -173,7 +194,6 @@ login() {
   return 0
 }
 
-scope=all
 echo "== guest-run $run_id on $name, console $log"
 if ! login; then
   echo "!! no root console shell within the window; last 25 transcript lines:" >&2
@@ -208,7 +228,11 @@ send 'echo MORI_COPY_$(test -s /tmp/'"$run_id"'.sh && echo ok)'
 expect 'MORI_COPY_ok' 180 || { echo "!! the guest did not accept the script" >&2; exit 1; }
 
 send "bash /tmp/$run_id.sh > $guest_out 2>&1; echo MORI_EXIT_\$(echo \$?)"
-if ! expect_re 'MORI_EXIT_[0-9]+' "$seconds"; then
+# scope=send, not a search of the whole transcript. A reused console carries the `MORI_EXIT_0` of the
+# run before this one, and a completion check satisfied by that reports the run finished while the
+# guest was still in its first seconds - it collected a seven-line fragment of a probe that had not
+# yet reached its third section, and called that the result.
+if ! expect_re 'MORI_EXIT_[0-9]+' "$seconds" send; then
   echo "!! no exit marker within ${seconds}s; the run is still going, or the console died" >&2
   exit 1
 fi
