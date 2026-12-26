@@ -22,24 +22,28 @@ two goals conflict, this file says which one won and why.
 
 Two passes over the organisation, both with the same rule set, so the before/after table is a
 measurement rather than a comparison of two different methods: the chain tips as they stood before
-this pass (`cand`), and the same trees with this pass's commits applied.
+this pass (`cand` in all 29 repositories, `.github` included), and the same trees with this
+pass's commits applied. The two audit documents this pass wrote are moved out of the tree while both
+scans run and put back afterwards — they quote the old name hundreds of times by nature, and counting the
+instrument would make the total move every time this report is reworded.
 
 | | before | after | change |
 |---|---:|---:|---|
-| occurrences of the upstream name | 19,795 | 18,602 | −1,193 |
-| **C — unnecessary user-facing identity** | **1,329** | **74** | **−1,255 (−94.4 %)** |
+| occurrences of the upstream name | 19,864 | 18,671 | −1,193 |
+| **C — unnecessary user-facing identity** | **1,318** | **63** | **−1,255 (−95.2 %)** |
 | A — technically required | 13,203 | 13,202 | −1 (one test fixture moved with the string it asserts) |
-| B — legally / historically required | 744 | 823 | +79 (this pass's own work records, plus catalogue headers re-read as links) |
-| D — needs a migration, not an edit | 4,519 | 4,503 | −16 (every one a URL line that pointed at upstream's issue tracker) |
+| B — legally / historically required | 794 | 873 | +79 (80 rows of this pass's own work records, −1 hard-coded upstream link) |
+| D — needs a migration, not an edit | 4,549 | 4,533 | −16 (10 `Report-Msgid-Bugs-To`, 3 `<vendor_url>`, 2 `cutefish.org` links, 1 blueprint row naming two upstream heads) |
 | unresolved / unclassified | 0 | 0 | — |
 
-1,274 inventory rows disappeared across 464 files; 81 appeared, 80 of them in the two records this
-pass wrote and **one** a comment in `mori-settings` that deliberately explains a compatibility switch
-(§12).
+1,274 inventory rows disappeared across 464 files. 81 appeared: 80 of them are the Phase 3 and
+Phase 3.5 action logs this branch merges into the documentation chain — work records, therefore B, and
+they grew the B column rather than the C one — and **one** is a comment in `mori-settings` that
+deliberately names both systems to explain a compatibility switch (§12).
 
 Delivered: **22 branches named `mori/identity-independence`, 22 pull requests** across 22
 repositories, plus this `mori-os` pull request; **0 merged, 0 released, 0 published**, because merging
-and publishing are the owner's decisions. Every one of the 74 remaining C rows is listed with a reason
+and publishing are the owner's decisions. Every one of the 63 remaining C rows is listed with a reason
 in §11, and none of them is text whose only job is to introduce the product.
 
 
@@ -50,8 +54,9 @@ described here so a reviewer can repeat it.
 
 | tool | what it does | output it produced |
 |---|---|---|
-| `identity-inventory.py` | walks every clone in `/root/work/id`, finds every case-insensitive occurrence of the upstream name, classifies it A/B/C/D by ordered rules, and reports rows it cannot place | base-branch inventory: 19,825 rows, 0 unresolved after triage |
-| `merged-inventory.py` | the same classifier pointed at `/root/work/merged`, recording the checked-out commit per repository so a scan is tied to a SHA | `cand2-occurrences.tsv` (19,795) and `post2-occurrences.tsv` (18,602) |
+| `identity-inventory.py` | walks every clone in `/root/work/id`, finds every case-insensitive occurrence of the upstream name, classifies it A/B/C/D by ordered rules, and reports rows it cannot place | an independent base-branch scan: 19,825 rows, 0 unresolved after triage. Not the before/after pair — it looks at the PR bases, not at what a merge would produce |
+| `merged-inventory.py` | the same classifier pointed at `/root/work/merged`, recording the checked-out commit per repository so a scan is tied to a SHA | `final8-cand.tsv` (19,864) and `final8-post.tsv` (18,671) |
+| `scan-pass.sh` | runs `merged-inventory.py` twice — every worktree at HEAD, then every worktree at `cand` — with the two audit documents removed from the tree, and warns on a dirty worktree | `hold/scan-final8.log`: 29 repositories, 0 checkout failures, every worktree restored |
 | `manual-triage.tsv` | the hand-written decisions the rules could not make: 133 rows, each with a category and a reason | 0 rows left unresolved in either scan |
 | `make-merged.sh` | builds each candidate tree by merging the whole open pull-request chain for a repository, so the pass edits what a reviewer would actually merge | `merge-report.tsv` |
 | `identity-edits.py` + `make-identity-pr-bodies.py` | apply the per-repo edits from patch files, then write PR bodies from measured numbers rather than prose | 22 branches, 22 bodies |
@@ -60,11 +65,19 @@ described here so a reviewer can repeat it.
 | `po-bugs-to.py` | rewrites only the `Report-Msgid-Bugs-To` header line of every catalogue | 408 files, 0 structural changes |
 | `packaging-identity.py` | parses `mori-packaging/debian/*/debian/control` into a package graph: source names, binary names, `Depends`, `Provides`, `Breaks`, `Replaces` | `packages.json`, `packaging-graph.json` |
 | `msgfmt -c --check` | the catalogue validity gate, run over every `.po` and `.pot` file in the organisation | 408 files, 0 hard failures |
-| `scripts/check-docs.sh` | `mori-os`'s own documentation gate: links, anchors, and the identity rules that repository already enforces | `ok: 19 documents` (§11) |
+| `scripts/check-docs.sh` | `mori-os`'s own documentation gate: links, anchors, and the identity rules that repository already enforces | `ok: 21 documents` (§11) |
 
 Two things deliberately did not exist in this pass: a blind find-and-replace across the
 organisation, and any edit made without the inventory row that justified it. Every deleted line in
 §6 was matched back to a classified row first — 1,274 of 1,274 matched, none unmatched.
+
+One defect in the tooling was found while checking its own arithmetic, and is worth recording because
+it understated the result rather than overstating it: the first scanners skipped any *path* containing
+`/.git`, which also matched every repository's `.github` directory — 25 of them — so CI recipes, issue
+and pull-request templates and the organisation profile had never been scanned, and the "all 29" totals
+covered 28 repositories. The exclusion is now a directory named exactly `.git`. The `.github`
+repository contributes 30 rows (A 1, B 21, D 8, C 0) and contributes nothing to the removal count: its
+identity work was done by earlier branches already in the chain.
 
 
 ## 3. The classification scheme
@@ -96,38 +109,39 @@ Every repository at its chain tip (`cand`), one row per occurrence:
 
 | repository | A | B | C | D | total |
 |---|---:|---:|---:|---:|---:|
-| `mori-compositor` | 3,996 | 17 | 34 | 1,351 | 5,398 |
-| `mori-toolkit` | 897 | 3 | 29 | 539 | 1,468 |
-| `mori-framework` | 453 | 7 | 31 | 404 | 895 |
-| `mori-core` | 2,137 | 1 | 134 | 555 | 2,827 |
-| `mori-display-manager` | 44 | 1 | 25 | 111 | 181 |
-| `mori-files` | 316 | 2 | 27 | 186 | 531 |
-| `mori-settings` | 967 | 56 | 217 | 256 | 1,496 |
-| `mori-terminal` | 310 | 2 | 27 | 53 | 392 |
-| `mori-text-editor` | 385 | 2 | 25 | 43 | 455 |
-| `mori-preview` | 341 | 2 | 25 | 50 | 418 |
-| `mori-video-player` | 339 | 2 | 25 | 59 | 425 |
-| `mori-calendar` | 431 | 2 | 25 | 60 | 518 |
+| `mori-compositor` | 3,996 | 18 | 34 | 1,351 | 5,399 |
+| `mori-toolkit` | 897 | 4 | 29 | 539 | 1,469 |
+| `mori-framework` | 453 | 8 | 31 | 404 | 896 |
+| `mori-core` | 2,137 | 2 | 134 | 556 | 2,829 |
+| `mori-display-manager` | 44 | 2 | 25 | 111 | 182 |
+| `mori-files` | 316 | 4 | 26 | 186 | 532 |
+| `mori-settings` | 966 | 58 | 215 | 258 | 1,497 |
+| `mori-terminal` | 310 | 3 | 27 | 54 | 394 |
+| `mori-text-editor` | 385 | 3 | 25 | 43 | 456 |
+| `mori-preview` | 341 | 3 | 25 | 50 | 419 |
+| `mori-video-player` | 339 | 3 | 25 | 59 | 426 |
+| `mori-calendar` | 431 | 3 | 25 | 60 | 519 |
 | `mori-calculator` | 113 | 2 | 25 | 33 | 173 |
-| `mori-clock` | 558 | 2 | 25 | 83 | 668 |
-| `mori-disk-utility` | 523 | 2 | 25 | 45 | 595 |
-| `mori-system-monitor` | 251 | 2 | 25 | 42 | 320 |
-| `mori-installer` | 295 | 2 | 543 | 109 | 949 |
-| `mori-xdg-desktop-portal` | 87 | 2 | 4 | 68 | 161 |
+| `mori-clock` | 558 | 3 | 25 | 83 | 669 |
+| `mori-disk-utility` | 523 | 3 | 25 | 45 | 596 |
+| `mori-system-monitor` | 251 | 3 | 25 | 42 | 321 |
+| `mori-installer` | 295 | 3 | 543 | 109 | 950 |
+| `mori-xdg-desktop-portal` | 87 | 3 | 4 | 68 | 162 |
 | `mori-computer-use` | 1 | 2 | 5 | 32 | 40 |
 | `mori-webkit` | 674 | 2 | 10 | 75 | 761 |
-| `mori-icon-theme` | 29 | 2 | 4 | 1 | 36 |
-| `mori-packaging` | 1 | 163 | 11 | 189 | 364 |
+| `mori-icon-theme` | 29 | 3 | 4 | 1 | 37 |
+| `mori-packaging` | 1 | 170 | 7 | 202 | 380 |
+| `.github` | 1 | 21 | 0 | 8 | 30 |
 | `mori-boot-theme` | 1 | 1 | 0 | 2 | 4 |
-| `mori-documentation` | 0 | 0 | 3 | 0 | 3 |
-| `mori-os` | 3 | 461 | 24 | 128 | 616 |
-| `mori-qt-plugins` | 51 | 2 | 1 | 41 | 95 |
+| `mori-documentation` | 0 | 0 | 1 | 2 | 3 |
+| `mori-os` | 3 | 461 | 22 | 131 | 617 |
+| `mori-qt-plugins` | 51 | 3 | 1 | 41 | 96 |
 | `mori-screenshot` | 0 | 0 | 0 | 1 | 1 |
-| `mori-wallpapers` | 0 | 2 | 0 | 3 | 5 |
-| **all 29** | **13,203** | **744** | **1,329** | **4,519** | **19,795** |
+| `mori-wallpapers` | 0 | 3 | 0 | 3 | 6 |
+| **all 29** | **13,203** | **794** | **1,318** | **4,549** | **19,864** |
 
 
-The D column is the migration surface, not a backlog of edits: 4,519 rows are package names, D-Bus and Wayland identifiers, config and state paths, X11 atoms, unit names and desktop-entry keys. The C column — 1,329 rows — is the work of this pass, and its composition is what §5 is about.
+The D column is the migration surface, not a backlog of edits: 4,549 rows are package names, D-Bus and Wayland identifiers, config and state paths, X11 atoms, unit names and desktop-entry keys. The C column — 1,318 rows — is the work of this pass, and its composition is what §5 is about.
 
 
 ## 5. The finding that changed the plan: branding had already been done, badly
@@ -185,10 +199,11 @@ Two follow-on fixes were needed to make that durable rather than a one-off:
 22 branches named `mori/identity-independence`, 22 pull requests, 491 files, +1,579/−1,340. Each branch
 starts from the deepest tip of that repository's existing open chain — `mori/readme-identity` for 21 of
 them, `mori/test-status` for `mori-packaging` — so nothing already reviewed was discarded and the identity
-work sits on top of what a merge of that chain would produce. Four branches additionally merge the open
-`mori/branding` or `mori/session-branding` branch (compositor, core, settings, installer) and `mori-files`
-merges `mori/os-release-compat`; each of those merges is named in the pull request body, because it
-changes what the diff is relative to.
+work sits on top of what a merge of that chain would produce. Seven branches additionally merge another
+open branch of the same repository, because it touches the same files and had already been reviewed:
+`mori/branding` in compositor, installer and settings, `mori/session-branding` in core,
+`mori/os-release-compat` in files, `mori/fetch-hardening` in framework and toolkit. Each of those merges
+is named in the pull request body, because it changes what the diff is relative to.
 
 Three commit shapes carry all of it:
 
@@ -209,7 +224,7 @@ Three commit shapes carry all of it:
 
 Nothing here is a rewrite of a paragraph into a Mori paragraph: the requirement was that a Mori
 introduction not be pasted above an intact Cutefish introduction, and §11 shows the result by rows —
-1,256 C rows removed, 74 left with a reason each. Every commit is authored and committed as the agent
+1,256 C rows removed, 63 left with a reason each. Every commit is authored and committed as the agent
 identity `Mori OS <devel@morii-os.invalid>` — a reserved, non-routable domain, so no human address is
 claimed on this machine's behalf — and none of these pull requests was merged, released or published.
 
@@ -331,21 +346,22 @@ resolved by assumption.
 
 ## 9. Legal attribution and licensing
 
-Nothing classified B was deleted by this pass. The B population **grew** by 79 rows, and the two
-movements inside it are both explained:
+Nothing classified B was deleted by this pass in the sense that matters: no attribution, licence,
+copyright or historical record was removed from the organisation. The B population **grew** by 79 rows
+(794 → 873), and both movements inside it are accounted for row by row:
 
 | B rule | before | after | |
 |---|---:|---:|---|
-| `work-record` (this project's own action logs, handoffs, prompts, reports) | 227 | 307 | +80 lines from `PHASE35-ACTION-LOG.md`, merged into the documentation chain in the `mori-os` pull request |
+| `work-record` (this project's own action logs, handoffs, prompts, reports) | 227 | 307 | +80 lines from `PHASE35-ACTION-LOG.md` and `PHASE3-ACTION-LOG.md`, which this `mori-os` branch merges into the documentation chain — records of work done under the old name, kept because they are history |
 | `upstream-mirror-verbatim` (documents `mori-os` carries as upstream wrote them) | 174 | 174 | unchanged |
-| `legal-file` (copyright / `debian/copyright` / `LICENSE` / `NOTICE`) | 141 | 141 | unchanged |
-| `project-record-doc` | 38 | 38 | unchanged |
-| `upstream-repo-link` | 35 | 34 | −1: the `--msgid-bugs-address` line in `mori-toolkit/cmake/CutefishTranslationsUpdate.cmake`, which now reads the address from the `.pot` instead of hard-coding upstream's |
-| `legal-notice-line` | 33 | 33 | unchanged |
-| `attribution-sentence` | 28 | 28 | unchanged |
+| `legal-file` (copyright / `debian/copyright` / `LICENSE` / `NOTICE`) | 148 | 148 | unchanged |
+| `provenance-comment` (source comments naming where code came from) | 48 | 48 | unchanged |
+| `upstream-repo-link` | 42 | 41 | −1: the `--msgid-bugs-address` line in `mori-toolkit/cmake/CutefishTranslationsUpdate.cmake`, which now reads the address from the `.pot` instead of hard-coding upstream's |
+| `project-record-doc` | 36 | 36 | unchanged |
+| `legal-notice-line` | 34 | 34 | unchanged |
+| `attribution-sentence` | 33 | 33 | unchanged |
 | `dep5-upstream` (quilt-style `Origin:`/`Upstream:` metadata) | 25 | 25 | unchanged |
 | `legal-notice-entry` (translated licence notices, including the CJK forms) | 23 | 23 | unchanged |
-| `provenance-comment` | 16 | 16 | unchanged |
 | `prose-provenance/manual` | 4 | 4 | unchanged |
 
 Where the historical record lives now:
@@ -355,8 +371,8 @@ Where the historical record lives now:
   the point being that the acknowledgement exists in one file that can be kept correct.
 - **Per-repository provenance is one short paragraph, not a rewrite.** Each README states plainly what
   Mori OS took from Cutefish and what it changed. Requirement: *do not paste a Mori paragraph above a
-  still-standing Cutefish introduction* — the `user-facing-text` rule counted 40 of those before this
-  pass and 38 remain only where the sentence is a naming/provenance explanation (§11).
+  still-standing Cutefish introduction* — the `user-facing-text` rule counted 37 of those before this
+  pass and 35 remain, all of them naming/provenance explanations rather than introductions (§11).
 - **Licence headers were left alone as a rule**, including `Copyright … Cutefish` lines, SPDX
   identifiers, `debian/copyright` dep5 blocks and the translated Apple Public Source License notice in
   `mori-settings` — 214 lines of that catalogue were stale (4 of its 5 upstream-named strings) but the
@@ -415,37 +431,38 @@ relative link and anchor in those files (§11).
 
 | repository | before C | after C | removed | before D | after D | after total |
 |---|---:|---:|---:|---:|---:|---:|
-| `mori-compositor` | 34 | 0 | 34 | 1,351 | 1,349 | 5,361 |
-| `mori-toolkit` | 29 | 4 | 25 | 539 | 535 | 1,438 |
-| `mori-framework` | 31 | 8 | 23 | 404 | 402 | 870 |
-| `mori-core` | 134 | 1 | 133 | 555 | 550 | 2,689 |
-| `mori-display-manager` | 25 | 1 | 24 | 111 | 109 | 155 |
-| `mori-files` | 27 | 3 | 24 | 186 | 186 | 507 |
-| `mori-settings` | 217 | 4 | 214 | 256 | 256 | 1,283 |
-| `mori-terminal` | 27 | 1 | 26 | 53 | 53 | 366 |
-| `mori-text-editor` | 25 | 0 | 25 | 43 | 43 | 430 |
-| `mori-preview` | 25 | 0 | 25 | 50 | 50 | 393 |
-| `mori-video-player` | 25 | 0 | 25 | 59 | 59 | 400 |
-| `mori-calendar` | 25 | 0 | 25 | 60 | 60 | 493 |
+| `mori-compositor` | 34 | 0 | 34 | 1,351 | 1,349 | 5,362 |
+| `mori-toolkit` | 29 | 4 | 25 | 539 | 535 | 1,439 |
+| `mori-framework` | 31 | 8 | 23 | 404 | 402 | 871 |
+| `mori-core` | 134 | 1 | 133 | 556 | 551 | 2,691 |
+| `mori-display-manager` | 25 | 1 | 24 | 111 | 109 | 156 |
+| `mori-files` | 26 | 2 | 24 | 186 | 186 | 508 |
+| `mori-settings` | 215 | 2 | 214 | 258 | 258 | 1,284 |
+| `mori-terminal` | 27 | 1 | 26 | 54 | 54 | 368 |
+| `mori-text-editor` | 25 | 0 | 25 | 43 | 43 | 431 |
+| `mori-preview` | 25 | 0 | 25 | 50 | 50 | 394 |
+| `mori-video-player` | 25 | 0 | 25 | 59 | 59 | 401 |
+| `mori-calendar` | 25 | 0 | 25 | 60 | 60 | 494 |
 | `mori-calculator` | 25 | 0 | 25 | 33 | 33 | 148 |
-| `mori-clock` | 25 | 0 | 25 | 83 | 83 | 643 |
-| `mori-disk-utility` | 25 | 0 | 25 | 45 | 45 | 570 |
-| `mori-system-monitor` | 25 | 0 | 25 | 42 | 42 | 295 |
-| `mori-installer` | 543 | 0 | 543 | 109 | 109 | 406 |
-| `mori-xdg-desktop-portal` | 4 | 1 | 3 | 68 | 68 | 158 |
+| `mori-clock` | 25 | 0 | 25 | 83 | 83 | 644 |
+| `mori-disk-utility` | 25 | 0 | 25 | 45 | 45 | 571 |
+| `mori-system-monitor` | 25 | 0 | 25 | 42 | 42 | 296 |
+| `mori-installer` | 543 | 0 | 543 | 109 | 109 | 407 |
+| `mori-xdg-desktop-portal` | 4 | 1 | 3 | 68 | 68 | 159 |
 | `mori-computer-use` | 5 | 2 | 3 | 32 | 32 | 37 |
 | `mori-webkit` | 10 | 9 | 1 | 75 | 75 | 760 |
-| `mori-icon-theme` | 4 | 3 | 1 | 1 | 1 | 35 |
-| `mori-packaging` | 11 | 9 | 2 | 189 | 189 | 362 |
+| `mori-icon-theme` | 4 | 3 | 1 | 1 | 1 | 36 |
+| `mori-packaging` | 7 | 5 | 2 | 202 | 202 | 378 |
+| `.github` | 0 | 0 | 0 | 8 | 8 | 30 |
 | `mori-boot-theme` | 0 | 0 | 0 | 2 | 2 | 4 |
-| `mori-documentation` | 3 | 3 | 0 | 0 | 0 | 3 |
-| `mori-os` | 24 | 24 | 0 | 128 | 127 | 695 |
-| `mori-qt-plugins` | 1 | 1 | 0 | 41 | 41 | 95 |
+| `mori-documentation` | 1 | 1 | 0 | 2 | 2 | 3 |
+| `mori-os` | 22 | 22 | 0 | 131 | 130 | 696 |
+| `mori-qt-plugins` | 1 | 1 | 0 | 41 | 41 | 96 |
 | `mori-screenshot` | 0 | 0 | 0 | 1 | 1 | 1 |
-| `mori-wallpapers` | 0 | 0 | 0 | 3 | 3 | 5 |
-| **all 29** | **1,329** | **74** | **1,256** | | | **18,602** |
+| `mori-wallpapers` | 0 | 0 | 0 | 3 | 3 | 6 |
+| **all 29** | **1,318** | **63** | **1,256** | | | **18,671** |
 
-*removed* counts rows that exist in the candidate scan and not in the implementation scan, so it is a gross figure: organisation-wide 1,256 rows went and 1 was written, which is the net 1,329 → 74. The written row sits in `mori-settings` (214 removed against a net fall of 213) and it is a comment that has to name both systems to explain a compatibility switch — §12 item 5.
+*removed* counts rows that exist in the candidate scan and not in the implementation scan, so it is a gross figure: organisation-wide 1,256 rows went and 1 was written, which is the net 1,318 → 63. The written row sits in `mori-settings` (214 removed against a net fall of 213) and it is a comment that has to name both systems to explain a compatibility switch — §12 item 5.
 
 **Which rules the C population was made of, before and after**
 
@@ -453,24 +470,24 @@ relative link and anchor in those files (§11).
 |---|---:|---:|
 | translated-ui-string | 799 | 0 |
 | gettext-header | 398 | 0 |
-| comment | 43 | 29 |
+| comment | 35 | 21 |
 | package-description-text | 12 | 0 |
 | application-description | 7 | 0 |
 | help-or-banner-text | 5 | 0 |
 | polkit-or-notification-text | 4 | 0 |
 | output-display-name/manual | 3 | 0 |
+| user-facing-text | 37 | 35 |
 | cmake-option-help/manual | 2 | 0 |
 | user-facing-message/manual | 2 | 0 |
 | media-or-session-app-name | 2 | 0 |
-| user-facing-text | 40 | 38 |
-| logind-inhibitor-who/manual | 1 | 0 |
-| logind-inhibitor-why/manual | 1 | 0 |
 | agent-instructions/manual | 1 | 0 |
-| desktop-or-theme-label | 2 | 1 |
 | preview-sample-text/manual | 1 | 0 |
+| desktop-or-theme-label | 2 | 1 |
+| logind-inhibitor-why/manual | 1 | 0 |
+| logind-inhibitor-who/manual | 1 | 0 |
 | packaging-file-text | 3 | 3 |
-| ui-string | 1 | 1 |
 | fallback-desktop-name/manual | 2 | 2 |
+| ui-string | 1 | 1 |
 
 **What was removed, per repository** (inventory rows that exist in the candidate scan and not in the implementation scan; the A/B/D rows are explained in §12)
 
@@ -498,45 +515,37 @@ relative link and anchor in those files (§11).
 | `mori-webkit` | 2 | 1 | 1 | 1 | 0 | 0 | 0 | 1 | 0 |
 | `mori-icon-theme` | 3 | 1 | 1 | 1 | 0 | 0 | 0 | 1 | 0 |
 | `mori-packaging` | 8 | 1 | 1 | 2 | 0 | 0 | 0 | 2 | 0 |
-| `mori-os` | - | ? | 14 | 3 | 0 | 0 | 0 | 0 | 1 |
-| **22 repositories** | | | | **466** | **408** | **1** | **1** | **1,256** | **16** |
+| `mori-os` | - | ? | 16 | 8 | 0 | 0 | 0 | 0 | 1 |
+| **22 repositories** | | | | **471** | **408** | **1** | **1** | **1,256** | **16** |
 
-**The 74 rows that remain, by file**
+**The 63 rows that remain, by file**
 
 | repository | file | rule | lines |
 |---|---|---|---|
 | `mori-computer-use` | `src/apps.rs` | fallback-desktop-name/manual | 164, 285 |
 | `mori-core` | `session/cutefish-wayland.desktop` | user-facing-text | 7 |
 | `mori-display-manager` | `README.md` | user-facing-text | 36 |
-| `mori-documentation` | `README.md` | user-facing-text | 16, 17, 20 |
-| `mori-files` | `src/core/config.cpp` | comment | 29 |
+| `mori-documentation` | `README.md` | user-facing-text | 16 |
 | `mori-files` | `src/core/config.h` | comment | 15, 18 |
 | `mori-framework` | `clients/CMakeLists.txt` | comment | 2, 14 |
 | `mori-framework` | `cmake/CutefishFrameworkHelpers.cmake` | comment | 3, 5 |
 | `mori-framework` | `README.md` | user-facing-text | 7, 9, 12, 62 |
 | `mori-icon-theme` | `src/index.theme` | desktop-or-theme-label | 2 |
 | `mori-icon-theme` | `README.md` | user-facing-text | 12, 22 |
-| `mori-os` | `REPOSITORY_MAP.md` | comment | 13 |
 | `mori-os` | `scripts/check-docs.sh` | comment | 10 |
 | `mori-os` | `README.md` | user-facing-text | 10, 16, 22, 47, 89, 116 |
 | `mori-os` | `docs/LICENCES.md` | user-facing-text | 181 |
 | `mori-os` | `docs/LOCAL_DEVELOPMENT.md` | user-facing-text | 3, 4, 36, 187, 199 |
 | `mori-os` | `docs/PHASE4-BLUEPRINT.md` | user-facing-text | 20, 76, 252 |
 | `mori-os` | `docs/README.md` | user-facing-text | 4, 9, 18, 20 |
-| `mori-os` | `docs/WEBSITE.md` | user-facing-text | 56, 108 |
+| `mori-os` | `docs/WEBSITE.md` | user-facing-text | 108 |
 | `mori-os` | `docs/translating.md` | user-facing-text | 54 |
-| `mori-packaging` | `debian/build.sh` | comment | 79 |
-| `mori-packaging` | `debian/ci/build-packages.sh` | comment | 28 |
-| `mori-packaging` | `iso/build.sh` | comment | 45 |
-| `mori-packaging` | `project-map` | comment | 5 |
 | `mori-packaging` | `debian/cutefish-compositor/debian/rules` | packaging-file-text | 9 |
 | `mori-packaging` | `debian/cutefish-desktop/debian/control` | packaging-file-text | 34 |
 | `mori-packaging` | `debian/cutefish-webkit/debian/rules` | packaging-file-text | 13 |
 | `mori-packaging` | `README.md` | user-facing-text | 9, 156 |
 | `mori-qt-plugins` | `README.md` | user-facing-text | 30 |
-| `mori-settings` | `src/pages/about/aboutinfo.cpp` | comment | 65 |
 | `mori-settings` | `src/pages/about/aboutinfo.h` | comment | 16 |
-| `mori-settings` | `src/pages/wallpaper/wallpapers.h` | comment | 11 |
 | `mori-settings` | `src/pages/about/aboutinfo.cpp` | ui-string | 66 |
 | `mori-terminal` | `lib/CMakeLists.txt` | comment | 1 |
 | `mori-toolkit` | `cmake/CutefishTranslationsCheck.cmake` | comment | 2 |
@@ -554,45 +563,55 @@ relative link and anchor in those files (§11).
 | `mori-webkit` | `README.md` | user-facing-text | 30 |
 | `mori-xdg-desktop-portal` | `README.md` | user-facing-text | 45 |
 
-74 rows in 48 file/rule groups across 15 repositories.
+63 rows in 40 file/rule groups across 15 repositories.
 
-Each of the 74 rows is listed below with the reason it stayed. None is text whose only job is to
-introduce the product; every one is either (i) an explanation of the upstream relationship, which is
-the attribution requirement, (ii) a technical identifier another component looks up, (iii) a factual
-statement about the machine or about upstream's own repositories, or (iv) part of the migration that
-[PACKAGE_IDENTITY_MIGRATION.md](PACKAGE_IDENTITY_MIGRATION.md) schedules rather than an edit.
+Each of the 63 rows is listed below with the reason it stayed, and file by file in the table before this
+one. None is text whose only job is to introduce the product; every one is either (i) an explanation of
+the upstream relationship, which is the attribution requirement, (ii) a technical identifier another
+component looks up, (iii) a factual statement about the machine or about upstream's own repositories, or
+(iv) part of the migration that [PACKAGE_IDENTITY_MIGRATION.md](PACKAGE_IDENTITY_MIGRATION.md) schedules
+rather than an edit.
 
 | repository | remaining C | why they are not defects |
 |---|---:|---|
-| `mori-os` | 24 | `README.md` (6) is the attribution prose itself and the acknowledgement that the desktop built from these repositories today is still upstream's; `REPOSITORY_MAP.md`, `docs/README.md` (4) and `docs/building.md`/`architecture.md` are lists and titles **of upstream's own documents**; `docs/LOCAL_DEVELOPMENT.md` (4) describes the development laptop, which really runs an installed Cutefish OS (`ID=cutefish`) — restating it as Mori would make the document false; `docs/PHASE4-BLUEPRINT.md` (3) and `docs/WEBSITE.md` (2) are open tasks written as "`cutefish-*` names are wrong here", i.e. the instruction not the branding; `docs/translating.md` tells translators to leave product names alone; `docs/LICENCES.md` lists package names; `scripts/check-docs.sh` is the gate that enforces this rule. |
-| `mori-packaging` | 9 | `-DCUTEFISH_ENABLE_XWAYLAND=ON`, `-DPORT=Cutefish`, the `xdg-desktop-portal-cutefish` dependency, the `project-map` pairing comment and `README.md`'s naming paragraph: all build- or package-level identifiers whose rename is exactly what the migration plan sequences. |
-| `mori-webkit` | 9 | upstream WebKit's own port machinery: `BPLATFORM_CUTEFISH`, `WTF_PLATFORM_CUTEFISH`, `PlatformEnableCutefish.h`, `OptionsCutefish.cmake` and the comments that name the port. They are the port's ABI inside a fork, and the README build command is a literal invocation. |
-| `mori-framework` | 8 | the README "Naming." paragraph and the CMake package names (`CutefishClients`, `CutefishFiles`, `CutefishPdf`) plus the include-path comments that explain `<cutefish/…>`. |
-| `mori-settings` | 4 | four comments describing the `os-release` compatibility switch — the code has to name both systems to explain which one it is looking at. |
-| `mori-toolkit` | 4 | comments naming sibling files (`CutefishTranslations.cmake`, `CutefishTranslationsCheck.cmake`) and two real runtime references: the `xdg-desktop-portal-cutefish` process and `fail/cutefish` marker path. |
-| `mori-documentation` | 3 | rows in a table of **upstream's** repositories (`cutefishos/cutefish`, `cutefishos.github.io`) — a factual record of where the content lives, and the reason the repository is a placeholder. |
-| `mori-files` | 3 | the same `os-release` compatibility comments as `mori-settings`, in the files that implement it. |
-| `mori-icon-theme` | 3 | the README naming/provenance paragraph and `Name=Cutefish` in `src/index.theme`: the theme directory label every existing user setting and `Inherits=` chain resolves through. |
-| `mori-computer-use` | 2 | the `XDG_CURRENT_DESKTOP` fallback value and the test fixture beside it — see §12. |
-| `mori-core` | 1 | `DesktopNames=Cutefish;` in the Wayland session entry. |
-| `mori-display-manager` | 1 | `User=cutefish`: the system account the display manager runs as, on every existing install. |
+| `mori-webkit` | 9 | upstream WebKit's own port machinery — `BPLATFORM_CUTEFISH`, `WTF_PLATFORM_CUTEFISH`, `PlatformEnableCutefish.h`, `OptionsCutefish.cmake` and the comments that name the port — plus `README.md`'s literal build invocation. They are the port's ABI inside a fork; renaming one is a port change, not a branding change. |
+| `mori-os` | 22 | `README.md` (6) is the attribution prose itself and the acknowledgement that the desktop built from these repositories today is still upstream's; `docs/README.md` (4) indexes **upstream's own documents** by their own titles; `docs/LOCAL_DEVELOPMENT.md` (5) describes the development laptop, which really runs an installed Cutefish OS (`ID=cutefish`) — restating that as Mori would make the document false; `docs/PHASE4-BLUEPRINT.md` (3) is open tasks written as "`cutefish-*` names are wrong here", i.e. the instruction, not the branding; `docs/WEBSITE.md` counts the mentions still to write; `docs/translating.md` tells translators to leave product names alone; `docs/LICENCES.md` lists package names; `scripts/check-docs.sh` is the gate that enforces this rule, and a gate whose own text is exempt from the rule is not a gate. |
+| `mori-framework` | 8 | the README "Naming." paragraph and the three CMake package names (`CutefishClients`, `CutefishFiles`, `CutefishPdf`) it explains, plus the four comments that document the installed include path `<cutefish/<module>/…>` — a path every client compiles against. |
+| `mori-packaging` | 5 | `-DCUTEFISH_ENABLE_XWAYLAND=ON`, `-DPORT=Cutefish`, the `xdg-desktop-portal-cutefish` dependency in `cutefish-desktop`'s `control`, and the README's two naming paragraphs. All are build- or package-level identifiers whose rename is exactly what the migration plan sequences (§8). |
+| `mori-toolkit` | 4 | two comments naming sibling CMake modules (`CutefishTranslations.cmake`) — a file path, not a product claim — and two naming real runtime objects: the `xdg-desktop-portal-cutefish` process and the `fail/cutefish` marker path. |
+| `mori-icon-theme` | 3 | the README naming paragraph, its `set … Cutefish` instruction, and `Name=Cutefish` in `src/index.theme`: the theme directory label that every existing user setting and `Inherits=` chain resolves through. |
+| `mori-computer-use` | 2 | the `XDG_CURRENT_DESKTOP` fallback value and the `vec!["Cutefish"]` fixture beside it — one coupled set with `DesktopNames=` and `OnlyShowIn=`, see §12. |
+| `mori-files` | 2 | the `os-release` compatibility comments in the file that implements it: the code has to name both systems to explain which one it is looking at. |
+| `mori-settings` | 2 | the same compatibility switch — one comment, and one `//` line above the About-page string that reports `ID=cutefish`. |
+| `mori-core` | 1 | `DesktopNames=Cutefish;` in the Wayland session entry, which is what makes an existing `OnlyShowIn=`/`NotShowIn=` configuration keep working. |
+| `mori-display-manager` | 1 | `User=cutefish`: the system account the display manager runs as on every existing install. |
+| `mori-documentation` | 1 | a row in a table of **upstream's** repositories (`cutefishos/cutefish`, `cutefishos.github.io`) — a factual record of where the content lives, and the reason this repository is still a placeholder. |
 | `mori-qt-plugins` | 1 | the README naming paragraph: `cutefish` is the platform-theme key Qt looks up. |
 | `mori-terminal` | 1 | a comment explaining that libghostty-vt is vendored under upstream's own library name. |
 | `mori-xdg-desktop-portal` | 1 | the README naming paragraph: `xdg-desktop-portal-cutefish` is the package name and `desktop_names` is a matching key. |
+
+63 rows across 15 repositories. Every repository that speaks to an end user is at **zero**: the
+compositor, the installer, the eight apps that still carried stale branding (calculator, calendar,
+clock, disk-utility, preview, system-monitor, text-editor, video-player) and `mori-screenshot`, which
+holds a README and nothing else. The remaining three of the 14 zeros are `.github`, `mori-boot-theme` and
+`mori-wallpapers` — and `.github` is worth naming, because its
+CI recipe, issue and pull-request templates and organisation profile were only scanned after the
+`/.git`-path bug described in §2 and §12: 30 rows there, A 1 / B 21 / D 8, **none** of them C.
 
 **Gates that were run**
 
 | gate | scope | result |
 |---|---|---|
-| full organisation re-scan with the same classifier, candidate trees | 29 repositories | 19,795 rows, 0 unclassified |
-| full organisation re-scan with the same classifier, implementation trees | 29 repositories | 18,602 rows, 0 unclassified |
+| full organisation re-scan with the same classifier, candidate trees | 29 repositories, 3,808 files holding at least one occurrence | 19,864 rows, 0 unclassified |
+| full organisation re-scan with the same classifier, implementation trees | 29 repositories | 18,671 rows, 0 unclassified |
 | removed-line accounting | every line deleted by the 22 branches | 1,274 of 1,274 matched an inventory row; **0 unexpected deletions** |
+| appeared-line accounting | every line the branches added that names the upstream product | 81 rows, every one traced: 76 in `PHASE35-ACTION-LOG.md`, 4 in `PHASE3-ACTION-LOG.md`, 1 comment in `mori-settings` |
 | `msgfmt -c --check` | all 408 `.po`/`.pot` files in the organisation | **0 hard failures** |
 | catalogue bug-address audit | all 408 files | 408 point at a `Morii-OS` repository, 0 at upstream |
 | stale-`msgid` audit after the resync | installer, settings, core | 0 stale strings in installer and core; 1 in settings, deliberately kept as a B licence notice (§9) |
 | `cmake -P CutefishTranslationsUpdate.cmake` twice on a scratch domain | mori-toolkit | header preserved on run 1, no-op on run 2, output matches the committed `.pot` |
 | grep for assertions on every changed string | mori-compositor, mori-core, mori-framework, mori-computer-use, mori-terminal | 1 assertion found and moved with its string; the rest of the `"Cutefish-"+name` hits are self-contained fixtures |
-| Actions runs on the identity branches | 19 repositories with a workflow | see the table below |
+| Actions runs on the identity branches | 19 repositories with a workflow, plus this `mori-os` documentation run | see the table below |
 | `mori-os/scripts/check-docs.sh` | this repository's documents, links, anchors, first-line identity rule | `ok: 21 documents, links and anchors resolve (5 structural note(s))` |
 
 Five structural notes, not failures: four were already there, and the fifth is this report's own fenced
@@ -637,6 +656,7 @@ of implying a green tick that does not exist.
 | `mori-wallpapers` | — | no run | — | not changed by this pass |
 | `mori-boot-theme` | — | no run | — | not changed by this pass |
 | `.github` | — | no run | — | not changed by this pass |
+| `mori-os` | 9 | [`51892591844`](https://github.com/Morii-OS/mori-os/actions/runs/51892591844) | Documentation / check: success | no `ctest`: this repository's gate is `scripts/check-docs.sh`, which the job ran over 21 documents |
 
 `ran` counts the `N/M Test #K:` lines ctest prints; `passed` counts the lines ending `Passed`. Where
 `ran` is one above `passed` the difference is a case ctest reported as skipped or as "Compiled, not
@@ -644,9 +664,10 @@ tested", not a failure — the job conclusion column is authoritative. Nine repo
 `ctest` output at all beyond what is shown, and `mori-icon-theme` is an asset repository whose job
 configures and installs without a test step.
 
-Aggregate read off these logs: **18 of the 19 runs that exist are green**, one failed, and the logs of
-the nineteen jobs contain 2,446 `ctest` result lines of which **2,440 ended `Passed`** and one is the
-`mori-clock` failure above. **No failure on this branch was caused by an identity change**; §12 item 7
+Aggregate read off these logs: **19 of the 20 runs that exist are green**, one failed. The nineteen
+component jobs contain 2,446 `ctest` result lines of which **2,440 ended `Passed`** and one is the
+`mori-clock` failure above; the twentieth run is this repository's documentation gate and has no tests
+to count. **No failure on this branch was caused by an identity change**; §12 item 7
 gives the measured mechanism of the one that happened, with a control run of the base commit dispatched
 at the same wall-clock hour to separate the two explanations.
 
@@ -659,7 +680,7 @@ needed a control run, and no run was re-triggered to turn a result green.
 
 ## 12. Unexpected references
 
-Ten things this pass found that were not in the brief, each with what was done about it.
+Eleven things this pass found that were not in the brief, each with what was done about it.
 
 1. **The earlier branding never reached the translations.** 408 stale `msgid` lines in 72 catalogue
    files, invisible in `src/`, invisible in a README, and the reason a Polish or Japanese user still saw
@@ -703,7 +724,7 @@ Ten things this pass found that were not in the brief, each with what was done a
 8. **Vendored third-party content holds most of the remaining occurrences.** 13,202 A rows, of which
    `mori-compositor` (3,995) and `mori-webkit` (674) are the largest; 12 files over 2 MB — all vendored
    blobs (`pdf.worker.mjs`, ANGLE/Skia/VK-CTS data, `UnicodeData.txt`) — were excluded by the scanner's
-   size rule rather than inspected, and are listed by name in `post2-inventory.json`.
+   size rule rather than inspected, and are listed by name in `final8-post.json`.
 9. **Nine file *names* still carry the upstream word**, which no text search reports:
    `src/apps/scalable/cutefish-{clock,music,overview,preview,voice-memos,application-plate}.svg` and
    `links/apps/scalable/cutefish-{calculator,screenshot,videoplayer}.svg` in `mori-icon-theme`. They are
@@ -713,6 +734,22 @@ Ten things this pass found that were not in the brief, each with what was done a
     `dpkg-divert --package cutefish-release`, so a naive rename leaves an orphaned divert that survives
     the package that asked for it. Found while auditing packages; written up in
     [PACKAGE_IDENTITY_MIGRATION.md §7](PACKAGE_IDENTITY_MIGRATION.md).
+
+11. **The scanner had a bug that hid 25 repositories' CI.** Its path filter skipped anything containing
+    `/.git`, and `.github` contains `/.git` — so every repository's CI configuration, its issue and
+    pull-request templates and the organisation profile were outside the inventory while the totals
+    claimed all 29 repositories. Found by re-deriving the per-repository totals from the row file instead
+    of trusting the summary, fixed to exclude only a directory named exactly `.git`, and both passes were
+    then re-run from scratch. `.github` contributes 30 rows (A 1, B 21, D 8, **C 0**), which were missing
+    from both scans equally, so no removal or addition in this report was produced by the blind spot. The
+    three classifier rules added in the same round — comments that state provenance are B, an enumerated
+    component or binary name is D, a "built on Cutefish" sentence is B — were checked row by row on both
+    trees, and they move rows identically on each side, which is why the removed and appeared counts are
+    the same before and after the change. A pass that cannot see the CI of the repositories it is auditing
+    is not an audit; recorded here rather than quietly corrected. What the re-run did change is the
+    candidate side of `mori-os`: the first passes could not check its `cand` out (a local edit was in the
+    way) and silently measured the same tree twice, which is why its 80 action-log rows appear as
+    additions here and as nothing at all there.
 
 
 ## 13. What is still open, and who has to decide it
@@ -750,13 +787,13 @@ Owner-only items, none of which this pass could act on:
 
 ```shell
 # the classifier, and the two scans that produce the before/after tables
-python3 identity-inventory.py     # /root/work/id      -> base branches, 19,825 rows
-bash     scan-twice.sh            # /root/work/merged  -> cand, then implementation, one rule set
-                                  # hold/cand2-occurrences.tsv, hold/post2-occurrences.tsv
+python3 identity-inventory.py     # /root/work/id      -> PR bases, an independent 19,825-row scan
+bash     scan-pass.sh final8      # /root/work/merged  -> HEAD, then cand, one rule set, 29 repositories
+                                  # hold/final8-post.tsv (18,671), hold/final8-cand.tsv (19,864)
 
 # every number in this report comes out of those two files
 python3 make-report-tables.py     # tables/{BEFORE,AFTER,CRULES,IMPLEMENTED,RETAINED}.md
-python3 fill-report.py <ci-runs.md> <ci-tests.md>   # assembles this file
+python3 fill-report.py            # assembles this file from tables/*.md and the prose skeleton
 
 # catalogue validity: 408 files, expected 0 failures
 for po in $(git ls-files 'po/*.po' 'po/*.pot'); do msgfmt -c --check "$po" -o /dev/null; done
