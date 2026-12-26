@@ -383,11 +383,44 @@ SIGPIPE while still writing a 50 000-line listing, and a file that *is* in the i
 as missing. `collect-artifacts.sh` reads the volume descriptor fields it needs from the same extracted
 squashfs rather than by piping, for the same reason.
 
+## The live-build rehearsal
+
+`PHASE4-ISO-BUILD.md` carries the measurements; what belongs here is what the rehearsal was for
+and what it cost. The question was narrow — can this host, with no loop devices and no
+`isohybrid`, produce a hybrid image that boots at all — because the alternative is discovering
+the answer at the end of a desktop build. It could: 881,852,416 bytes, El Torito plus isohybrid
+MBR plus GPT, an EFI loader, `filesystem.squashfs`, 257 packages in its own database.
+
+Running `check-iso.sh` against a real live-build image for the first time then produced two
+false results in the script, which is the reason for doing a rehearsal at all:
+
+- the boot-option checks read `isolinux.cfg`. Both live-build's generated one and Mori's own
+  `iso/config/bootloaders/isolinux.cfg` are a four-line wrapper whose content is `include
+  menu.cfg`; the append lines are in `live.cfg`. Four checks therefore failed on every image,
+  including one that was configured correctly.
+- the options were matched as substrings. `username=mori` was satisfied by the rehearsal's
+  `username=morilive`, `hostname=mori` by `hostname=mori-test`, and `splash` both by
+  `nosplash` on the failsafe entry and by `menu background splash.png` in `stdmenu.cfg`. Had the
+  first problem not existed, these four checks would have been silently green on an image that
+  does not set them.
+
+The fix searches every `.cfg` under `/isolinux`, restricts the match to `append` lines (kernel
+command lines, for grub: `linux`/`module` lines), and anchors each option to a word boundary.
+Both halves were then shown to work: the rehearsal image still fails `username=mori`,
+`hostname=mori` and `splash` — correctly, because it has none of them — and a fixture with
+`append boot=live components quiet splash username=mori hostname=mori` passes all four.
+
+The artifact tools were run end-to-end against the same image, which is the only way to know
+they work before there is a real image to feed them: 8 artifacts, and on the image's own 257
+packages the dependency checker reports **611 relations checked, 0 unsatisfied**. That relation
+count was re-derived from the status file with a separate one-pass script and agrees exactly,
+so the checker is not skipping work; and `built_by_mori` is 0 for this image, which is right,
+because the rehearsal installed nothing from a Mori archive.
+
 ## Still open at the time of writing
 
 - No Mori archive has been published, no ISO has been built, and no VM has been booted with a Mori
-  image. `PHASE4-VM-VALIDATION.md` §5 stays empty of results until that happens; the rehearsal build
-  described above proves the toolchain can produce a hybrid image, not that Mori's does.
+  image. `PHASE4-VM-VALIDATION.md` §5 stays empty of results until that happens.
 - The icon-theme directory rename (`/usr/share/icons/Cutefish` → `Mori`, five repositories) is
   deliberately deferred until after the first successful boot, so that a boot failure has one
   fewer cause to search through.

@@ -143,14 +143,51 @@ echo "== the boot entries =="
 # The append line is where the live system's username and hostname are set. Everything downstream -
 # autologin, the session, the installer's own idea of who is asking - reads these, and a wrong value
 # here looks exactly like a broken display manager when the machine is booted.
+#
+# Which file that line is in has to be measured rather than assumed. `isolinux.cfg` - both the one
+# live-build generates and the one Mori ships under iso/config/bootloaders - is a four-line wrapper
+# whose only content is `include menu.cfg`; the labels and appends live in `menu.cfg`. Grepping
+# isolinux.cfg alone fails on every real image, which is what happened when this script was run
+# against a live-build build for the first time. So the whole isolinux config set is extracted and
+# searched, and the report says which file carried each option.
 mkdir -p "$work/boot"
-for cfg in /isolinux/isolinux.cfg /boot/grub/grub.cfg /boot/grub/i386-pc/grub.cfg; do
+
+# Each option is matched as a whole word, and only on a line that passes options to the kernel.
+# Both halves of that were learned from the rehearsal image. Matching "username=mori" as a plain
+# substring is satisfied by "username=morilive"; matching "splash" anywhere is satisfied by
+# `menu background splash.png` in stdmenu.cfg and by `nosplash` on the failsafe append line. Each
+# of those is the same defect as reading the wrong PVD offset: the string is found, and it is not
+# the thing being asserted.
+opts=('boot=live' 'username=mori' 'hostname=mori' 'splash')
+opt_re () { printf '(^|[[:space:]])%s([[:space:]]|$)' "$1"; }
+iso_get /isolinux "$work/boot/isolinux"
+isolinux_cfgs=("$work"/boot/isolinux/*.cfg)
+if [[ -e ${isolinux_cfgs[0]:-} ]]; then
+  for want in "${opts[@]}"; do
+    hit=$(grep -lE "^[[:space:]]*append.*$(opt_re "$want")" "${isolinux_cfgs[@]}" 2>/dev/null \
+          | xargs -r -n1 basename | tr '\n' ' ' || true)
+    if [[ -n $hit ]]; then ok "isolinux carries $want (in $hit)"; else bad "no isolinux config carries $want"; fi
+  done
+  if grep -qi 'cutefish' "${isolinux_cfgs[@]}"; then
+    bad "isolinux config names cutefish: $(grep -ril 'cutefish' "${isolinux_cfgs[@]}" | xargs -r -n1 basename | tr '\n' ' ')"
+  else
+    ok "isolinux config names no cutefish"
+  fi
+else
+  bad "no isolinux configuration in the image, so it cannot boot in BIOS mode"
+fi
+
+for cfg in /boot/grub/grub.cfg /boot/grub/i386-pc/grub.cfg; do
   if have "$cfg"; then
     f="$work/boot/$(basename "$cfg")"
     iso_get "$cfg" "$f"
     if [[ -f $f ]]; then
-      for want in 'boot=live' 'username=mori' 'hostname=mori' 'splash'; do
-        if grep -q -- "$want" "$f"; then ok "$(basename "$cfg") carries $want"; else bad "$(basename "$cfg") does not carry $want"; fi
+      for want in "${opts[@]}"; do
+        if grep -qE "^[[:space:]]*(linux|module)[[:space:]].*$(opt_re "$want")" "$f"; then
+          ok "$(basename "$cfg") carries $want"
+        else
+          bad "$(basename "$cfg") does not carry $want"
+        fi
       done
       if grep -qi 'cutefish' "$f"; then bad "$(basename "$cfg") names cutefish"; else ok "$(basename "$cfg") names no cutefish"; fi
     else

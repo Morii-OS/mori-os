@@ -39,3 +39,6 @@
 # final report. Those files are the phase deliverable, so they need to be visible to
 # git add without -f, which previously hid PHASE4-ARCHITECTURE.md from git status.
 !/PHASE4-*.md
+
+# Python bytecode from the image tools; the scripts are the artifact, not their caches.
+__pycache__/
