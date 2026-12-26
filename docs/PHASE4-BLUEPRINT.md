@@ -17,8 +17,29 @@ So that nobody redoes it:
 
 - **Mori owns its CI.** 21 repositories build through reusable workflows in
   `Morii-OS/.github` against Mori sources; the recipes no longer come from
-  `cutefishos/.github`. Twenty finished jobs, all green, 2,406 tests passed, 0 failed,
-  0 skipped. Evidence per repository is posted on each pull request.
+  `cutefishos/.github`. Twenty-one dispatched runs, all green: 2,449 tests passed, 0
+  failed, 0 skipped — twenty of them from the shared-recipe rollout (2,406) and
+  `mori-calculator` separately (run 51816994005, job 160194907649, 43 tests). Each README
+  change was then dispatched through the same build: 21 runs, all green. There were 25
+  README pull requests, and the four that produced no run do not share a reason:
+  `mori-webkit` and `mori-computer-use` have code but deliberately no shared-recipe stub
+  (§2.4); `mori-documentation` contains `README.md` and nothing else, so there is nothing
+  to compile; and `mori-packaging` does own Mori workflows (`build.yml`, `iso.yml`,
+  `pages.yml`) that simply never trigger on `pull_request` — only push to `main`, schedule
+  and dispatch — so a README change there starts no run. Each of those pull requests says
+  which of these it is, rather than implying a test it does not run. Evidence per
+  repository is posted on each pull request.
+- **The vendored fetches log what they did.** `mori-toolkit#3` and `mori-framework#3`
+  give `fetch-skia.sh` and `fetch-pdfium.sh` a second source, a completeness check and
+  visible provenance; runs 51829140574 (job 160233637598, 765 tests) and 51829154206 (job
+  160233681821, 198 tests) each printed a cache miss, a fetch from the named host and a
+  `got <sha>` line, so the trees arrived rather than being assumed. That is the component
+  pipeline only. Packaging still builds `main` of each project — run 51842616029 resolved
+  `cutefish-toolkit ffbc7e7` and `cutefish-framework 9c61873`, which are both the current
+  `main` heads — so its `Fetch Skia` and `Fetch PDFium` steps printed **no output at all**,
+  in 7.2 s and 10.5 s on amd64 and 4.9 s and 11.1 s on arm64: `main`'s script clones
+  `--quiet` and trusts the result. Packaging gets the second host, the completeness check and
+  the provenance line only once both pull requests merge.
 - **Packaging licences are complete.** 26 `debian/copyright` files in DEP-5 format on
   `mori/packaging-identity`, including Skia (`third_party/skia/*`, BSD-3-Clause) and
   the OFL-1.1 test fonts.
@@ -135,8 +156,10 @@ it is merged the ISO build can still be talked into using an upstream archive.
 `mori-packaging`'s own repository do not carry a `mori/ci-owns-build` PR. The shared
 recipe in `.github` builds CMake/Ninja projects; computer-use is Cargo/Rust, WebKit is
 a multi-hour native build already covered by `debian/ci/build-webkit.sh` in
-mori-packaging, and the last two are empty. Phase 4 gives computer-use its own
-workflow and leaves the empty repositories alone.
+mori-packaging, and `mori-documentation` and `mori-screenshot` contain a `README.md` and
+no code at all. mori-packaging is the odd one out: it has its own Mori workflows, they
+just do not run on pull requests. Phase 4 gives computer-use its own
+workflow and leaves the README-only repositories alone.
 
 ## 3. Version and changelog policy — the decision that blocks releases
 
@@ -189,24 +212,50 @@ not a build and a skipped job is not a success.
 **Builds**
 
 - [ ] Every component package built for amd64 **and** arm64 by Mori CI from
-      `Morii-OS/*` sources, in one run, with run and job IDs recorded.
+      `Morii-OS/*` sources, in one run, with run and job IDs recorded. Run 51816851269
+      did exactly that — 71 binary packages per architecture, jobs 160220102027 (amd64,
+      17:52:41→18:40:11Z) and 160220102040 (arm64, 17:52:43→18:33:01Z), with no
+      `Cache restored from key` line in either log. It still cannot be ticked: the
+      condition is a release build from `main`, and that chain is unmerged.
 - [ ] `Build the released packages` green — not skipped — in every job that has it. It
       was green in exactly one of 20 runs (mori-terminal), which is the proof this
       line cannot be ticked by assumption.
 - [ ] The Skia and PDFium fetches succeeded from Mori's own mirror or with recorded
-      retries; no build depended on a single fetch that happened to work.
-- [ ] WebKit built on both architectures. Today that is true once: run 51814728666,
-      jobs 160187761703 (arm64, 16:29:53→17:45:35Z) and 160187761726 (amd64,
-      16:29:51→17:49:37Z), both with `Build` and `Upload packages` green.
+      retries; no build depended on a single fetch that happened to work. Half of this is
+      done and half is not: each script now walks two hosts with a retry budget and a
+      completeness check (`MORI_SKIA_URLS` = `skia.googlesource.com` then
+      `github.com/google/skia`; `MORI_PDFIUM_URLS` = `pdfium.googlesource.com` then
+      `github.com/chromium/pdfium`), and both were seen logging a real fetch. Those are
+      still Google's and Chromium's own servers: **Mori has no mirror**, so the
+      `MORI_*_URLS` override has never pointed anywhere a person operates. The
+      `skia-trixie-*` cache keys also show that a framework run fetches with whatever
+      `mori-toolkit`'s default branch says, so the hardened script reaches `mori-framework`
+      only once `mori-toolkit#3` merges.
+- [ ] WebKit built on both architectures. Twice now: run 51814728666, jobs 160187761703
+      (arm64, 16:29:53→17:45:35Z) and 160187761726 (amd64, 16:29:51→17:49:37Z), and run
+      51816851269, jobs 160220102036 (arm64, 17:52:43→19:06:40Z) and 160220101998 (amd64,
+      17:52:41→20:02:35Z) — each after `Cache not found for input keys: webkit-…`, and
+      each uploading `webkit-<arch>` (79,490,974 and 82,112,015 bytes).
 
 **Archive**
 
 - [ ] `apt-get install cutefish-desktop` — the metapackage keeps its upstream
       package name, which is a compatibility requirement, not an unfinished rename —
       resolves in a clean trixie chroot from the Mori archive alone, with no upstream
-      host in any `.list` or `.sources` file.
+      host in any `.list` or `.sources` file. This has been done against a **CI** archive:
+      run 51816851269's `Install amd64` (job 160270205302) and `Install arm64` (job
+      160270205318) each started a clean `debian:trixie` container, installed the 27
+      packages the index offered — 783 and 776 packages including dependencies — and
+      required `dpkg --audit` to print nothing and `apt-get check` to pass. What is left
+      is the same thing from the published archive rather than a workflow artifact.
 - [ ] `Release` signed; the published fingerprint equals `MORI_FINGERPRINT`;
-      `debsig-verify` accepts a package.
+      `debsig-verify` accepts a package. Nothing today is signed: the CI index has no
+      `InRelease` (apt logged `Ign:1 file:/repo trixie-nightly InRelease`), so that run
+      took `signed=trusted=yes` rather than `signed-by=/repo/mori.asc` — the branch is at
+      `build.yml:531-535` on `mori/test-status`, and the measured run 51816851269 built
+      head `2f1fff7`, where the same branch still named the keyring `cutefish.asc`.
+      Signature verification is not switched off by anyone: it turns itself on the moment
+      Mori has a key, which is §7.2 item 4.
 - [ ] Source packages present for every binary published.
 
 **Image**
@@ -225,7 +274,8 @@ not a build and a skipped job is not a success.
 
 **Tests**
 
-- [ ] The 2,406 passing tests still pass, and the two repositories that reported
+- [ ] The 2,449 passing tests still pass (2,406 across the twenty rollout runs plus
+      `mori-calculator`'s 43), and the two repositories that reported
       `No tests were found!!!` (mori-icon-theme, mori-wallpapers) either have a real
       validation step or are recorded as data-only packages rather than silently
       counting as tested.
@@ -328,7 +378,13 @@ they are all authority or money.
 
 - `mori-icon-theme` and `mori-wallpapers` run a CMake test target that contains no
   tests; give them an asset validator, or their CI green means "it configured".
-- The fetch scripts have no retry budget, no checksum and no second source (§5).
+- The fetch scripts have a retry budget, two hosts and a completeness check now
+  (`mori-toolkit#3`, `mori-framework#3`), which is what §5's fetch line was asking for.
+  Two things remain. `fetch-pdfium.sh`'s `fetch_folder` path — the gitiles API used for
+  dependency directories — logs nothing and does not append the serving host to
+  `pdfium-deps/hosts`, so provenance there is still weaker than for the tree itself. And
+  `build-component.yml` clones `mori-toolkit`'s **default branch** for the fetch scripts,
+  so until `mori-toolkit#3` merges, framework runs keep fetching with the old script.
 - `mori-calculator`'s test labels are missing a `timing` label the shared recipe
   expects, so its timing report prints nothing.
 - The generator for the per-project test list used tabs as IFS fields, which shifted
