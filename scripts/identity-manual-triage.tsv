@@ -1,0 +1,134 @@
+repo	path	line	category	rule	note
+mori-compositor	CMakeLists.txt	880	C	cmake-option-help	Build-time option help naming the product; developer-facing identity text.
+mori-compositor	CMakeLists.txt	891	C	cmake-option-help	Build-time option help naming the product; developer-facing identity text.
+mori-compositor	protocols/cutefish-computer-control-v1.xml	5	B	prose-provenance	Design-provenance sentence in an interface description; keep as history.
+mori-compositor	protocols/cutefish-surface-blur-v1.xml	5	B	prose-provenance	Design-provenance sentence in an interface description; keep as history.
+mori-compositor	tools/run-vt-test.sh	266	D	qt-logging-category	Qt logging category filter matched against compiled-in category names.
+mori-compositor	src/compositor/output.h	59	C	output-display-name	Fallback monitor name shown in display settings.
+mori-compositor	src/backend/headless/headless_backend.cpp	27	C	output-display-name	Headless backend monitor name shown in display settings and tests.
+mori-compositor	src/backend/headless/headless_backend.cpp	38	C	output-display-name	Headless backend monitor name shown in display settings and tests.
+mori-compositor	src/switcher/switcher_view.cpp	333	D	icon-theme-default	Default icon theme name; must match the installed theme directory.
+mori-compositor	src/shell/shell.cpp	47	D	icon-theme-default	Default icon theme name; must match the installed theme directory.
+mori-compositor	src/shell/shell.cpp	76	D	icon-theme-default	Default icon theme name; must match the installed theme directory.
+mori-compositor	src/xwayland/xwm.cpp	994	D	x11-wm-name	Reported as the X window manager name; clients may match on it.
+mori-compositor	src/core/look.cpp	327	D	user-data-path	Per-user look directory under XDG data home.
+mori-compositor	src/core/preferences.cpp	24	D	user-config-path	Root of the desktop's configuration tree.
+mori-compositor	src/shell/screenshot/screen_recording.cpp	54	D	record-identifier	Identifier handed to the recording helper process.
+mori-compositor	src/shell/clipboard/clipboard_store.cpp	173	D	user-data-path	Clipboard history store directory.
+mori-compositor	src/shell/notification/notification_images.cpp	69	D	user-cache-path	Notification image cache directory.
+mori-compositor	src/shell/wallpaper/wallpaper_cache.cpp	183	D	user-cache-path	Wallpaper cache directory.
+mori-compositor	src/wayland/protocol_globals.h	53	A	internal-symbol	Wrapper class for the cutefish_shell global; not protocol-visible.
+mori-compositor	src/wayland/protocol_globals.h	147	A	internal-symbol	Wrapper class for the cutefish_shell global; not protocol-visible.
+mori-compositor	src/wayland/protocol_globals.cpp	258	A	internal-symbol	Wrapper class for the cutefish_shell global; not protocol-visible.
+mori-compositor	src/wayland/protocol_globals.cpp	259	A	internal-symbol	Wrapper class for the cutefish_shell global; not protocol-visible.
+mori-compositor	src/wayland/protocol_globals.cpp	260	A	internal-symbol	Wrapper class for the cutefish_shell global; not protocol-visible.
+mori-compositor	src/wayland/protocols/cutefish_shell.h	20	A	internal-symbol	Version constant for the protocol, not the protocol name.
+mori-compositor	src/wayland/protocols/cutefish_shell.h	22	A	internal-symbol	Wrapper class name; the wire interface name is covered by the XML.
+mori-compositor	src/wayland/protocols/cutefish_shell.h	25	A	internal-symbol	Wrapper class name; the wire interface name is covered by the XML.
+mori-compositor	src/wayland/protocols/cutefish_shell.h	26	A	internal-symbol	Wrapper class name; the wire interface name is covered by the XML.
+mori-compositor	src/wayland/protocols/cutefish_shell.h	27	A	internal-symbol	Wrapper class name; the wire interface name is covered by the XML.
+mori-compositor	src/wayland/protocols/cutefish_shell.h	38	A	internal-symbol	Factory function name; internal linkage only.
+mori-compositor	src/wayland/protocols/cutefish_shell.cpp	254	A	internal-symbol	Wrapper class name; the wire interface name is covered by the XML.
+mori-compositor	src/wayland/protocols/cutefish_shell.cpp	290	A	internal-symbol	Wrapper class name; the wire interface name is covered by the XML.
+mori-compositor	src/wayland/protocols/cutefish_shell.cpp	300	A	internal-symbol	Version constant for the protocol, not the protocol name.
+mori-compositor	src/wayland/protocols/cutefish_shell.cpp	310	A	internal-symbol	Wrapper class name; the wire interface name is covered by the XML.
+mori-compositor	src/wayland/protocols/cutefish_shell.cpp	317	A	internal-symbol	Factory function name; internal linkage only.
+mori-compositor	src/wayland/protocols/cutefish_shell.cpp	320	A	internal-symbol	Version constant for the protocol, not the protocol name.
+mori-compositor	src/wayland/protocols/foreign_toplevel_list.cpp	172	D	protocol-field-value	Toplevel identifier sent over the foreign-toplevel protocol.
+mori-compositor	src/session/sleep_lock.cpp	89	C	logind-inhibitor-who	Inhibitor "who" string shown by systemd-inhibit and logind.
+mori-compositor	src/session/power_button.cpp	81	C	logind-inhibitor-who	Inhibitor "who" string shown by systemd-inhibit and logind.
+mori-toolkit	protocols/cutefish-surface-blur-v1.xml	5	B	prose-provenance	Design-provenance sentence in an interface description; keep as history.
+mori-toolkit	src/ui/file_chooser.cpp	208	D	portal-token-prefix	Prefix of the file-chooser portal restore token.
+mori-toolkit	src/ui/theme.h	43	D	icon-theme-default	Default icon theme name; must match the installed theme directory.
+mori-toolkit	src/ui/window_restore.cpp	23	D	process-name-prefix	Prefix matched against running process names to pick restorable windows.
+mori-toolkit	src/ui/thumbnail_cache.cpp	224	D	cache-subdirectory	Thumbnail failure marker directory.
+mori-toolkit	src/base/paths.cpp	70	D	user-config-path	Location of per-application config files.
+mori-toolkit	src/base/desktop_entry.cpp	232	D	session-identifier	Fallback value for the current-desktop environment variable.
+mori-framework	clients/CutefishClientsConfig.cmake.in	6	D	cmake-package-config	Variable names produced by find_package(CutefishClients).
+mori-framework	clients/CutefishClientsConfig.cmake.in	10	D	cmake-package-config	Variable names produced by find_package(CutefishClients).
+mori-framework	clients/CutefishClientsConfig.cmake.in	12	D	cmake-package-config	Variable names produced by find_package(CutefishClients).
+mori-framework	files/thumbnails/thumbnail_cache.cpp	406	D	cache-subdirectory	Thumbnail failure marker directory.
+mori-core	vdagentd/cutefish-vdagentd.service.in	12	D	systemd-runtime-directory	Runtime directory name shared with the socket path.
+mori-core	cutefish-services/appearance/fontconfig_template.h.in	2	A	raw-string-delimiter	Raw-string delimiter chosen to avoid collisions; not a name.
+mori-core	cutefish-services/appearance/thememanager.cpp	55	D	icon-theme-default	Default icon theme name; must match the installed theme directory.
+mori-core	cutefish-services/appearance/thememanager.cpp	424	D	icon-theme-default	Default GTK icon theme name written into settings.ini.
+mori-core	cutefish-services/power/displaypolicy.cpp	608	C	logind-inhibitor-who	Inhibitor "who" string shown by systemd-inhibit and logind.
+mori-core	cutefish-services/power/displaypolicy.cpp	609	C	logind-inhibitor-why	Inhibitor reason text shown by systemd-inhibit and logind.
+mori-core	session/processmanager.cpp	210	C	user-facing-message	Composed into a diagnostic shown to the user when the session is wrong.
+mori-display-manager	data/cutefish-dm-session	5	A	shell-function-name	Local helper function inside one script.
+mori-display-manager	data/cutefish-dm-session	16	D	session-identifier	Compares the desktop name chosen by the display manager.
+mori-display-manager	data/cutefish-dm-session	21	A	shell-function-name	Local helper function inside one script.
+mori-files	src/core/config.cpp	28	A	internal-symbol	Function name testing which desktop is running.
+mori-files	src/core/config.cpp	36	D	os-release-id	Value compared against ID= in os-release.
+mori-files	src/core/config.cpp	46	A	internal-symbol	Local cache variable.
+mori-files	src/core/config.cpp	47	A	internal-symbol	Local cache variable.
+mori-files	src/core/config.cpp	50	A	internal-symbol	Function name testing which desktop is running.
+mori-files	src/core/config.cpp	55	A	internal-symbol	Function name setting which desktop is running.
+mori-files	src/core/lister.cpp	77	A	internal-symbol	Call site of the desktop test.
+mori-files	src/core/config.h	17	A	internal-symbol	Declaration of the desktop test.
+mori-files	src/core/config.h	19	A	internal-symbol	Declaration of the desktop setter.
+mori-files	src/model/places.cpp	100	A	internal-symbol	Call site of the desktop test.
+mori-files	src/app/application.cpp	225	A	internal-symbol	Call site of the desktop test.
+mori-settings	src/main.cpp	21	C	help-or-banner-text	Product name printed in the command-line help.
+mori-settings	src/pages/icontheme/iconthemepage.cpp	88	D	icon-theme-default	Fallback icon theme name shown in the theme picker.
+mori-settings	src/pages/about/aboutinfo.h	16	A	os-release-id-value	Comment stating the two os-release names the test below accepts; both must stay so the About page recognises an inherited install and a Mori one.
+mori-settings	src/pages/about/aboutinfo.h	17	A	internal-symbol	Declaration of the os-release desktop test.
+mori-settings	src/pages/about/aboutinfo.cpp	63	A	internal-symbol	Function name testing which desktop is running.
+mori-settings	src/pages/about/aboutinfo.cpp	65	D	os-release-id	Value compared against ID= in os-release.
+mori-settings	src/pages/about/aboutpage.cpp	48	C	about-page-name	The product name label on the About page.
+mori-settings	src/pages/about/aboutpage.cpp	53	A	internal-symbol	Call site of the desktop test.
+mori-settings	src/pages/network/common/networklist.cpp	34	A	test-fixture	Demo SSID in the network preview model.
+mori-terminal	src/settingsdialog.cpp	207	C	preview-sample-text	Example prompt shown in the colour-preview sample.
+mori-clock	src/pagecontext.cpp	43	D	user-data-path	Per-user data directory for the clock app.
+mori-installer	daemon/keepawake.cpp	42	C	logind-inhibitor-who	Inhibitor "who" string shown by systemd-inhibit and logind.
+mori-installer	daemon/installjob.cpp	240	D	installed-volume-identity	Written into the installed system's configuration.
+mori-installer	daemon/installjob.cpp	280	D	installed-volume-label	Filesystem label written to the installed disk.
+mori-os	scripts/check-docs.sh	100	A	lint-rule	The documentation linter's own detection pattern.
+mori-os	scripts/check-docs.sh	101	A	lint-rule	The documentation linter's own failure message.
+mori-xdg-desktop-portal	CMakeLists.txt	2	D	executable-name	CMake project name that becomes the installed binary name.
+mori-xdg-desktop-portal	CMakeLists.txt	70	D	executable-name	add_executable target installed into libexec.
+mori-xdg-desktop-portal	CMakeLists.txt	71	D	executable-name	Target name of the installed binary.
+mori-xdg-desktop-portal	CMakeLists.txt	72	D	executable-name	Target name of the installed binary.
+mori-xdg-desktop-portal	CMakeLists.txt	81	D	executable-name	Install rule for the binary.
+mori-xdg-desktop-portal	data/xdg-desktop-portal-cutefish.service.in	9	D	systemd-service-execpath	Path of the portal binary in the unit.
+mori-xdg-desktop-portal	data/org.freedesktop.impl.portal.desktop.cutefish.service.in	3	D	systemd-service-execpath	Path of the portal binary in the unit.
+mori-xdg-desktop-portal	src/screencastportal.cpp	37	D	portal-restore-data	Key persisted in the portal restore data.
+mori-xdg-desktop-portal	src/screencastportal.cpp	46	D	portal-restore-data	Key persisted in the portal restore data.
+mori-xdg-desktop-portal	src/main.cpp	85	C	user-facing-message	Log text naming the product.
+mori-qt-plugins	platformtheme/hintsettings.cpp	19	D	icon-theme-default	Default icon theme handed to Qt applications.
+mori-qt-plugins	platformtheme/hintsettings.cpp	44	D	user-config-path	Per-user services configuration file.
+mori-qt-plugins	platformtheme/cutefish-platformtheme.json	2	D	qt-platformtheme-key	Key matched against QT_QPA_PLATFORMTHEME.
+mori-qt-plugins	platformtheme/filedialoghelper.cpp	167	D	portal-token-prefix	Prefix of the file-dialog portal restore token.
+mori-computer-use	protocols/cutefish-computer-control-v1.xml	5	B	prose-provenance	Design-provenance sentence in an interface description; keep as history.
+mori-computer-use	src/main.rs	56	C	agent-instructions	Text describing the product to the model and to anyone reading --help.
+mori-computer-use	src/apps.rs	164	C	fallback-desktop-name	Fallback desktop name reported to the caller.
+mori-computer-use	src/apps.rs	285	C	fallback-desktop-name	Fallback desktop name reported to the caller.
+mori-webkit	Source/cmake/WebKitCommon.cmake	76	A	port-name-list-entry	Name of the WebKit port inside the build system.
+mori-webkit	Source/cmake/WebKitCommon.cmake	103	A	port-name-list-entry	Conditional on the build-system port name.
+mori-webkit	Source/cmake/OptionsCommon.cmake	287	A	port-name-list-entry	Conditional on the build-system port name.
+mori-webkit	Source/WebKit/UIProcess/cutefish/CutefishWebView.h	38	A	internal-symbol	Port-internal class name.
+mori-webkit	Source/WebKit/UIProcess/cutefish/CutefishWebView.h	39	A	internal-symbol	Port-internal class name.
+mori-webkit	Source/WebKit/UIProcess/cutefish/CutefishWebView.h	93	A	internal-symbol	Port-internal class name.
+mori-webkit	Source/WebKit/UIProcess/cutefish/CutefishWebView.h	94	A	internal-symbol	Port-internal class name.
+mori-webkit	Source/WebKit/UIProcess/cutefish/CutefishWebView.h	95	A	internal-symbol	Port-internal class name.
+mori-webkit	Source/WebKit/UIProcess/cutefish/CutefishWebView.h	122	A	internal-symbol	Port-internal class name.
+mori-webkit	Source/WebKit/UIProcess/cutefish/CutefishWebView.h	123	A	internal-symbol	Port-internal class name.
+mori-webkit	Source/WebKit/UIProcess/API/C/cutefish/WKDownloadDelegate.cpp	28	A	internal-symbol	Port-internal class name.
+mori-webkit	Source/WebKit/UIProcess/API/C/cutefish/WKDownloadDelegate.cpp	30	A	internal-symbol	Port-internal class name.
+mori-webkit	Source/WebKit/UIProcess/API/C/cutefish/WKDownloadDelegate.cpp	32	A	internal-symbol	Port-internal class name.
+mori-webkit	Source/WebKit/UIProcess/API/C/cutefish/WKDownloadDelegate.cpp	36	A	internal-symbol	Port-internal class name.
+mori-webkit	Source/WebKit/UIProcess/API/C/cutefish/WKURLSchemeHandler.cpp	20	A	internal-symbol	Port-internal class name.
+mori-webkit	Source/WebKit/UIProcess/API/C/cutefish/WKURLSchemeHandler.cpp	22	A	internal-symbol	Port-internal class name.
+mori-webkit	Source/WebKit/UIProcess/API/C/cutefish/WKURLSchemeHandler.cpp	24	A	internal-symbol	Port-internal class name.
+mori-webkit	Source/WebKit/UIProcess/API/C/cutefish/WKURLSchemeHandler.cpp	28	A	internal-symbol	Port-internal class name.
+mori-packaging	versions	14	D	deb-package-name	Name resolved by the packaging build.
+mori-packaging	project-map	35	D	deb-package-name	Mapping from package name to source repository.
+mori-packaging	debian/ci/install-check.sh	28	A	diagnostic-grep	Pattern used by the CI report to list installed desktop packages.
+mori-packaging	debian/xdg-desktop-portal-cutefish/debian/control	19	D	deb-package-name	Binary package stanza.
+mori-files	src/core/config.cpp	33	A	os-release-id-value	The literal is the ID another installed system writes to /etc/os-release; deleting it stops existing Cutefish installs being detected.
+mori-files	src/core/config.cpp	40	A	internal-identifier	Static helper name inside namespace fm; not a name any other program or file matches on.
+mori-files	src/core/config.cpp	58	A	internal-identifier	Function-local static; internal identifier.
+mori-files	src/core/config.cpp	59	A	internal-identifier	Return of the function-local static above.
+mori-files	src/core/config.cpp	62	A	internal-identifier	Public symbol inside the mori-files tree only; renaming it is a refactor, not an identity correction.
+mori-files	src/core/config.cpp	67	A	internal-identifier	Same symbol family as line 62, plus its parameter name.
+mori-settings	src/pages/about/aboutinfo.cpp	69	A	os-release-id-value	Compares against the ID a plain Cutefish install reports; both values must stay for the About page to hide its "Running on" line on either system.

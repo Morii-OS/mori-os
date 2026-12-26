@@ -12,3 +12,22 @@
 !/DEVELOPMENT_SETUP.md
 !/MIGRATION_STATUS.md
 !/ROADMAP.md
+# Phase action logs record what was actually run on the development machine,
+# which is project documentation and not a build product.
+!/PHASE*-ACTION-LOG.md
+# The identity pass and the package rename plan are the same kind of record:
+# not build output, but the reasoning a reviewer needs beside the diff.
+!/MORI-IDENTITY-INDEPENDENCE-REPORT.md
+!/PACKAGE_IDENTITY_MIGRATION.md
+# The handoff and execution prompt for a phase that runs elsewhere are the
+# record of what this machine knew at the handover, so they are tracked too.
+!/CLOUD-*-PHASE*.md
+# Mori's workspace is a directory that holds this repository beside the
+# component checkouts, not this repository itself, so the tooling that
+# operates on that workspace has a home here.
+!/scripts/
+!/.github/
+# This repository's own workflows are tracked content. Without this line the
+# allow-list above silently swallows a new file under .github/: the workflow that
+# was already there, docs-deploy.yml, was tracked from before the rule, so nothing
+# noticed until a replacement for it could not be added.

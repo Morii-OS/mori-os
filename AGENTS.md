@@ -11,7 +11,7 @@
   another repository.
 - Build the change and run the affected tests before committing. All tests
   must pass; there is no list of known failures.
-- A GUI change is not ready until it has run in a real Cutefish session.
+- A GUI change is not ready until it has run in a real Mori OS session.
 - Do not push or open a pull request unless asked.
 
 ## Code

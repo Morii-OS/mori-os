@@ -1,6 +1,6 @@
 # Design Rules
 
-Layout rules for every Cutefish surface: shell, Settings, applications and
+Layout rules for every Mori surface: shell, Settings, applications and
 toolkit controls. Sizes are in logical pixels unless they say device pixels.
 
 ## Restraint
@@ -10,7 +10,8 @@ decoration of your own: no glows, badges, illustrations or effects that the
 toolkit's controls do not already draw.
 
 Choose a default that works without setup. Before adding a setting, see
-[Design Philosophy and Non-goals](https://github.com/cutefishos/cutefish/blob/main/CONTRIBUTING.md#design-philosophy-and-non-goals).
+[Design Philosophy and Non-goals](../CONTRIBUTING.md#design-philosophy-and-non-goals),
+whose upstream text is the [Cutefish OS contribution guide](https://github.com/cutefishos/cutefish/blob/main/CONTRIBUTING.md#design-philosophy-and-non-goals).
 
 ## Pixel grid
 

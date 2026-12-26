@@ -63,23 +63,27 @@ Mori OS is built the same way its foundation is: a workspace of component checko
 [docs/building.md](docs/building.md) — currently upstream's — and the Mori-specific remote layout is
 described in [DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md).
 
-Short version, once the Mori build sources are wired up:
+Short version, from a workspace that holds the checkouts as siblings:
 
 ```shell
-mkdir ~/mori && cd ~/mori
+mkdir -p ~/Projects/Mori-OS && cd ~/Projects/Mori-OS
 git clone https://github.com/Morii-OS/mori-os.git
 git clone https://github.com/Morii-OS/mori-packaging.git
 git clone https://github.com/Morii-OS/mori-toolkit.git
 git clone https://github.com/Morii-OS/mori-framework.git
-# build.sh resolves sources by the packaging project name, not the Mori repo name:
-ln -s mori-toolkit cutefish-toolkit
-ln -s mori-framework cutefish-framework
+# the two libraries fetch their pinned third-party trees first:
+mori-toolkit/scripts/fetch-skia.sh
+mori-framework/scripts/fetch-pdfium.sh
+# build.sh resolves each project's checkout through mori-packaging/project-map:
 mori-packaging/debian/build.sh cutefish-toolkit cutefish-framework
 ```
 
+No symlink step is needed: `project-map` pairs every `versions` name with the Mori directory, and
+`./debian/build.sh --map` prints the whole table with each checkout's commit.
+
 The full mapping — including the three `versions` entries that have no Mori checkout and the
-boot-theme repository that does not exist yet — is in
-[DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md#the-naming-mismatch-that-blocks-a-mori-build).
+boot-theme sources that do not exist yet — is in
+[DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md#the-naming-mismatch-and-how-the-build-resolves-it-now).
 
 Until `mori-packaging` publishes its own APT repository, the practical way to run this desktop
 today is still Cutefish's own ISO or a source build following `docs/building.md`.
@@ -96,9 +100,16 @@ petals in muted sage and teal, on soft lavender and warm cream.
 - Application icon: rounded-square version.
 - Organization avatar: flower symbol with the Mori OS wordmark.
 
-The approved artwork is **not yet committed to any Mori repository** — it was not available to this
-migration. It needs to be added to `mori-icon-theme` and a boot theme repository before any
-branding change that swaps artwork rather than text. See [ROADMAP.md](ROADMAP.md).
+The masters are committed in
+[`mori-boot-theme`](https://github.com/Morii-OS/mori-boot-theme/tree/main/artwork/svg) —
+`mori-bloom.svg`, the two monochrome symbolics and the lockup — and the rules they follow, with
+the size and format of every surface that carries the brand, are
+[the identity specification](https://github.com/Morii-OS/mori-boot-theme/blob/main/docs/IDENTITY.md).
+The boot splash, the GRUB menu and the terminal banner are done and are Mori's own artwork. What
+is not done is the artwork inside the running desktop: the menu bar, the lock screen, the login
+screen, the application icons and the wallpapers still show upstream's, because those are source
+changes rather than file moves. No repository other than `mori-boot-theme` carries a Mori Bloom
+image today.
 
 ## Respecting where this came from
 
@@ -122,12 +133,21 @@ with it, and does not speak for it.
 | [UPSTREAM_ATTRIBUTION.md](UPSTREAM_ATTRIBUTION.md) | Licenses, copyright, third-party code, obligations |
 | [DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md) | Remotes, build workspace, the exact steps for the dev laptop |
 | [MIGRATION_STATUS.md](MIGRATION_STATUS.md) | What was actually migrated, verified how, and what failed |
+| [MORI-IDENTITY-INDEPENDENCE-REPORT.md](MORI-IDENTITY-INDEPENDENCE-REPORT.md) | Every upstream name in the organisation, classified, with what this pass changed and what it deliberately left |
+| [PACKAGE_IDENTITY_MIGRATION.md](PACKAGE_IDENTITY_MIGRATION.md) | The Debian package rename: dependency order, transitionals, upgrade tests, rollback |
 | [ROADMAP.md](ROADMAP.md) | The ordered plan from here to an installable Mori OS |
+| [PHASE2-ACTION-LOG.md](PHASE2-ACTION-LOG.md), [PHASE3-ACTION-LOG.md](PHASE3-ACTION-LOG.md), [PHASE35-ACTION-LOG.md](PHASE35-ACTION-LOG.md) | What was actually run, command by command, with what passed and what was blocked |
 
 ## Feedback
 
 Mori OS is currently a personal operating system. Issues are open on every repository for
-discussion, but there is no support commitment, no contribution policy and no release cadence yet.
+discussion, and the organisation carries a
+[contribution guide](https://github.com/Morii-OS/.github/blob/main/CONTRIBUTING.md), a
+[support note](https://github.com/Morii-OS/.github/blob/main/SUPPORT.md), a
+[security policy](https://github.com/Morii-OS/.github/blob/main/SECURITY.md) and a
+[code of conduct](https://github.com/Morii-OS/.github/blob/main/CODE_OF_CONDUCT.md). What it does
+not have yet is a support commitment or a release cadence: there is no published Mori release, no
+Mori APT repository and no Mori ISO to download.
 
 ## License
 
