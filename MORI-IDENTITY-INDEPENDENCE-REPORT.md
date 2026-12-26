@@ -656,7 +656,7 @@ of implying a green tick that does not exist.
 | `mori-wallpapers` | — | no run | — | not changed by this pass |
 | `mori-boot-theme` | — | no run | — | not changed by this pass |
 | `.github` | — | no run | — | not changed by this pass |
-| `mori-os` | 9 | [`51892591844`](https://github.com/Morii-OS/mori-os/actions/runs/51892591844) | Documentation / check: success | no `ctest`: this repository's gate is `scripts/check-docs.sh`, which the job ran over 21 documents |
+| `mori-os` | 9 | [`51897043552`](https://github.com/Morii-OS/mori-os/actions/runs/51897043552) | Documentation / *links, anchors, whose document this is*: success | no `ctest` here: the gate is `scripts/check-docs.sh`, which the job ran and reported `ok: 21 documents`; the branch's first commit had its own green run, [`51892591844`](https://github.com/Morii-OS/mori-os/actions/runs/51892591844) |
 
 `ran` counts the `N/M Test #K:` lines ctest prints; `passed` counts the lines ending `Passed`. Where
 `ran` is one above `passed` the difference is a case ctest reported as skipped or as "Compiled, not
