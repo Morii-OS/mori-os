@@ -1,34 +1,138 @@
-# Cutefish
+# Mori OS
 
-Cutefish is a Linux distribution built on Debian (`amd64` and `arm64`) for people at home on a Mac. Its desktop is written from scratch in C++ and Skia, from the Wayland compositor to the built-in apps.
+*Bloom into your world.*
 
-[Website](https://cutefish.org) · [Download](https://download.cutefish.org/) · [Documentation](https://cutefish.org/docs) · [News](https://cutefish.org/news) · [Discord](https://discord.gg/mhUVu4dPH8) · [X](https://x.com/cutefishos) · [Sponsor](https://github.com/sponsors/cutefishos)
+Mori OS is a personal Linux operating system, developed by [mockifylab](https://github.com/mockifylab)
+and built on the [Cutefish](https://github.com/cutefishos) desktop. Its goal is a polished,
+modern, macOS-inspired Linux desktop: one cohesive desktop environment, a consistent set of
+native applications, thoughtful system integration, and a design language of its own.
 
-## Highlights
+Mori OS is **not** a rename of Cutefish and it is not a fork made in anger. Cutefish supplies the
+foundation — the Wayland compositor, the Skia toolkit, the system services and the applications —
+and Mori OS is the place where that foundation grows an identity of its own: branding, packaging,
+its own repositories, and eventually its own installable image.
 
-- **Wayland compositor and shell** — `cutefish-compositor` handles window management, effects and animations, and draws the menu bar, Dock, launcher and lock screen directly. `cutefish-dm` manages login and starts the session.
-- **Native C++ and Skia toolkit** — `cutefish-toolkit` is a lightweight native UI toolkit shared by the desktop and every built-in app: Files, Settings, Terminal, Text Editor, Preview, Video Player, Calendar, Calculator, Clock, Disk Utility and System Monitor.
-- **Compositor-level agent control** — With [`cutefish-computer-use`](https://github.com/cutefishos/cutefish-computer-use), MCP-compatible agents such as Claude Code and Codex can see the screen, click and type through the compositor itself. Cutefish asks permission first, keeps a Stop button in the menu bar while an agent is active, and pauses the moment you touch the pointer or keyboard.
+> **Status: foundation phase.** The source repositories are migrated and complete upstream history
+> is preserved. The desktop you get from these repositories today is still the Cutefish desktop,
+> with the Mori OS name applied where it is safe to do so. No Mori installer, no Mori APT
+> repository and no Mori ISO exist yet. See [MIGRATION_STATUS.md](MIGRATION_STATUS.md).
 
-## Getting Cutefish
+## Where the name Mori comes from
 
-- **ISO images (`amd64` & `arm64`)**: Download from [download.cutefish.org](https://download.cutefish.org/).
-- **Build from source**: Follow [docs/building.md](docs/building.md) to build and install the Cutefish desktop on an existing Linux distribution.
+`Mori` is the brand. The desktop components keep their `cutefish-*` technical identifiers —
+D-Bus names (`org.cutefish.*`), Wayland protocol interfaces (`cutefish_*`), C++ namespaces
+(`cutefish::`), package names and install paths — because those are the interfaces the desktop
+talks to itself with. Renaming them is a separate, deliberate compatibility migration, not a
+find-and-replace. The full policy is in [ARCHITECTURE.md](ARCHITECTURE.md#branding-versus-technical-identifiers).
+
+## What is here
+
+Mori OS is made of the components below. Every one of them is a repository under
+[github.com/Morii-OS](https://github.com/Morii-OS), migrated from the matching upstream project with
+its commit history, branches and tags intact.
+
+| Layer | Mori repositories |
+|---|---|
+| Desktop | `mori-compositor`, `mori-toolkit`, `mori-framework`, `mori-core`, `mori-display-manager` |
+| Applications | `mori-files`, `mori-settings`, `mori-terminal`, `mori-text-editor`, `mori-preview`, `mori-video-player`, `mori-calendar`, `mori-calculator`, `mori-clock`, `mori-disk-utility`, `mori-documentation`, `mori-screenshot` |
+| System | `mori-xdg-desktop-portal`, `mori-qt-plugins`, `mori-computer-use`, `mori-webkit`, `mori-installer` |
+| Identity | `mori-icon-theme`, `mori-wallpapers`, `mori-packaging` |
+| Project | `mori-os` (this repository) |
+
+The exact one-to-one mapping, with purpose, dependencies, license and migration state for each
+repository, is [REPOSITORY_MAP.md](REPOSITORY_MAP.md).
+
+## Highlights inherited from the foundation
+
+These are Cutefish's achievements, not Mori's. They are listed because Mori OS builds on them.
+
+- **One compositor.** `mori-compositor` is a Wayland compositor that also draws the menu bar, the
+  dock, the launcher, the lock screen and the login greeter. There is no X11 session.
+- **One toolkit.** `mori-toolkit` is a C++20 UI toolkit drawing with Skia, used by every component
+  from the shell to the calculator.
+- **No desktop frameworks underneath.** No KDE Frameworks, no Plasma, no KWin, no GNOME, no GIO.
+  Standard system services — systemd, D-Bus, NetworkManager, BlueZ, UPower, PipeWire, polkit,
+  PackageKit — are reached through Mori's own clients.
+- **Third-party applications still fit in.** GTK, Qt, Chromium and Electron apps run as ordinary
+  Wayland clients, X11 apps through Xwayland, sandboxed apps through `mori-xdg-desktop-portal`.
+
+## Building it
+
+Mori OS is built the same way its foundation is: a workspace of component checkouts next to the
+`mori-packaging` repository. The authoritative instructions are
+[docs/building.md](docs/building.md) — currently upstream's — and the Mori-specific remote layout is
+described in [DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md).
+
+Short version, once the Mori build sources are wired up:
+
+```shell
+mkdir ~/mori && cd ~/mori
+git clone https://github.com/Morii-OS/mori-os.git
+git clone https://github.com/Morii-OS/mori-packaging.git
+git clone https://github.com/Morii-OS/mori-toolkit.git
+git clone https://github.com/Morii-OS/mori-framework.git
+# build.sh resolves sources by the packaging project name, not the Mori repo name:
+ln -s mori-toolkit cutefish-toolkit
+ln -s mori-framework cutefish-framework
+mori-packaging/debian/build.sh cutefish-toolkit cutefish-framework
+```
+
+The full mapping — including the three `versions` entries that have no Mori checkout and the
+boot-theme repository that does not exist yet — is in
+[DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md#the-naming-mismatch-that-blocks-a-mori-build).
+
+Until `mori-packaging` publishes its own APT repository, the practical way to run this desktop
+today is still Cutefish's own ISO or a source build following `docs/building.md`.
+
+## Brand identity: Mori Bloom
+
+The Mori Bloom symbol is a minimal, symmetrical four-petal flower — four rounded leaf-shaped
+petals in muted sage and teal, on soft lavender and warm cream.
+
+- Light backgrounds: dark monochrome flower.
+- Dark backgrounds: white monochrome flower.
+- Boot splash: full-colour Mori Bloom.
+- Menu bar: small monochrome flower, no text.
+- Application icon: rounded-square version.
+- Organization avatar: flower symbol with the Mori OS wordmark.
+
+The approved artwork is **not yet committed to any Mori repository** — it was not available to this
+migration. It needs to be added to `mori-icon-theme` and a boot theme repository before any
+branding change that swaps artwork rather than text. See [ROADMAP.md](ROADMAP.md).
+
+## Respecting where this came from
+
+- Every migrated repository keeps its original `LICENSE` files, copyright headers and authorship.
+  Nothing was stripped, and no commit history was rewritten.
+- The upstream project remains the source of truth for the code it wrote. Mori repositories carry
+  `upstream` remotes pointing at [github.com/cutefishos](https://github.com/cutefishos) and are
+  re-synced from it.
+- Licenses, notices and third-party acknowledgements are catalogued in [UPSTREAM_ATTRIBUTION.md](UPSTREAM_ATTRIBUTION.md).
+
+Cutefish is an independent open-source project. Mori OS is a derivative work, is not affiliated
+with it, and does not speak for it.
 
 ## Documentation
 
-The documentation lives in [`docs/`](docs/README.md) and is published at [cutefish.org/docs](https://cutefish.org/docs).
+| Document | What it answers |
+|---|---|
+| [PROJECT_VISION.md](PROJECT_VISION.md) | What Mori OS is for and what it deliberately is not |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the system fits together, and what must not be renamed |
+| [REPOSITORY_MAP.md](REPOSITORY_MAP.md) | Every Mori repository, its upstream, purpose, dependencies, status |
+| [UPSTREAM_ATTRIBUTION.md](UPSTREAM_ATTRIBUTION.md) | Licenses, copyright, third-party code, obligations |
+| [DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md) | Remotes, build workspace, the exact steps for the dev laptop |
+| [MIGRATION_STATUS.md](MIGRATION_STATUS.md) | What was actually migrated, verified how, and what failed |
+| [ROADMAP.md](ROADMAP.md) | The ordered plan from here to an installable Mori OS |
 
-## Feedback & Contributing
+## Feedback
 
-The [contribution guide](CONTRIBUTING.md) explains Cutefish's design philosophy and when to propose a new setting.
-
-- **Source code**: All public repositories live under [github.com/cutefishos](https://github.com/cutefishos).
-- **Official sources**: Cutefish is published only through [cutefish.org](https://cutefish.org), [github.com/cutefishos](https://github.com/cutefishos), [download.cutefish.org](https://download.cutefish.org/) and [@cutefishos](https://x.com/cutefishos) on X. Any other website, repository or account using the Cutefish or CutefishOS name is not run by this project.
-- **Issues & feedback**: Open an issue in this repository for general questions, feedback or cross-component bugs, or in the specific component repository.
-- **Translations**: See [docs/translating.md](docs/translating.md).
-- **Support the project**: [GitHub Sponsors](https://github.com/sponsors/cutefishos).
+Mori OS is currently a personal operating system. Issues are open on every repository for
+discussion, but there is no support commitment, no contribution policy and no release cadence yet.
 
 ## License
 
-This repository is licensed under the [BSD-3-Clause License](LICENSE). Individual component repositories may use their own licenses; see each repository's `LICENSE` file for details.
+Mori OS's own material in this repository is offered under the same BSD-3-Clause license as the
+upstream project it descends from; see [LICENSE](LICENSE). Each component keeps its own license,
+which may differ — `mori-terminal` is MIT, `mori-icon-theme` is GPL-3.0, `mori-wallpapers` is
+photography under the Unsplash license, `mori-webkit` is a WebKit port under WebKit's own
+licenses. The table of record is [UPSTREAM_ATTRIBUTION.md](UPSTREAM_ATTRIBUTION.md).

@@ -65,6 +65,21 @@ and trust their programs by their `/usr/bin` paths.
 
 ## 1. Install the build dependencies
 
+On a machine that already runs Cutefish, simulate the transaction before
+agreeing to it, and read what it says it removes:
+
+```shell
+apt-get -s install <the packages above> | grep -E '^(Remv|Inst)' | grep '^Remv'
+```
+
+An empty list is the only acceptable answer. Some development packages are
+satisfied by a different runtime library than the one the desktop uses, and
+apt will happily swap them: on one installed system, `libmpv-dev` replaces
+`libjack-jackd2-0` with `libjack0`, which breaks the audio stack of the
+machine you are building on. Where a dependency cannot coexist, build in a
+`mmdebstrap` chroot or a container instead of adapting the host. `apt list
+--upgradable` afterwards should still report nothing you did not ask for.
+
 On Debian 13, for the required and recommended components:
 
 ```shell
@@ -130,6 +145,18 @@ cutefish-framework/scripts/fetch-pdfium.sh
 ```
 
 ## 3. Build and install
+
+This section installs what it compiles into `/usr` of the machine you are
+typing on. On a machine that already runs a desktop built from these
+components, that overwrites the running system file by file, with no package
+manager tracking it and no clean way back. Do this only on a system you intend
+to become Cutefish.
+
+To build without installing anything, package the components instead:
+`packaging/debian/build.sh` runs the same compiles through
+`dpkg-buildpackage` and leaves the results in `packaging/out/debian/`, where
+you can read what a package contains before deciding anything about it. Mori
+development uses that route, and `build.sh --install` is for the CI container.
 
 terminal links [libghostty-vt](https://github.com/ghostty-org/ghostty)
 1.0 statically, found as the pkg-config module `cutefish-ghostty-vt`. Build
