@@ -491,7 +491,42 @@ run died at 46 seconds. Per job, from the API rather than inference:
 architecture, so `Free disk space`, `Check out WebKit` and `Build` all report `skipped`
 and the job finishes by uploading an empty artifact. That is upstream's design, not a
 Mori skip, and it means the arm64 row of the WebKit matrix proves only that the job
-schedules. Two things this run has already settled independently of its outcome: the
+schedules.
+
+> **Corrected on 2026-12-25, Phase 3.5. The mechanism above is wrong, and the true one
+> is better evidence in one place and worse in another.**
+>
+> The steps are not conditional on the architecture. `build.yml` line 330, 336 and 345
+> read `if: steps.cache.outputs.cache-hit != 'true'` — they are conditional on a **cache
+> hit**. `matrix.arch` appears in the runner and in the cache key, not in a condition.
+>
+> The cache evidence, from `GET /repos/Morii-OS/mori-packaging/actions/caches`:
+>
+>     id 12744565395  webkit-arm64-81dfa555807de9e9d934104f2d514102d3bb0c2c-0c839802…
+>                    created=2026-12-25T13:45:33Z  size=79,484,714 B
+>
+> and from job 160137968773's own log in run `51797410437`:
+>
+>     Cache restored from key: webkit-arm64-81dfa555807de9e9d934104f2d514102d3bb0c2c-0c83980270669a1da2aa3b82adcb4196a8442aa5f41490104cad695c29d10ebc
+>
+> So the 9 seconds were a **restored cache**, not a design that skips arm64 — and the
+> artifact that run uploaded was upstream's rule for what counts: *a cache-restored
+> artifact is not a successful build.*
+>
+> What it does prove, and what the sentence above denies, is that an arm64 WebKit build
+> happened for real. The cache was saved by **run `51788614703`, job `160104580240`,
+> `WebKit arm64`**, on the same branch and the same WebKit commit `81dfa55`: its `Build`
+> and `Upload packages` steps are both `success`, it ran 12:57:57 → **13:45:36Z** (47 m
+> 39 s), and it finished 3 seconds before the cache entry was created. The amd64 sibling
+> in that run was cancelled at 14:23, which is why its own cache (`id 12747861272`,
+> 82,099,985 B) only appears at 15:30:52Z, saved by `51797410437`'s `WebKit amd64` job
+> 160137968756 — that one shows `Build: success` directly.
+>
+> Both arches of WebKit have therefore been compiled by Mori's runners from pinned
+> sources. Neither `51797410437` row is itself a build of the arch it names; the arm64
+> build's evidence is `51788614703`.
+
+Two things this run settled independently of its outcome, and of the correction above: the
 `Changes` lint passes against the real workflows on the runner, and both third-party
 fetches — §12 item 10's weak point — succeeded inside CI on both architectures.
 
@@ -508,6 +543,21 @@ main's four container blocks contain no apostrophe in a comment, which is how th
 traced to this phase's comments — but it does carry `PUBLISHED:
 https://download.cutefish.org/debian`, so that nightly takes unchanged packages from
 upstream's archive instead of building Mori's, which is the thing §5 asked to remove.
+
+> **Corrected on 2026-12-25, Phase 3.5, about "a green ISO workflow" above.** Run
+> `51799836088` (workflow_dispatch on `mori/build-name-resolution`, 14:29:19Z) was green,
+> and green meant exactly one thing: the workflow ran end to end on a self-hosted runner.
+> Job `160140298485` built an image named **`cutefish-1.0-nightly-20261225-1429-arm64.iso`**
+> — the `cutefish-` prefix is the bug PR #5 fixes — from a `live-build` configuration whose
+> only archive at that time was `iso/config/archives/cutefish.list`, pointing at
+> `deb https://download.cutefish.org/debian trixie-nightly main`. So that image's packages
+> came from upstream's host, signed by upstream's key. It was never published: the
+> `Publish` step printed `BUCKET is not set; this workflow has nowhere to publish to`, and
+> nothing was uploaded, flashed, booted or installed. **It is not a Mori OS release, not a
+> Mori nightly, and not evidence that Mori can build an image today**; since PR #5,
+> `iso/build.sh` refuses to run at all without `MORI_APT_LINE`, and `iso.yml` gates the
+> build on an archive Mori controls, so the honest result for a Mori ISO on a host with no
+> Mori archive is `skipped`, never green.
 
 ## 7. Dependencies (§4B)
 
