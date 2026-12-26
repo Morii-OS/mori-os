@@ -171,12 +171,17 @@ if [[ -n ${sq:-} ]]; then
     ok "extracted $(basename "$root") ($(awk -v s=$(stat -c %s "$root") 'BEGIN{printf "%.1f GiB", s/1024/1024/1024}'))"
     # unsquashfs prints every path under the extraction root it would use, so the listing is
     # normalised by removing that prefix: the names compared below are the names the installed
-    # system has, which is what the checks are about.
-    listing=$(unsquashfs -no-progress -q -l "$root" 2>/dev/null | sed -e 's|^squashfs-root||' | grep -v '^$' | sort || true)
+    # system has, which is what the checks are about. It goes in a file rather than staying in
+    # a variable and being piped: `printf | grep -q` under pipefail is a race - grep stops at the
+    # first match, printf is killed by SIGPIPE, and a path that is in the image is then reported
+    # as missing.
+    listing=$work/rootfs-listing.txt
+    unsquashfs -no-progress -q -l "$root" 2>/dev/null | sed -e 's|^squashfs-root||' \
+      | grep -v '^$' | sort > "$listing" || true
     for p in /usr/lib/os-release /usr/share/wayland-sessions/mori-wayland.desktop \
              /usr/bin/cutefish-compositor /usr/share/plymouth/themes/mori-bloom/mori-bloom.plymouth \
              /usr/share/icons/Cutefish/index.theme /var/lib/dpkg/status; do
-      if printf '%s\n' "$listing" | grep -qxF "$p"; then ok "rootfs has $p"; else bad "rootfs is missing $p"; fi
+      if grep -qxF "$p" "$listing"; then ok "rootfs has $p"; else bad "rootfs is missing $p"; fi
     done
     mkdir -p "$work/rootfs"
     unsquashfs -no-progress -q -f -d "$work/rootfs" "$root" \

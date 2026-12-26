@@ -300,13 +300,16 @@ El Torito boot info through `xorriso -report_el_torito as_mkisofs`, the file tre
 `username=mori`, `hostname=mori`, `splash`, and the root filesystem by extracting
 `live/filesystem.squashfs` and asking `unsquashfs` — which also yields the honest package manifest,
 derived from `/var/lib/dpkg/status` rather than from the list the build hoped to install. It was
-proven against a synthetic image: **28 ok, 5 failures, and every failure a property the synthetic
+proven against a synthetic image: **29 ok, 7 failures, and every failure a property the synthetic
 image genuinely lacks** — it is 387 kB rather than a desktop, it carries no El Torito boot catalogue,
-no `/EFI` directory and no EFI loader, and its dpkg database has no packages in it. The positive half
-of that run is the part worth having: the volume identifier matched and the publisher and preparer
-strings were read from the Primary Volume Descriptor at their fixed offsets, the MBR boot signature
-was found at offset 510, both boot append lines carried all four options and named no cutefish, and
-the squashfs paths inside the image matched what a Mori system is expected to contain. Running it also taught three `xorriso` behaviours that are now written into the script:
+no `/EFI` directory and no EFI loader, its dpkg database has no packages in it, and because it was
+written by `xorriso` directly rather than by live-build it has no `-application_id` (read back as
+`none`) and its preparer is xorriso's own version string. Two of those seven failures appeared only
+after the offsets were corrected, which is the point of measuring them: the same image that the old
+offsets passed now fails, because the old offsets were reading padding. The volume identifier and
+publisher still match, the MBR boot signature is still found at offset 510, both boot append lines
+carry all four options and name no cutefish, and the squashfs paths inside the image match what a
+Mori system is expected to contain. Running it also taught three `xorriso` behaviours that are now written into the script:
 `-osirrox on` is required before any extraction, `-extract` needs a destination *file* rather than a
 directory, and `-find` quotes its output, which is why every path read from it goes through
 `unquote`.
@@ -335,10 +338,56 @@ Four early guards in the same script were exercised one at a time and produced t
 this way: it picked the first disk `lsblk` reported, which on this host is a zero-length `zram0`, and
 the test then "failed" for the size guard rather than for anything it was meant to measure.
 
+`scripts/iso/image-manifest.py` reads the package database out of the squashfs and writes three
+artifacts from it: the manifest, a source provenance table, and a dependency check. Two defects were
+found while proving it, both of the "right answer for the wrong reason" kind, and both would have
+made the delivered reports wrong rather than merely incomplete.
+
+1. Every control paragraph in a dpkg status file was counted as installed, including the ones whose
+   `Status:` says `deinstall ok config-files`. On the migration system that reported **1666 packages
+   where 833 are installed** — a manifest that is exactly twice the truth, and a dependency report
+   built from relations the shipped system does not have.
+2. `Depends: a | b | c` was flattened into three independent requirements, so each unused alternative
+   was reported as a missing package. `fontconfig-config` alone produced six false failures. Relations
+   are now kept as lists of alternatives and pass when any one alternative is satisfied.
+
+The same run also showed why `built_by_mori` is derived from the published `Packages` index by
+name *and* version rather than from the package name: pointed at an index from a different build the
+count is 0, and pointed at an empty index it is 0, which is the negative control that proves the
+column measures the archive rather than the naming scheme.
+
+Controls that were run, each against a fixture built to fail:
+
+- `Depends: nonexistent-mori-pkg` → `MISSING`
+- `Depends: base-passwd (>= 99.0)` with 3.6.7 installed → `UNSATISFIED`; the same pair at `>= 3.0` → pass
+- `Depends: fonts-croscore | fonts-liberation | fonts-noto` with only `fonts-liberation` installed → pass
+- `Status: deinstall ok config-files` → excluded from both the manifest and the dependency count
+- versioned dependency met only by an unversioned `Provides:` → reported separately as *not verifiable
+  from the image*, not as a pass and not as a failure
+- a dpkg database with no installed packages → `NOT MEANINGFUL … a zero here is not a pass`, exit 1.
+  An empty database satisfies every dependency there is, so the tool refuses to call that a result.
+
+Version comparisons are delegated to `dpkg --compare-versions` in one batched call rather than
+reimplemented, so the ordering is Debian's own; a reimplementation would have been a second answer to
+the same question. On the 833-package migration system the corrected checker reports **3416 relations
+checked, 0 unsatisfied, 31 settleable only by apt**.
+
+`scripts/iso/collect-artifacts.sh` runs the ISO checks, extracts the database, calls the manifest tool
+and gathers the files, so that every artifact has a command behind it rather than a recollection. It
+was run against the synthetic image (7 artifacts, exit 0) and against an image with no squashfs, from
+which the expected behaviour is to stop: it does, with `the image holds no /live/*.squashfs`.
+
+`check-iso.sh` had the last remaining `printf | grep -q` in it replaced with a grep over a file. Under
+`pipefail` that pipeline is a race — `grep -q` exits at the first match, `printf` is killed by
+SIGPIPE while still writing a 50 000-line listing, and a file that *is* in the image is then reported
+as missing. `collect-artifacts.sh` reads the volume descriptor fields it needs from the same extracted
+squashfs rather than by piping, for the same reason.
+
 ## Still open at the time of writing
 
-- No Mori archive has been published, no ISO has been built, and no VM has been booted with a
-  Mori image. `PHASE4-VM-VALIDATION.md` stays empty of results until that happens.
+- No Mori archive has been published, no ISO has been built, and no VM has been booted with a Mori
+  image. `PHASE4-VM-VALIDATION.md` §5 stays empty of results until that happens; the rehearsal build
+  described above proves the toolchain can produce a hybrid image, not that Mori's does.
 - The icon-theme directory rename (`/usr/share/icons/Cutefish` → `Mori`, five repositories) is
   deliberately deferred until after the first successful boot, so that a boot failure has one
   fewer cause to search through.
