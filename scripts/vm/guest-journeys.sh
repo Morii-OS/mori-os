@@ -435,5 +435,9 @@ fi
 echo
 echo "== journey-sequence complete: $pass ok, $failj fail, $blocked blocked ($results total)"
 echo "GATE_D_SUMMARY ok=$pass fail=$failj blocked=$blocked total=$results"
-echo "GATE_D_HOST_OBSERVED restart shutdown"
+# Restart and shutdown are not judged here. A guest cannot report its own power off and be believed,
+# and printing that they were "host observed" from inside the guest - which an earlier draft of this
+# line did, unconditionally, before either journey had been run at all - is the kind of claim this
+# phase exists to remove. scripts/vm/power-journeys.sh measures them from outside the machine.
+echo "GATE_D_POWER not-measured-here see scripts/vm/power-journeys.sh"
 echo "MORI_JOURNEYS_DONE"
