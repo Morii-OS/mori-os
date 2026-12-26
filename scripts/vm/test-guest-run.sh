@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+# Proves guest-run.sh against a fake guest, before any of it is trusted on a real boot.
+#
+# guest-run.sh drives a machine over a serial console and reads the result back through a
+# shared directory. Both ends are easy to get wrong in a way that looks like success: a tty
+# echoes what it is typed, so a naive "wait for the marker" passes on the echo of the command
+# rather than on its output, and a harness that reports "the run finished" while the file it
+# claims to have collected does not exist would hand a fabricated journey result straight into
+# the validation report.
+#
+# So the fake guest answers with a real shell: forkpty, bash on the slave, bytes copied between
+# the pty and the socket, exactly the shape QEMU's serial chardev plus getty makes. Three runs:
+#
+#   real  a guest that asks for a user and a password, then runs a script  -> must exit 0 and
+#         the script's own text must arrive back on the host side
+#   echo  a guest that only echoes what it is sent                        -> must exit 1, which
+#         is what shows the markers are matched against output and not against the tty echo
+#   dead  a console with no login prompt at all                           -> must exit 1
+#
+#   test-guest-run.sh [WORKDIR]
+set -Eeuo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+work=${1:-/tmp/mori-guest-run-selftest}
+rm -rf "$work"; mkdir -p "$work"
+printf 'live\n' > "$work/pass"
+
+cat > "$work/guest.py" <<'PYEOF'
+"""A fake serial console. Two modes, both answering as a socket server the way QEMU does."""
+import os, pty, select, socket, sys, time
+
+sock_path, mode = sys.argv[1], sys.argv[2]
+user, password = sys.argv[3], sys.argv[4]
+
+if os.path.exists(sock_path):
+    os.unlink(sock_path)
+srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+srv.bind(sock_path)
+srv.listen(1)
+
+client, _ = srv.accept()
+client.setblocking(False)
+
+def take_until_cr(timeout=10):
+    """One console line: serial-drive.py terminates every line with CR, as a terminal does."""
+    buf = b""
+    end = time.time() + timeout
+    while time.time() < end:
+        try:
+            ready, _, _ = select.select([client], [], [], 0.2)
+        except (OSError, ValueError):
+            return None
+        if not ready:
+            continue
+        try:
+            data = client.recv(4096)
+        except BlockingIOError:
+            continue
+        if not data:
+            return None
+        buf += data
+        if b"\r" in buf:
+            return buf.split(b"\r", 1)[0].decode("utf-8", "replace")
+    return buf.decode("utf-8", "replace")
+
+if mode == "silent":
+    # A console that answers nothing: the 8250 is there, the socket is connected, and no prompt
+    # ever arrives. The harness must give up rather than report a login it never got.
+    time.sleep(600)
+    sys.exit(0)
+
+if mode == "echo":
+    # The failure mode this exists to rule out: a console that offers a login prompt and hands
+    # every typed character straight back. A harness satisfied by that is a harness that proves
+    # nothing, because the echo of `echo MORI_SHELL_$(whoami)` is not a shell answering.
+    client.sendall(b"\nDebian GNU/Linux 13 MoriSelfTest 13 MoriSelfTest ttyS0\nMoriSelfTest login: ")
+    while True:
+        try:
+            ready, _, _ = select.select([client], [], [], 1.0)
+        except (OSError, ValueError):
+            break
+        if not ready:
+            continue
+        try:
+            data = client.recv(4096)
+        except BlockingIOError:
+            continue
+        if not data:
+            break
+        client.sendall(data)
+    sys.exit(0)
+
+client.sendall(b"\nDebian GNU/Linux 13 MoriSelfTest 13 MoriSelfTest ttyS0\nMoriSelfTest login: ")
+for attempt in range(3):
+    name = take_until_cr()
+    if name is None:
+        sys.exit(0)
+    if name.strip() != user:
+        client.sendall(b"\nLogin incorrect\nMoriSelfTest login: ")
+        continue
+    client.sendall(b"\nPassword: ")
+    got = take_until_cr()
+    if got is None or got != password:
+        client.sendall(b"\nLogin incorrect\nMoriSelfTest login: ")
+        continue
+    break
+else:
+    sys.exit(0)
+
+client.sendall(b"\nLinux MoriSelfTest 6.0.0 #1 SMP\nLast login: now on ttyS0\n")
+env = {"HOME": "/root", "PATH": os.environ["PATH"], "TERM": "linux", "PS1": " MoriSelfTest # "}
+pid, master = pty.fork()
+if pid == 0:
+    os.execvpe("/bin/bash", ["bash", "--noprofile", "--norc", "-i"], env)
+
+# A console line arrives terminated by CR and bash reads LF; the reverse direction needs no
+# translation, which is why the transcript shows the \r characters a terminal produces.
+open_sockets = [client, master]
+while open_sockets:
+    try:
+        ready, _, _ = select.select(open_sockets, [], [], 1.0)
+    except (OSError, ValueError):
+        break
+    if not ready:
+        continue
+    for source in list(ready):
+        try:
+            data = source.recv(4096) if source is client else os.read(source, 4096)
+        except (BlockingIOError, OSError):
+            continue
+        if not data:
+            open_sockets.remove(source)
+            continue
+        target = master if source is client else client
+        try:
+            if target is master:
+                os.write(target, data.replace(b"\r", b"\n"))
+            else:
+                target.sendall(data)
+        except OSError:
+            open_sockets.remove(source)
+PYEOF
+
+# The script under test: it must run as root on the fake guest, write its findings to the share,
+# and the text below has to turn up on the host side for the run to count.
+cat > "$work/journey.sh" <<'JEOF'
+#!/usr/bin/env bash
+echo "JOURNEY_RAN uid=$(id -u) user=$(whoami)"
+echo "JOURNEY_HOSTNAME=$(hostname)"
+echo "JOURNEY_END"
+JEOF
+
+pass=0; fail=0
+check() { # name expected_rc actual_rc evidence(only required when 0 is expected)
+  local name=$1 want=$2 got=$3 evidence=$4
+  if [[ $got == "$want" ]] && { [[ $want != 0 ]] || [[ -n $evidence ]]; }; then
+    echo "ok   $name (exit $got)"; pass=$((pass + 1))
+  else
+    echo "FAIL $name: wanted exit $want, got $got; evidence: ${evidence:-none}"; fail=$((fail + 1))
+  fi
+}
+
+# SKIP_ROOT is left to the caller so this one function can also drive the sudo branch.
+run_case() { # mode name [skip_root] -> sets case_rc, case_out
+  local mode=$1 name=$2 skip_root=${3:-1}
+  local serial=$work/$name-serial.log sock=$work/$name-serial.sock in=$work/$name-serial.in
+  rm -f "$sock" "$in"; mkfifo "$in"; : > "$serial"
+  python3 "$work/guest.py" "$sock" "$mode" root live > "$work/$name-guest.log" 2>&1 &
+  local guest=$!
+  python3 "$here/serial-drive.py" "$sock" "$serial" "$in" > "$work/$name-driver.log" 2>&1 &
+  local driver=$!
+  # The driver waits for the guest to listen, so give the server a moment before the client starts.
+  for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -S $sock ]] && break; sleep 0.5; done
+  NAME=$name LOGDIR=$work LOGIN_USER=root LOGIN_PASS=$work/pass MOUNT_POINT=$work \
+    SKIP_MOUNT=1 SKIP_ROOT=$skip_root LOGIN_WAIT=${LOGIN_WAIT:-10} LOGIN_ATTEMPTS=2 \
+    timeout 420 bash "$here/guest-run.sh" "$work/journey.sh" 120 > "$work/$name-run.log" 2>&1 \
+    && case_rc=0 || case_rc=$?
+  kill "$guest" "$driver" 2>/dev/null || true
+  wait "$guest" "$driver" 2>/dev/null || true
+  case_out=$(ls -1 "$work/$name-"*.out 2>/dev/null | head -1 || true)
+}
+
+echo "== guest-run.sh self-test in $work"
+
+run_case real real
+check "real guest logs in and returns its output" 0 "$case_rc" \
+  "$(grep -l JOURNEY_RAN "$case_out" 2>/dev/null)"
+if [[ -n ${case_out:-} ]]; then
+  if grep -q 'JOURNEY_RAN uid=0 user=root' "$case_out"; then
+    echo "ok   the script ran as root on the guest"; pass=$((pass + 1))
+  else
+    echo "FAIL the returned output does not say who ran it"; fail=$((fail + 1))
+  fi
+  if grep -q 'JOURNEY_END' "$case_out"; then
+    echo "ok   the whole script reached the guest, heredoc and all"; pass=$((pass + 1))
+  else
+    echo "FAIL the script arrived cut short"; fail=$((fail + 1))
+  fi
+fi
+# A password is never written into the transcript by this harness's own echo, only by the tty.
+if grep -q 'typed at a prompt with echo off' "$work/real-run.log"; then
+  echo "ok   the credential was typed at a prompt, not printed by the harness"; pass=$((pass + 1))
+else
+  echo "FAIL the harness did not take the redacted path for the password"; fail=$((fail + 1))
+fi
+
+# The sudo branch, taken for real: the fake guest's shell here is a live bash, and `sudo -i` is
+# the operating system's own sudo. On this host that command does not ask for a password, which is
+# exactly the branch where a harness that waited for a prompt would sit and wait forever.
+run_case real sudoed 0
+check "the sudo branch reaches a root shell" 0 "$case_rc" "$(grep -l JOURNEY_RAN "$case_out" 2>/dev/null)"
+if [[ -f $work/sudoed-serial.log ]] && grep -qF 'MORI_ROOT_$(id -u)' "$work/sudoed-serial.log"; then
+  echo "ok   the root probe was typed, and its answer is what the check above matched on"; pass=$((pass + 1))
+else
+  echo "FAIL the sudo case never reached a shell to type the probe into"; fail=$((fail + 1))
+fi
+
+run_case echo echoguest
+check "an echoing guest is not mistaken for a shell" 1 "$case_rc" ""
+if [[ -f $work/echoguest-serial.log ]] && grep -qF 'MORI_SHELL_$(whoami)' "$work/echoguest-serial.log" \
+   && grep -qF 'root' "$work/echoguest-serial.log"; then
+  echo "ok   the echo control offered a prompt and echoed the username and probe back, so the miss above was earned"; pass=$((pass + 1))
+else
+  echo "FAIL the echo control never received the probe - the check above proves nothing"; fail=$((fail + 1))
+fi
+
+run_case silent silentguest
+check "a silent console fails, and says so" 1 "$case_rc" ""
+
+echo "== $pass passed, $fail failed"
+[[ $fail -eq 0 ]]

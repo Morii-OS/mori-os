@@ -15,7 +15,15 @@
 # a graphical session is what is being checked, USE_GL=1 switches to an egl-headless
 # virtio-gpu, which is what makes a Wayland session possible with nobody at the machine.
 #
-#   boot-iso.sh IMAGE DISK [SECONDS]
+#   SERIAL=socket  LOGDIR=... NAME=... UEFI=1 MEMORY=3072 boot-iso.sh IMAGE DISK [SECONDS]
+#
+# Two serial modes, because two different things are being measured. The default -serial
+# file: records the boot and nothing else: a validation run that only watches bytes arrive
+# cannot log in. QEMU permits one chardev per serial port and the monitor's sendkey types
+# into the PS/2 keyboard (tty1), not into the getty on ttyS0, so an interactive run puts the
+# serial on a unix socket and hands it to serial-drive.py, which logs every byte and forwards
+# lines written to <name>-serial.in. That input pipe is the only way in while the machine is
+# running; a shell attached to the socket itself would take over from the logger.
 set -Eeuo pipefail
 
 image=${1:?usage: boot-iso.sh IMAGE DISK [SECONDS]}
@@ -23,7 +31,21 @@ disk=${2:?usage: boot-iso.sh IMAGE DISK [SECONDS]}
 seconds=${3:-900}
 name=${NAME:-mori-boot}
 out=${LOGDIR:-/data/mori-p4/vm}
+serial_mode=${SERIAL:-file}
 mkdir -p "$out"
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+case "$serial_mode" in
+  file) serial=(-serial "file:$out/$name-serial.log") ;;
+  socket)
+    serial_sock=$out/$name-serial.sock
+    serial_in=$out/$name-serial.in
+    rm -f "$serial_sock" "$serial_in"
+    mkfifo "$serial_in"
+    serial=(-serial "unix:$serial_sock,server,nowait")
+    ;;
+  *) echo "SERIAL must be file or socket, got: $serial_mode" >&2; exit 2 ;;
+esac
 
 # TCG, because there is no /dev/kvm to ask for KVM. -cpu max gives the emulated CPU the
 # widest feature set QEMU can offer, which is closest to a modern x86 machine; -smp 4 and
@@ -37,8 +59,8 @@ args=(
   -drive "if=virtio,file=$disk"
   -cdrom "$image"
   -boot order=d
-  -device virtio-net-pci,netdev=n0 -netdev "user,id=n0,hostfwd=tcp::2222-:22"
-  -serial "file:$out/$name-serial.log"
+  -device virtio-net-pci,netdev=n0 -netdev "user,id=n0,hostfwd=tcp::${SSH_PORT:-2222}-:22"
+  "${serial[@]}"
   -monitor "unix:$out/$name-qemu.sock,server,nowait"
   -virtfs "local,path=$out,mount_tag=morishare,security_model=none"
   -no-reboot
@@ -62,10 +84,27 @@ fi
 # argument is not checked by bash -n, so a malformed one in the line above ran the whole
 # script past its own usage message and died here, at the point of booting.
 if [[ "${UEFI:-0}" == 1 ]]; then firmware=UEFI; else firmware=BIOS; fi
-echo "== booting $image under $firmware, TCG, ${seconds}s"
+echo "== booting $image under $firmware, TCG, serial=$serial_mode, ${seconds}s"
+
+driver=""
+if [[ "$serial_mode" == socket ]]; then
+  # Started before qemu: the socket exists the moment qemu parses its arguments, and the
+  # driver retries until it accepts, so no early boot bytes are handed to nobody.
+  python3 "$here/serial-drive.py" "$serial_sock" "$out/$name-serial.log" "$serial_in" \
+    > "$out/$name-serial-drive.log" 2>&1 &
+  driver=$!
+  # Recorded so that a later console session can say plainly that nobody is carrying the serial,
+  # instead of typing into an input pipe whose reader died and waiting for a reply that cannot come.
+  echo "$driver" > "$out/$name-serial.pid"
+  echo "   serial driver pid $driver, send input with: printf 'cmd\n' > $serial_in"
+fi
+
 timeout -s INT "$seconds" qemu-system-x86_64 "${args[@]}" > "$out/$name-qemu.log" 2>&1 &
 pid=$!
 echo "   qemu pid $pid, serial $out/$name-serial.log"
 wait "$pid" && rc=0 || rc=$?
+if [[ -n "$driver" ]]; then
+  wait "$driver" 2>/dev/null || true
+fi
 echo "== qemu exited $rc after ${seconds}s window"
 exit "$rc"
