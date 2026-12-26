@@ -210,10 +210,21 @@ check() { # name expected_rc actual_rc evidence(only required when 0 is expected
 }
 
 # SKIP_ROOT is left to the caller so this one function can also drive the sudo branch.
-run_case() { # mode name [skip_root] -> sets case_rc, case_out
-  local mode=$1 name=$2 skip_root=${3:-1}
+run_case() { # mode name [skip_root] [skip_mount] [seed_megabytes] -> sets case_rc, case_out
+  local mode=$1 name=$2 skip_root=${3:-1} skip_mount=${4:-1} seed=${5:-0}
   local serial=$work/$name-serial.log sock=$work/$name-serial.sock in=$work/$name-serial.in
   rm -f "$sock" "$in"; mkfifo "$in"; : > "$serial"
+  # A transcript an earlier run had already filled, with the marker this harness waits for near the
+  # front of it - the shape that made the completion check report an answer as missing. A `grep -q`
+  # leaves the pipe as soon as it has matched, the `tail` feeding it is killed writing the rest, and
+  # under `set -o pipefail` that killed tail becomes the pipeline's exit status: the marker is found
+  # and the wait says it was not. Two real runs ended this way with MORI_MOUNTED_25 in the log.
+  if (( seed > 0 )); then
+    # Not `yes ... | head`: this script runs under `set -o pipefail`, so the SIGPIPE that `head`
+    # always leaves behind would abort the suite with status 141 - which is what the first version of
+    # this case did, failing the run it was there to test.
+    python3 -c 'import sys; sys.stdout.write("MORI_MOUNTED_1\n" + ("x" * 70 + "\n") * 30000)' > "$serial"
+  fi
   python3 "$work/guest.py" "$sock" "$mode" root live > "$work/$name-guest.log" 2>&1 &
   local guest=$!
   python3 "$here/serial-drive.py" "$sock" "$serial" "$in" > "$work/$name-driver.log" 2>&1 &
@@ -221,7 +232,7 @@ run_case() { # mode name [skip_root] -> sets case_rc, case_out
   # The driver waits for the guest to listen, so give the server a moment before the client starts.
   for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -S $sock ]] && break; sleep 0.5; done
   NAME=$name LOGDIR=$work LOGIN_USER=root LOGIN_PASS=$work/pass MOUNT_POINT=$work \
-    SKIP_MOUNT=1 SKIP_ROOT=$skip_root LOGIN_WAIT=${LOGIN_WAIT:-10} LOGIN_ATTEMPTS=2 \
+    SKIP_MOUNT=$skip_mount SKIP_ROOT=$skip_root LOGIN_WAIT=${LOGIN_WAIT:-10} LOGIN_ATTEMPTS=2 \
     timeout 420 bash "$here/guest-run.sh" "$work/journey.sh" 120 > "$work/$name-run.log" 2>&1 \
     && case_rc=0 || case_rc=$?
   kill "$guest" "$driver" 2>/dev/null || true
@@ -293,6 +304,26 @@ if [[ -n ${case_out:-} ]] && grep -q JOURNEY_END "$case_out"; then
   echo "ok   the collected output is a finished run, not a fragment"; pass=$((pass + 1))
 else
   echo "FAIL the collected output was cut short"; fail=$((fail + 1))
+fi
+
+# The two-megabyte transcript, with its marker near the front. A harness that reports "the guest
+# never answered" about an answer already in its own log is worse than one that times out, because
+# the message points at the guest; two real runs were ended by this while MORI_MOUNTED_25 sat in the
+# file. The mount branch is the one that searches from the start of the transcript, so it is opened
+# here for real (SKIP_MOUNT=0) instead of being skipped as it is in the cases above. The fake guest's
+# `mount -t 9p` fails on the host, which is the point: the harness must decide from the transcript.
+run_case real longlog 1 0 1
+check "a marker near the front of a two-megabyte transcript is found" 0 "$case_rc" \
+  "$(grep -l JOURNEY_RAN "$case_out" 2>/dev/null)"
+if grep -q 'never answered the mount attempt' "$work/longlog-run.log"; then
+  echo "FAIL the mount answer was missed in a large transcript"; fail=$((fail + 1))
+else
+  echo "ok   the large transcript was searched to the end, not cut short by a found marker"; pass=$((pass + 1))
+fi
+if [[ -f $work/longlog-serial.log ]] && (( $(wc -c < "$work/longlog-serial.log") > 1500000 )); then
+  echo "ok   the transcript really was large: $(wc -c < "$work/longlog-serial.log") bytes"; pass=$((pass + 1))
+else
+  echo "FAIL the longlog case ran against a small transcript, so it tested nothing"; fail=$((fail + 1))
 fi
 
 run_case echo echoguest

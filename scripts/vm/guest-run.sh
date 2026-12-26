@@ -124,9 +124,14 @@ expect_re() {
   # the reused-console probe below needs: the answer to the line just typed, and nothing older.
   [[ $scope == send ]] && mark=$send_mark
   while (( waited < timeout )); do
-    rc=0
-    tail -c +"$((mark + 1))" "$log" 2>/dev/null | tr -d '\r' | grep -qE -- "$pattern" || rc=$?
-    (( rc == 0 )) && return 0
+    # Not `grep -q`. A -q grep leaves the pipe as soon as it has its match, which makes the `tail`
+    # feeding it die of SIGPIPE, and under `set -o pipefail` the pipeline then reports non-zero: a
+    # marker that is plainly in the transcript reads as absent. Two real runs ended this way on a
+    # 117 KB log whose answer had already arrived - "the guest never answered the mount attempt",
+    # while the log said MORI_MOUNTED_25. `grep -c` consumes everything it is given, so nothing is
+    # cut short, and the count it prints is the answer.
+    matched=$(tail -c +"$((mark + 1))" "$log" 2>/dev/null | tr -d '\r' | grep -cE -- "$pattern" || true)
+    [[ ${matched:-0} -gt 0 ]] && return 0
     sleep 1
     waited=$((waited + 1))
   done
@@ -215,7 +220,10 @@ expect_re 'MORI_READY[0-9]+' 20 || true
 if [[ ${SKIP_MOUNT:-0} != 1 ]]; then
   send "mkdir -p $mount_point; mountpoint -q $mount_point || mount -t 9p -o trans=virtio,version=9p2000.L $share_tag $mount_point"
   send 'echo MORI_MOUNTED_$(ls '$mount_point' | wc -l)'
-  expect_re 'MORI_MOUNTED_[0-9]+' 60 || { echo "!! the guest never answered the mount attempt" >&2; exit 1; }
+  # Three minutes, not one. A TCG guest with no hardware virtualisation answers a `mount -t 9p` in
+  # well over a minute when it is still doing anything else, and the mount line did arrive here -
+  # ~5 seconds after a 60-second window had already given up and ended the run.
+  expect_re 'MORI_MOUNTED_[0-9]+' "${MOUNT_WAIT:-180}" || { echo "!! the guest never answered the mount attempt" >&2; exit 1; }
 fi
 
 # The script travels as a heredoc so it does not depend on the share that this run mounts. The

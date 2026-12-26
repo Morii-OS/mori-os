@@ -231,10 +231,16 @@ if [[ -n $wm_row ]]; then
   wid=${wm_row%%|*}
   bounds=$(printf '%s' "$wm_row" | cut -d'|' -f3)
   bx=$(printf '%s' "$bounds" | cut -d, -f1); by=$(printf '%s' "$bounds" | cut -d, -f2)
-  moved=$(udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.cutefish.WindowDebug1 MoveWindow t "$wid" i "$((bx + 120))" i "$((by + 80))")
+  # busctl takes a method's whole signature as ONE argument - `MoveWindow tii 12 492 182` - not one
+  # argument per type letter. Typing them apart makes busctl read `t` as the signature and everything
+  # after it as extra arguments, so the compositor answers "Too many parameters for signature." and
+  # the window never moves. A first draft reported that as a broken window manager on a build that
+  # was working: the single-letter calls (MinimizeWindow t, RestoreWindow t) happened to be valid and
+  # did return `b true`, which is what made the failure look like the product's rather than the harness's.
+  moved=$(udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.cutefish.WindowDebug1 MoveWindow tii "$wid" "$((bx + 120))" "$((by + 80))")
   sleep 5
   bounds2=$(winlist "$(winjson)" | grep -F "|$app|" | head -1 | cut -d'|' -f3)
-  snapped=$(udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.cutefish.WindowDebug1 SnapWindow t "$wid" b true)
+  snapped=$(udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.cutefish.WindowDebug1 SnapWindow tb "$wid" true)
   sleep 5
   bounds3=$(winlist "$(winjson)" | grep -F "|$app|" | head -1 | cut -d'|' -f3)
   minimized=$(udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.cutefish.WindowDebug1 MinimizeWindow t "$wid")
@@ -263,8 +269,19 @@ pkill -U "${uid:-1}" -f "$app" 2>/dev/null
 # virtual desktop, and no workspace method exists in the shell's services. A journey that could not
 # switch to a second desktop would be a journey invented, so this records what is there and leaves the
 # verdict to the evidence below.
-dock_methods=$(udbus call org.cutefish.Dock /Dock org.freedesktop.DBus.Introspectable Introspect | grep -oE 'name="[a-zA-Z]+"' | sort -u | tr '\n' ' ')
-wd_methods=$(udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.freedesktop.DBus.Introspectable Introspect | grep -oE 'name="[a-zA-Z]+"' | sort -u | tr '\n' ' ')
+# Method names from an object's own introspection. busctl prints the XML it fetched as one quoted
+# string with every inner quote escaped, so a search for name="..." over its raw answer matches
+# nothing - which is how a first draft read an empty Dock method list and concluded the dock exports
+# no methods. The same unescaping used for ListWindows applies here; busctl's `introspect` table is
+# not used because its column layout varies between systemd versions.
+introspect_methods() {
+  local raw
+  raw=$(udbus call "$1" "$2" org.freedesktop.DBus.Introspectable Introspect)
+  raw=${raw#s }; raw=${raw#\"}; raw=${raw%\"}; raw=${raw//\\\"/\"}
+  printf '%s' "$raw" | grep -oE '<method name="[^"]+"' | cut -d'"' -f2 | paste -sd' ' -
+}
+dock_methods=$(introspect_methods org.cutefish.Dock /Dock)
+wd_methods=$(introspect_methods org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1)
 ws_hits=$(printf '%s %s' "$dock_methods" "$wd_methods" | grep -ciE 'workspace|desktop|virtual' || true)
 journey workspaces "$( (( ws_hits > 0 )) && echo ok || echo blocked )" \
   "org.cutefish.Dock methods: ${dock_methods:0:220}" \
