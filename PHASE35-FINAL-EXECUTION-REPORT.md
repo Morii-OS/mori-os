@@ -13,7 +13,7 @@ unmerged branch or a cached response.
 | Organisation | [Morii-OS](https://github.com/orgs/Morii-OS) (id 373249561) |
 | Repositories | 29 |
 | Default branch, all 29 | `main` |
-| Pull requests in the organisation | 133 total — 74 merged, 59 open, **0 closed without merging** (includes this report's own two) |
+| Pull requests in the organisation | measured at `pr-state-final-4.tsv`: 133 total — 74 merged, 59 open, **0 closed without merging**. This report's own pull requests raise the merged count as they land |
 | Repositories with at least one merged pull request | 29 of 29 |
 | Deletions performed | none — no repository, branch, tag, pull request, artifact, release or package was deleted, archived or closed |
 
@@ -186,8 +186,9 @@ Metadata was read back from the live pages, not from the request that set it
 
 ## 8. Pull-request reconciliation — nothing merged blindly
 
-The organisation holds 133 pull requests: **74 merged, 59 open, 0 closed without merging**
-(`pr-state-final-4.tsv`). Two of the merged ones are this report and its evidence revision.
+Measured at `pr-state-final-4.tsv`, the organisation held 133 pull requests: **74 merged,
+59 open, 0 closed without merging**. The merged figure rises by one for each of this report's
+own pull requests as they land; the open figure and the zero do not.
 Of the 93 that were open when this pass began, 36 were merged and 57 remain open.
 
 Merges were made by category, and only where the change was documentation-only or an identity
