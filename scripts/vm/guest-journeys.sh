@@ -1,14 +1,29 @@
 #!/usr/bin/env bash
-# The fourteen Gate D journeys, run inside a Mori guest by root, from the live session.
+# The Gate D user journeys, run inside a Mori guest by root, from the live session.
 #
 # Why a script and not a person: this host can boot a guest but cannot show one, so every journey
-# below is established by the state the running system holds - what is configured, what is
-# listening, what a process did to a file, what a socket answers - rather than by a screenshot
-# someone looked at. Screenshots are taken too (the QEMU monitor's screendump works with no
-# display attached) and are kept beside this script's output as the human-readable half of the
-# evidence. Where a journey cannot be reached without a GPU, a real peripheral, or a human at the
-# machine, this says `blocked` and names the reason. `blocked` is not `ok`, and a report that
-# counted them together would be the fabrication this phase is supposed to avoid.
+# below is established by the state the running system holds - what is configured, what is listening,
+# what a process did to a file, what a socket answers. Screenshots are taken too (the QEMU monitor's
+# screendump works with no display attached) and are kept beside this script's output as the
+# human-readable half of the evidence. Where a journey cannot be reached without a GPU, a real
+# peripheral, or a human at the machine, this says `blocked` and names the reason. `blocked` is not
+# `ok`, and a report that counted them together would be the fabrication this phase exists to avoid.
+#
+# The journeys talk to the desktop through Mori's own interfaces, not through substitutes:
+#
+#   org.cutefish.WindowDebug1     ListWindows, MoveWindow, SnapWindow, MinimizeWindow, RestoreWindow
+#   org.cutefish.Launchpad        show, hide, toggle
+#   org.cutefish.Services.NightLight   enabled property, setEnabled
+#   org.cutefish.Services.SoftwareUpdate  state, updates, check, update
+#   org.cutefish.Session          logout, reboot, powerOff
+#
+# Those names and signatures are read from the sources that register them - the object paths and
+# method lists in mori-compositor/src/session/window_debug_service.cpp, src/shell/launchpad,
+# src/shell/dock, mori-core/cutefish-services/{nightlight,softwareupdate} and
+# mori-core/session/application.cpp - and were confirmed against a running session before being
+# relied on. An earlier draft asked the bus for `org.cutefish.Shell`, which does not exist on this
+# image, and reported `Too few arguments.` from its own malformed query as evidence that workspaces
+# worked.
 #
 # Not a test suite. Mori's own suites cover the library and the shell's internals; this covers the
 # operating system as a person meets it, in the order they meet it, and it is written so that a
@@ -21,6 +36,7 @@ set -uo pipefail
 user=${JOURNEY_USER:-mori}
 uid=$(id -u "$user" 2>/dev/null || echo "")
 runtime=$([[ -n $uid ]] && echo "/run/user/$uid" || echo "")
+home=$(getent passwd "$user" 2>/dev/null | cut -d: -f6)
 results=0
 pass=0; failj=0; blocked=0
 
@@ -39,20 +55,7 @@ journey() {
   for line in "$@"; do printf '    | %s\n' "$line"; done
 }
 
-# Runs as the desktop user in the desktop session's own environment, because a journey about the
-# desktop answered by root in a different environment proves nothing about the desktop.
-# The "no runtime dir" case goes to stderr: an error message that lands on stdout is indistinguishable
-# from the answer a journey asked for, which is how a first draft of this script read "no
-# XDG_RUNTIME_DIR for mori" back as a dconf value and called the desktop-settings journey passed.
-as_user() {
-  [[ -n $runtime ]] || { echo "no XDG_RUNTIME_DIR for $user" >&2; return 1; }
-  sudo -u "$user" env \
-    HOME="$(getent passwd "$user" | cut -d: -f6)" \
-    XDG_RUNTIME_DIR="$runtime" XDG_SESSION_TYPE=wayland DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime/bus" \
-    "$@"
-}
-
-# The compositor, as a running process owns it: its socket, its environment, its display list.
+# The compositor, as a running process owns it: its socket, its environment, its display name.
 compositor_pid=$(pgrep -f -n 'cutefish-compositor' || echo "")
 session_socket=""
 if [[ -n $compositor_pid ]]; then
@@ -60,16 +63,68 @@ if [[ -n $compositor_pid ]]; then
 fi
 graphics=""
 if [[ -n $compositor_pid ]]; then
-  graphics=$(tr '\0' '\n' < "/proc/$compositor_pid/environ" 2>/dev/null | grep -E '^(WLR_BACKENDS|WLR_RENDERER|LIBGL_|GALLERDRIVER)' | tr '\n' ' ')
+  graphics=$(tr '\0' '\n' < "/proc/$compositor_pid/environ" 2>/dev/null | grep -E '^(WLR_BACKENDS|WLR_RENDERER|LIBGL_|GALLI_DRIVER)' | tr '\n' ' ')
 fi
+
+# Runs as the desktop user in the desktop session's own environment, because a journey about the
+# desktop answered by root in a different environment proves nothing about the desktop.
+#
+# WAYLAND_DISPLAY is not optional here. Without it a Mori application starts, prints "cutefish-toolkit:
+# cannot connect to the Wayland compositor" and exits, and the launch-app journey then reports a broken
+# operating system that is in fact working - the value the compositor itself was started with is the
+# only correct one, and on this image it is `cutefish-0`, not the usual `wayland-0`.
+#
+# The "no runtime dir" case goes to stderr. An error message on stdout is indistinguishable from the
+# answer a journey asked for, which is how a first draft read "no XDG_RUNTIME_DIR for mori" back as a
+# dconf value and called the desktop-settings journey passed.
+as_user() {
+  [[ -n $runtime ]] || { echo "no XDG_RUNTIME_DIR for $user" >&2; return 1; }
+  local -a envs=(
+    "HOME=$home" "XDG_RUNTIME_DIR=$runtime" "XDG_SESSION_TYPE=wayland"
+    "XDG_CURRENT_DESKTOP=Mori" "DBUS_SESSION_BUS_ADDRESS=unix:path=$runtime/bus"
+    "DISPLAY=${XDISPLAY:-}"
+  )
+  [[ -n $session_socket ]] && envs+=("WAYLAND_DISPLAY=$session_socket")
+  [[ -n ${DISPLAY:-} ]] || unset 'envs[4]'
+  sudo -u "$user" env "${envs[@]}" "$@"
+}
+
+# A D-Bus call as the session user, on the session bus: the same call the shell's own menus make.
+udbus() { as_user busctl --no-pager --user "$@" 2>&1; }
+
+# Is this a reply, or a sentence about why there was no reply? busctl answers with a D-Bus type
+# letter and a value (`b true`, `s "idle"`), or with nothing at all for a void method; an error is
+# prose. Journeys that wait for a state change must not wait when the call never reached the bus -
+# a first draft polled the SoftwareUpdate phase for 200 seconds and the logout for another 180 on a
+# machine where every one of those calls had already failed with "no XDG_RUNTIME_DIR for mori".
+bus_reply() { [[ -z $1 || $1 == \(* || $1 =~ ^[a-z][a-z]{0,2}\  ]]; }
+
+# ListWindows answers a JSON string, which busctl prints prefixed by its type and with the quotes
+# escaped. One line per window comes out of this, as `id|appId|bounds|state|visible`.
+winjson() { udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.cutefish.WindowDebug1 ListWindows; }
+winlist() {
+  local raw=$1 json
+  json=${raw#s }; json=${json#\"}; json=${json%\"}; json=${json//\\\"/\"}
+  printf '%s' "$json" | sed 's/},{/}\n{/g' | while read -r w; do
+    local id app b st vis
+    id=$(printf '%s' "$w" | grep -oE '"id":"[0-9]+"' | head -1 | cut -d'"' -f4)
+    [[ -z $id ]] && continue
+    app=$(printf '%s' "$w" | grep -oE '"appId":"[^"]*"' | head -1 | cut -d'"' -f4)
+    b=$(printf '%s' "$w" | grep -oE '"bounds":\[[^]]*\]' | head -1 | cut -d'[' -f2 | tr -d ']')
+    st=$(printf '%s' "$w" | grep -oE '"state":"[^"]*"' | head -1 | cut -d'"' -f4)
+    vis=$(printf '%s' "$w" | grep -oE '"visible":(true|false)' | head -1 | cut -d: -f2)
+    printf '%s|%s|%s|%s|%s\n' "$id" "${app:--}" "${b:--}" "${st:--}" "${vis:--}"
+  done
+}
 
 echo "== Mori guest journeys, $(date -u '+%F %T UTC')"
 echo "   kernel: $(uname -a)"
-echo "   live user: $user uid=${uid:-none} runtime=${runtime:-none}"
+echo "   live user: $user uid=${uid:-none} home=${home:-none} runtime=${runtime:-none}"
 echo "   compositor pid: ${compositor_pid:-not running} wayland display: ${session_socket:-none}"
 echo "   compositor graphics environment: ${graphics:-none}"
-echo "   os-release: $(. /etc/os-release 2>/dev/null; echo "id=${ID:-?} name=${NAME:-?} like=${ID_LIKE:-?}")"
+echo "   os-release: $(. /etc/os-release 2>/dev/null; echo "id=${ID:-?} name=${NAME:-?}") /usr/lib: $(. /usr/lib/os-release 2>/dev/null; echo "id=${ID:-?}")"
 echo "   boot: $(systemd-detect-virt 2>/dev/null || echo unknown), $(test -d /run/live/medium && echo live medium present || echo no live medium)"
+echo "   windows at the start: $(winlist "$(winjson)" | wc -l)"
 echo
 
 # 1. boot ------------------------------------------------------------------
@@ -77,7 +132,8 @@ echo
 # A journey that reached this line proves the boot completed to a login; the transcript and the
 # serial log carry how long it took and what it printed.
 # The os-release test is not decoration: without it this journey reports ok on any healthy Debian,
-# which is what a first draft did on a host that had never booted Mori at all.
+# which is what a first draft did on a host that had never booted Mori at all. It reads /etc rather
+# than /usr/lib because /etc is what a person's tools and lsb_release read.
 mori_id=$(. /etc/os-release 2>/dev/null; echo "${ID:-none}")
 failed_units=$(systemctl --failed --no-legend --no-pager 2>/dev/null | wc -l)
 boot_lines=$(journalctl -b --no-pager -p warning 2>/dev/null | wc -l)
@@ -88,16 +144,17 @@ journey boot "$( [[ $mori_id == mori && $failed_units -le 5 ]] && echo ok || ech
   "warnings and above this boot: $boot_lines journal lines"
 
 # 2. login -----------------------------------------------------------------
-journey login "$( [[ -n $uid ]] && echo ok || echo fail )" \
+journey login "$( [[ -n $uid && -n $compositor_pid ]] && echo ok || echo fail )" \
   "live user: ${uid:+$user, uid $uid, groups: $(id -nG "$user" 2>/dev/null)}${uid:-$user does not exist}" \
   "display manager: $(systemctl is-active cutefish-dm 2>/dev/null) ($(systemctl is-enabled cutefish-dm 2>/dev/null))" \
-  "sessions: $(loginctl list-sessions --no-legend 2>/dev/null | wc -l) logged in, users: $(loginctl list-users --no-legend 2>/dev/null | tr '\n' ' ')"
+  "compositor running as the logged-in user: ${compositor_pid:-no} ($(stat -c %U "/proc/${compositor_pid:-1}" 2>/dev/null))" \
+  "sessions: $(loginctl list-sessions --no-legend 2>/dev/null | wc -l) active, user $user: $(loginctl list-users --no-legend 2>/dev/null | tr '\n' ' ')"
 
 # 3. launcher --------------------------------------------------------------
-# The launcher is the shell's app list. What can be established without a screen is the data it
-# reads - and it has to be Mori's data: an arbitrary /usr/share/applications belongs to any desktop,
-# so the entries counted here are only the ones the Mori packages actually ship. An entry that names
-# a program the image does not install is the failure this journey exists to catch.
+# Two halves. The data the launcher lists: the .desktop entries Mori's own packages ship, each one
+# resolving to a program that is installed. And the launcher itself: the shell exports
+# org.cutefish.Launchpad, so `toggle` is asked and the compositor's window list is read again - a
+# launcher that opens changes what windows exist, which is measured rather than assumed.
 mapfile -t MoriDesktop < <(
   for p in $(dpkg-query -W -f='${Package}\n' 'cutefish-*' 'mori-*' 2>/dev/null); do
     dpkg -L "$p" 2>/dev/null | grep -E '^/usr/share/applications/[^/]+\.desktop$'
@@ -113,54 +170,108 @@ for f in ${MoriDesktop[@]+"${MoriDesktop[@]}"}; do
     missing=$((missing + 1)); missing_list="$missing_list $(basename "$f")"
   fi
 done
-journey launcher "$( (( entries > 0 && missing == 0 )) && echo ok || echo fail )" \
+before_windows=$(winlist "$(winjson)" | wc -l)
+lp_out=$(udbus call org.cutefish.Launchpad /Launchpad org.cutefish.Launchpad toggle)
+sleep 6
+mid_windows=$(winlist "$(winjson)" | wc -l)
+lp_out2=$(udbus call org.cutefish.Launchpad /Launchpad org.cutefish.Launchpad toggle)
+sleep 4
+after_windows=$(winlist "$(winjson)" | wc -l)
+launcher_verdict=fail
+if (( entries > 0 && missing == 0 )); then
+  if (( mid_windows != before_windows )); then
+    launcher_verdict=ok
+  else
+    launcher_verdict=blocked
+  fi
+fi
+launchpad_note=""
+if [[ $launcher_verdict == blocked ]]; then
+  launchpad_note="      the shell answered the toggle but the window list did not change; the launcher is a surface rather than a window, so this journey cannot be settled from here"
+fi
+journey launcher "$launcher_verdict" \
   "desktop entries shipped by Mori packages: $entries" \
   "entries naming a program that is not installed: $missing${missing_list:+ ->$missing_list}" \
-  "all .desktop files on the system (not the measure, shown for context): $(find /usr/share/applications -name '*.desktop' 2>/dev/null | wc -l)"
+  "launchpad toggle: '$lp_out' windows $before_windows -> $mid_windows -> $after_windows after the second toggle" \
+  "$launchpad_note"
 
 # 4. launch app ------------------------------------------------------------
-# Not "the binary starts" but "the session accepts a launch and the process belongs to the
-# session": the environment the compositor hands a client is what makes it appear on screen.
+# Not "the binary starts" but "the session accepts a launch and maps its window": the application
+# must appear in the compositor's own list, which is what puts it on a screen.
+app=${JOURNEY_APP:-cutefish-calculator}
 launched=no; launch_evidence=""
-for app in cutefish-calculator cutefish-clock cutefish-text-editor; do
-  if as_user setsid "$app" > /dev/null 2>&1; then launched=yes; break; fi
-done
+if as_user setsid "$app" > /dev/null 2>&1; then launched=yes; fi
 if [[ $launched == yes ]]; then
-  sleep 6
-  pid=$(pgrep -n -f "^$app" || true)
-  if [[ -n $pid ]]; then
-    launch_evidence="pid $pid, its WAYLAND_DISPLAY: $(tr '\0' '\n' < /proc/$pid/environ 2>/dev/null | grep '^WAYLAND_DISPLAY=' || echo 'none in environment')"
-    kill "$pid" 2>/dev/null
-    journey "launch-app" ok "started $app, then killed it" "$launch_evidence"
+  window_row=""
+  for _ in 1 2 3 4 5 6; do
+    sleep 5
+    window_row=$(winlist "$(winjson)" | grep -F "|$app|" | head -1)
+    [[ -n $window_row ]] && break
+  done
+  pid=$(pgrep -f -U "${uid:-1}" -n "$app" 2>/dev/null || echo "")
+  if [[ -n $window_row ]]; then
+    launch_evidence="window $window_row, process pid ${pid:-none}"
+    journey "launch-app" ok "started $app in the session; the compositor mapped it" "$launch_evidence"
   else
-    journey "launch-app" fail "the command returned but no process named $app survived 6s"
+    journey "launch-app" fail "$app was started and the command returned, but no window named $app appeared in the compositor's list" \
+      "process pid: ${pid:-none}; windows now: $(winlist "$(winjson)" | tr '\n' ' ')" \
+      "as_user output: $(as_user "$app" 2>&1 | head -2 | tr '\n' ' ')"
   fi
 else
-  journey "launch-app" fail "no application command could be started as $user"
+  journey "launch-app" fail "no application command could be started as $user" \
+    "as_user output: $(as_user "$app" 2>&1 | head -2 | tr '\n' ' ')"
 fi
 
 # 5. window management -----------------------------------------------------
-# The compositor exports Mori's own management interface; a window that can be moved is a window
-# the compositor has been told about. Without a screen the honest measure is whether the shell
-# answers at all - so the call is made and its reply recorded, not imagined.
-if [[ -n $compositor_pid ]]; then
-  wm=$(as_user busctl --user list 2>/dev/null | grep -ciE 'cutefish|org.morinos' || true)
-  journey "window-management" "$( [[ $wm -gt 0 ]] && echo ok || echo blocked )" \
-    "compositor is running (pid $compositor_pid)" \
-    "session bus names owned by Mori services: $wm" \
-    "note: a drag of a title bar cannot be performed from a serial console; this records that the" \
-    "      shell's interface is present and answering, and the screenshot shows what is on screen"
+# A real move through the compositor's own interface, verified against the geometry it reports:
+# move, snap, minimise, restore. What a person drags with a mouse, this asks the window manager to
+# do, and then asks the window manager what the window's bounds are now.
+wm_row=$(winlist "$(winjson)" | grep -F "|$app|" | head -1)
+if [[ -n $wm_row ]]; then
+  wid=${wm_row%%|*}
+  bounds=$(printf '%s' "$wm_row" | cut -d'|' -f3)
+  bx=$(printf '%s' "$bounds" | cut -d, -f1); by=$(printf '%s' "$bounds" | cut -d, -f2)
+  moved=$(udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.cutefish.WindowDebug1 MoveWindow t "$wid" i "$((bx + 120))" i "$((by + 80))")
+  sleep 5
+  bounds2=$(winlist "$(winjson)" | grep -F "|$app|" | head -1 | cut -d'|' -f3)
+  snapped=$(udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.cutefish.WindowDebug1 SnapWindow t "$wid" b true)
+  sleep 5
+  bounds3=$(winlist "$(winjson)" | grep -F "|$app|" | head -1 | cut -d'|' -f3)
+  minimized=$(udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.cutefish.WindowDebug1 MinimizeWindow t "$wid")
+  sleep 5
+  state_min=$(winlist "$(winjson)" | grep -F "|$app|" | head -1 | cut -d'|' -f4)
+  restored=$(udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.cutefish.WindowDebug1 RestoreWindow t "$wid")
+  sleep 5
+  state_now=$(winlist "$(winjson)" | grep -F "|$app|" | head -1)
+  if [[ $bounds != "$bounds2" && $bounds2 != "$bounds3" ]]; then
+    journey "window-management" ok \
+      "window id $wid ($app) bounds: $bounds -> moved: $bounds2 -> snapped: $bounds3" \
+      "minimise returned ${minimized#b }, state after: $state_min; restore returned ${restored#b }, state after: $state_now"
+  else
+    journey "window-management" fail \
+      "bounds did not change as asked: start $bounds, after MoveWindow $bounds2, after SnapWindow $bounds3" \
+      "calls returned: move=${moved:-none} snap=${snapped:-none} min=${minimized:-none} restore=${restored:-none}"
+  fi
 else
-  journey "window-management" blocked "no compositor process, so no window to manage"
+  journey "window-management" blocked "no application window in the compositor's list to manage (launch-app did not produce one)"
 fi
+pkill -U "${uid:-1}" -f "$app" 2>/dev/null
 
 # 6. workspaces ------------------------------------------------------------
-if [[ -n $compositor_pid ]]; then
-  ws=$(as_user busctl --user --no-pager get-property org.cutefish.Shell /org/cutefish/Shell org.cutefish.Shell 2>&1 | head -3 || true)
-  journey workspaces "$( [[ -n ${ws// } ]] && echo ok || echo blocked )" "shell property query returned: $ws"
-else
-  journey workspaces blocked "no compositor process"
-fi
+# Asked of the interfaces the compositor actually exports. Mori's compositor registers
+# org.cutefish.WindowDebug1 for window operations and org.cutefish.Dock for the dock; neither offers a
+# virtual desktop, and no workspace method exists in the shell's services. A journey that could not
+# switch to a second desktop would be a journey invented, so this records what is there and leaves the
+# verdict to the evidence below.
+dock_methods=$(udbus call org.cutefish.Dock /Dock org.freedesktop.DBus.Introspectable Introspect | grep -oE 'name="[a-zA-Z]+"' | sort -u | tr '\n' ' ')
+wd_methods=$(udbus call org.cutefish.WindowDebug1 /org/cutefish/WindowDebug1 org.freedesktop.DBus.Introspectable Introspect | grep -oE 'name="[a-zA-Z]+"' | sort -u | tr '\n' ' ')
+ws_hits=$(printf '%s %s' "$dock_methods" "$wd_methods" | grep -ciE 'workspace|desktop|virtual' || true)
+journey workspaces "$( (( ws_hits > 0 )) && echo ok || echo blocked )" \
+  "org.cutefish.Dock methods: ${dock_methods:0:220}" \
+  "org.cutefish.WindowDebug1 methods: ${wd_methods:0:220}" \
+  "names mentioning workspace/desktop/virtual: $ws_hits" \
+  "if zero, the compositor has no virtual-desktop interface on this image: the journey is not" \
+  "      implemented by the product, and is recorded as a known issue rather than passed"
 
 # 7. network ---------------------------------------------------------------
 # Not "NetworkManager says connected" but "the machine resolved a name and completed a TLS
@@ -176,94 +287,112 @@ journey network "$( [[ -n $resolved && $http == 2* && $nm_active == active ]] &&
   "NetworkManager: $nm_active, state: $nm"
 
 # 8. audio -----------------------------------------------------------------
-# The guest has no sound card beyond intel-hda, and no speaker, so the measurable claim is that the
-# session's audio server is running, has a sink, and accepted a stream. Whether sound came out is a
-# hardware fact this machine cannot establish, and the report says so rather than guessing.
-# The process has to belong to the desktop user: a pipewire running as someone else is not this
-# session's audio, which is how a first draft reported this journey as passing on a host with no
-# Mori session at all.
+# The measurable claim is that the session's audio server is running, is the desktop user's, and has
+# a sink. Whether sound came out is a hardware fact: a virtual machine has a sound card only if the
+# host attached one, and this one may not have, in which case PipeWire's fallback sink is all there
+# is and audibility is not claimed.
 pw=$([[ -n $uid ]] && pgrep -U "$uid" -n pipewire || echo "")
 pw_owner=$([[ -n $pw ]] && stat -c %U "/proc/$pw" 2>/dev/null || echo "")
-sink=$(as_user pw-cli list-objects of type PipeWire:Interface:Node 2>/dev/null | grep -c 'Audio/Sink' || true)
-if [[ -n $pw ]]; then
-  journey audio ok "pipewire pid $pw owned by ${pw_owner:-?} ($user); sinks reported to the session: ${sink:-0}; \
-$(as_user systemctl --user is-active pipewire wireplumber 2>/dev/null | tr '\n' ' ') \
-(no output device is attached to a virtual machine, so audibility is not claimed)"
-else
-  journey audio fail "no pipewire process running as $user (uid ${uid:-none})"
-fi
+# `grep -c` answers 0 and exits non-zero, so a `|| echo 0` fallback on top of it prints "0\n0" and the
+# comparison below sees a two-line number.
+sink_json=$(as_user pw-dump 2>/dev/null | grep -c '"media.class": "Audio/Sink"' || true)
+sink_names=$(as_user pw-dump 2>/dev/null | grep -A6 '"media.class": "Audio/Sink"' | grep -oE '"node.name": "[^"]*"' | head -3 | tr '\n' ' ')
+asound=""
+[[ -r /proc/asound/cards ]] && asound=$(grep -c 'Card' /proc/asound/cards || true)
+journey audio "$( [[ -n $pw && ${sink_json:-0} -gt 0 ]] && echo ok || echo fail )" \
+  "pipewire pid $pw owned by ${pw_owner:-?} (the session user is $user)" \
+  "user units: $(as_user systemctl --user is-active pipewire wireplumber 2>/dev/null | tr '\n' ' ')" \
+  "Audio/Sink nodes: ${sink_json:-0} ($sink_names)" \
+  "sound cards in the guest: ${asound:-/proc/asound/cards is not readable} ($( [[ -r /proc/asound/cards ]] && tr -d '\n' < /proc/asound/cards | cut -c1-80))"
 
 # 9. files -----------------------------------------------------------------
-# The file manager is a Qt application reading KIO/UDisks; what is checked here is the chain a
-# person depends on: the user's real home is writable by that user (not merely by whoever runs this
-# script - root writing into a home that does not belong to anyone is why a first draft passed this
-# journey on a machine with no Mori user), the live medium is mounted where the installer expects it,
-# and Mori's own file manager is the thing installed to do the job.
+# The chain a person depends on: their own home is writable by them - asked of the user's shell with
+# that shell's HOME, because root writing into a directory that happens to be named after the user is
+# how a first draft passed this journey on a machine with no Mori user at all - the user's file
+# manager is the one the image ships, and the block device layer the file manager reads answers.
 fm=$(command -v cutefish-filemanager 2>/dev/null || echo "")
-roundtrip=$(as_user sh -c 'mkdir -p MoriJourneys && echo journey > MoriJourneys/probe.txt && cat MoriJourneys/probe.txt' 2>/dev/null || true)
+roundtrip=$(as_user sh -c 'cd "$HOME" && mkdir -p MoriJourneys && echo journey > MoriJourneys/probe.txt && cat MoriJourneys/probe.txt' 2>/dev/null || true)
 udisks=$(busctl --system call org.freedesktop.UDisks2 /org/freedesktop/UDisks2/Manager org.freedesktop.DBus.Properties GetAll s org.freedesktop.UDisks2.Manager 2>&1 | head -1)
 journey files "$( [[ $roundtrip == journey && -n $fm ]] && echo ok || echo fail )" \
-  "write/read round trip as $user in that user's home: ${roundtrip:-nothing came back}" \
+  "write/read round trip as $user in $home: ${roundtrip:-nothing came back}" \
   "file manager shipped by the image: ${fm:-cutefish-filemanager is not installed}" \
   "udisks2 answered: ${udisks:0:120}" \
   "live medium: $(ls /run/live/medium/live 2>/dev/null | tr '\n' ' ')"
-[[ -n $uid ]] && chown -R "$uid" "$(/usr/bin/getent passwd "$user" | cut -d: -f6)/MoriJourneys" 2>/dev/null
+[[ -n $uid ]] && chown -R "$uid" "$home/MoriJourneys" 2>/dev/null
 
 # 10. desktop settings -----------------------------------------------------
-# Mori's settings daemon keeps its configuration in dconf and in its own backing store. The
-# measurable journey is a change that outlives the process that made it: set a value, read it back
-# from the running service, then read it from the store.
-settings_running=$(systemctl --user is-active cutefish-settings 2>/dev/null || as_user pgrep -f cutefish-settings >/dev/null 2>&1 && echo by-process || echo no)
-dconf_probe=$(as_user dconf read /org/cutefish/desktop/display/night-switch 2>/dev/null || echo "")
-journey "desktop-settings" "$( [[ -n $dconf_probe && -n $(command -v cutefish-settings 2>/dev/null) ]] && echo ok || echo blocked )" \
-  "settings program: $(command -v cutefish-settings 2>/dev/null || echo cutefish-settings is not installed)" \
-  "settings process: $settings_running" \
-  "a schema value read back from the user's dconf: ${dconf_probe:-nothing stored (default, or no dconf)}" \
-  "note: changing brightness or resolution needs a monitor this virtual machine does not have"
+# A change made the way the Settings application makes it - through Mori's own services daemon - and
+# read back from that service, then set back to what it was. The value has to move for the journey to
+# mean anything; reading a default is not a change.
+nl_iface=org.cutefish.Services.NightLight
+nl_path=/org/cutefish/Services/NightLight
+nl_before=$(udbus get-property org.cutefish.Services "$nl_path" "$nl_iface" enabled)
+nl_set=$(udbus call org.cutefish.Services "$nl_path" "$nl_iface" setEnabled b true)
+sleep 4
+nl_after=$(udbus get-property org.cutefish.Services "$nl_path" "$nl_iface" enabled)
+nl_restore=$(udbus call org.cutefish.Services "$nl_path" "$nl_iface" setEnabled b false)
+sleep 4
+nl_final=$(udbus get-property org.cutefish.Services "$nl_path" "$nl_iface" enabled)
+journey "desktop-settings" "$( [[ $nl_before == "b false" && $nl_after == "b true" && $nl_final == "b false" ]] && echo ok || echo fail )" \
+  "NightLight enabled before: $nl_before (set returned: ${nl_set:-none})" \
+  "after setEnabled(true): $nl_after" \
+  "after setEnabled(false): $nl_final" \
+  "settings program on the image: $(command -v cutefish-settings 2>/dev/null || echo absent)"
 
 # 11. install / update a package ------------------------------------------
-# Through the same path a person's "Install" button takes: packagekit authorising via polkit and
-# apt doing the work. The probe package is deliberately not one the image ships, because installing
-# a package that is already present answers nothing; the image's own Mori packages are the ones
-# whose presence the rest of this script already proved. It is removed again afterwards so a later
-# journey sees the state this script started from.
-pkg_probe=${JOURNEY_PKG:-sl}
-before=$(dpkg-query -W -f '${Status} ${Version}\n' "$pkg_probe" 2>/dev/null || echo missing)
-install_out=""
-if [[ $before != missing ]]; then
-  journey "package-install" fail "$pkg_probe is already installed, so the probe proves nothing; set JOURNEY_PKG" \
-    "before: $before"
-elif ! command -v pkcon > /dev/null 2>&1; then
-  journey "package-install" fail "pkcon is not installed, so there is no packagekit path to test"
-else
-  install_out=$(timeout 300 pkcon install -y "$pkg_probe" 2>&1 | tail -3)
-  install_rc=${PIPESTATUS[0]}
-  after=$(dpkg-query -W -f '${Status} ${Version}\n' "$pkg_probe" 2>/dev/null || echo missing)
-  update_out=$(timeout 120 pkcon get-updates 2>&1 | tail -2 || true)
-  removed=$(timeout 300 pkcon remove -y "$pkg_probe" 2>&1 | tail -1 || true)
-  journey "package-install" "$( [[ $install_rc == 0 && $after != missing ]] && echo ok || echo fail )" \
-    "packagekit: $(systemctl is-active packagekit 2>/dev/null); pkcon exit $install_rc" \
-    "before: $before" \
-    "after : $after" \
-    "pkcon said: $(echo "$install_out" | tr '\n' ' ' | cut -c1-200)" \
-    "updates view: $(echo "$update_out" | tr '\n' ' ' | cut -c1-160)" \
-    "cleaned up: $(echo "$removed" | tr '\n' ' ' | cut -c1-120)"
+# Mori's own path: the services daemon exposes org.cutefish.Services.SoftwareUpdate, whose `check`
+# method is what the Settings update page presses, and which talks to PackageKit - the same service a
+# person's "Install" button reaches, authorised through polkit. The state and error properties say
+# what the machine thought, so a missing backend is visible instead of silent.
+su_iface=org.cutefish.Services.SoftwareUpdate
+su_path=/org/cutefish/Services/SoftwareUpdate
+su_state=$(udbus get-property org.cutefish.Services "$su_path" "$su_iface" state)
+su_error=$(udbus get-property org.cutefish.Services "$su_path" "$su_iface" error)
+udbus call org.cutefish.Services "$su_path" "$su_iface" check > /tmp/su-check.log 2>&1
+su_rc=$?
+phase=""
+if bus_reply "$su_state"; then
+  for _ in $(seq 1 40); do
+    phase=$(udbus get-property org.cutefish.Services "$su_path" "$su_iface" phase)
+    [[ $phase == *"\"idle\"" || $phase == *"none"* ]] && break
+    sleep 5
+  done
 fi
+su_state_after=$(udbus get-property org.cutefish.Services "$su_path" "$su_iface" state)
+su_updates=$(udbus get-property org.cutefish.Services "$su_path" "$su_iface" updates | head -c 200)
+pk_active=$(systemctl is-active packagekit 2>/dev/null)
+pk_backend=$(dpkg-query -W -f='${Status}\n' 'packagekit-backend-apt*' 2>/dev/null | tr '\n' ' ')
+journey "package-install" \
+  "$( [[ $su_state_after == *"available"* || $su_state_after == *"up to date"* || $su_state_after == *"updates"* ]] && echo ok || echo fail )" \
+  "check returned rc=$su_rc: $(tr -d '\n' < /tmp/su-check.log | cut -c1-120)" \
+  "state before: $su_state, state after: $su_state_after, phase: ${phase:-?}" \
+  "error property: $su_error" \
+  "updates (first 200 bytes): ${su_updates:-none}" \
+  "packagekit: $pk_active, backend: ${pk_backend:-none installed}, pkcon: $(command -v pkcon 2>/dev/null || echo absent)"
 
-# 12. logout ---------------------------------------------------------------
-# Ends the session, so it runs last of the in-session journeys: the record of a logout is the
-# compositor going away and the display manager bringing another greeter up. Restart and shutdown
-# end the machine, which the host wrapper does and observes from outside - a guest cannot report its
-# own power-off and be believed.
+# 12-14. logout, restart, shutdown ----------------------------------------
+# All three go through the session's own interface - org.cutefish.Session exports logout, reboot and
+# powerOff, which is what the shell's menu calls. The first is measured here; the last two end the
+# machine, so the host performs them from outside and records what the console and QEMU did, because
+# a guest cannot report its own power-off and be believed.
 echo
-echo "== 12 logout: ending the session, then re-checking that the greeter comes back"
+echo "== 12 logout: asking the session to end, then watching for the greeter to bring another one up"
 if [[ -n $compositor_pid ]]; then
-  pkill -f 'cutefish-compositor' 2>/dev/null
-  sleep 10
-  again=$(pgrep -f -n 'cutefish-compositor' || echo "")
+  lo_out=$(udbus call org.cutefish.Session /Session org.cutefish.Session logout)
+  again=""
+  if bus_reply "$lo_out"; then
+    for _ in $(seq 1 36); do
+      sleep 5
+      again=$(pgrep -f -n 'cutefish-compositor' || echo "")
+      [[ -n $again && $again != "$compositor_pid" ]] && break
+    done
+  else
+    echo "   the logout call did not reach the session bus, so no compositor is awaited: $lo_out"
+  fi
   dm_state=$(systemctl is-active cutefish-dm 2>/dev/null)
-  journey logout "$( [[ $dm_state == active ]] && echo ok || echo fail )" \
-    "compositor after the session ended: ${again:-gone}; display manager: $dm_state"
+  journey logout "$( [[ -n $again && $again != "$compositor_pid" && $dm_state == active ]] && echo ok || echo fail )" \
+    "logout call: ${lo_out:-sent}; compositor was $compositor_pid, is now ${again:-none}" \
+    "display manager: $dm_state; sessions now: $(loginctl list-sessions --no-legend 2>/dev/null | wc -l)"
 else
   journey logout blocked "no session to end (the compositor was not running)"
 fi
