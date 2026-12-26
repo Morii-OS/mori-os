@@ -332,16 +332,17 @@ Repositories with no ctest suite: `mori-os` (Documentation), `mori-icon-theme`,
 own: `mori-screenshot`, `mori-documentation`, `mori-computer-use`, `mori-webkit`, `.github` —
 confirmed by listing `.github/workflows` on each default branch, not inferred.
 
-Check runs attached to the current `main` commit: 24 check runs across 23 repositories —
-20 `build / trixie` successes, 1 `build / trixie` failure (`mori-clock`), 1
-`links, anchors, whose document this is` success (`mori-os`), 1 `masters, bitmaps, theme`
-success and 1 `builds as a Debian package` skipped (`mori-boot-theme`; the Debian job is
-conditional). The remaining 6 repositories return no completed check run for their current
-`main` commit: five have no workflow of their own (`mori-screenshot`, `mori-documentation`,
-`mori-computer-use`, `mori-webkit`, `.github`), and `mori-packaging`'s `Build packages` run for
-`16ea489` had not finished when this was written — it queued behind the previous run's WebKit
-builds, which are the long part. That previous run, 51918752115 on `2cac739`, completed with
-every job green; see item 13 for what its `Publish` job did and did not do.
+Check runs attached to the current `main` commits: 41 check-run records across 24 repositories
+(`merge-commit-checks-2.tsv`). Twenty are `build / trixie` successes, one is a
+`build / trixie` failure (`mori-clock`, below). `mori-os` reports
+`links, anchors, whose document this is` success for both of its recent default-branch commits.
+`mori-boot-theme` reports `masters, bitmaps, theme` success and `builds as a Debian package`
+skipped, that job being conditional. `mori-packaging` contributes the rest: `Build packages`
+run 51924148249 on `16ea489` finished `completed / success` with all nine jobs green —
+`Changes`, `Debian 13 amd64`, `Debian 13 arm64`, `WebKit amd64`, `WebKit arm64`, `Repository`,
+`Install amd64`, `Install arm64`, `Publish`. Five repositories return no check run because they
+have no workflow of their own (`mori-screenshot`, `mori-documentation`,
+`mori-computer-use`, `mori-webkit`, `.github`).
 
 ### The one failure, analysed rather than excused
 
@@ -430,12 +431,13 @@ rather than claimed as landed.
 and both were read in the Actions logs rather than inferred.
 
 * `Build ISO` run 51866054522 logs `R2 is not configured; skipping.` for both architectures.
-* `Build packages` run 51918752115 on `2cac739` finished `completed / success` with every job
-  green — `Changes`, `Debian 13 amd64`, `Debian 13 arm64`, `WebKit amd64`, `WebKit arm64`,
-  `Repository`, `Install amd64`, `Install arm64`, `Publish`. The `Publish` job's own log
-  (`logs/packaging-publish-run8.log`, line 169 and 174) shows `R2_ACCOUNT_ID:` empty and then
+* `Build packages` run 51918752115 on `2cac739` and run 51924148249 on `16ea489` both finished
+  `completed / success` with every job green — `Changes`, `Debian 13 amd64`, `Debian 13 arm64`,
+  `WebKit amd64`, `WebKit arm64`, `Repository`, `Install amd64`, `Install arm64`, `Publish`. In
+  both `Publish` job logs (`logs/packaging-publish-run8.log`, `logs/packaging-publish-run9.log`,
+  line 169 and 174 of each) `R2_ACCOUNT_ID` is empty and the step prints
   `R2 or the signing key is not configured; skipping.` The job passes because the guard exits
-  before any `aws s3 sync`. The same log prints the values the step would have used:
+  before any `aws s3 sync`. Both logs print the values the step would have used:
   `BUCKET: cutefish-deb` and `PUBLISHED: https://download.cutefish.org/debian`.
 * The repository has no secrets configured and `GET /actions/variables` returns 404.
 
@@ -527,7 +529,7 @@ All paths are relative to the Phase 3.5 evidence directory in the working sandbo
 | `recovery/final-main-state-2.tsv` | current `main` commit, date, README title, embedded image count per repository |
 | `recovery/main-ci-runs-2.tsv` | recent Actions runs per repository with head SHA |
 | `recovery/main-test-counts-2.tsv`, `recovery/logs/main2/` | ctest totals per repository and the raw job logs they came from |
-| `recovery/merge-commit-checks.tsv` | check runs attached to each current `main` commit |
+| `recovery/merge-commit-checks.tsv`, `recovery/merge-commit-checks-2.tsv` | check runs attached to each current `main` commit, before and after the packaging run finished |
 | `recovery/pr-state-final-5.tsv`, `recovery/pr-tally-5.log` | all 136 pull requests, state, merge flag, branch, merge SHA (`pr-state-final-3.tsv` and `-4.tsv` are the same record at earlier points) |
 | `recovery/compositor-acceptance-final.json` | the single-verdict acceptance check on the compositor's live page |
 | `recovery/identity-scan-final-2.json`, `.log` | final live identity validation, machine-readable |
@@ -535,7 +537,7 @@ All paths are relative to the Phase 3.5 evidence directory in the working sandbo
 | `recovery/final-main-state-3.tsv` | post-verification default-branch heads, live heading and embedded-image count |
 | `recovery/open-pr-head-refs.tsv` | all 59 open pull requests, each head ref confirmed present on the remote |
 | `recovery/packaging-poll-2.log` | the packaging runs as they were still queueing at the time of writing |
-| `recovery/logs/packaging-publish-run8.log` | the `Publish` job log: empty `R2_ACCOUNT_ID`, the skip, and the `BUCKET` / `PUBLISHED` values it would have used |
+| `recovery/logs/packaging-publish-run8.log`, `…run9.log` | the two `Publish` job logs: empty `R2_ACCOUNT_ID`, the skip, and the `BUCKET` / `PUBLISHED` values each would have used |
 | `recovery/identity-reports-final/` | `INDEX.md` plus one Markdown report per repository |
 | `recovery/live-pages-2.json`, `recovery/live-metadata-2.json` | what anonymous visitors actually receive, per repository |
 | `recovery/compositor-claim-verification.md` | every compositor capability claim against its source file |
