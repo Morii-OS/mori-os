@@ -477,15 +477,15 @@ relative link and anchor in those files (§11).
 | help-or-banner-text | 5 | 0 |
 | polkit-or-notification-text | 4 | 0 |
 | output-display-name/manual | 3 | 0 |
-| user-facing-text | 37 | 35 |
-| cmake-option-help/manual | 2 | 0 |
 | user-facing-message/manual | 2 | 0 |
 | media-or-session-app-name | 2 | 0 |
-| agent-instructions/manual | 1 | 0 |
-| preview-sample-text/manual | 1 | 0 |
-| desktop-or-theme-label | 2 | 1 |
+| cmake-option-help/manual | 2 | 0 |
+| user-facing-text | 37 | 35 |
 | logind-inhibitor-why/manual | 1 | 0 |
 | logind-inhibitor-who/manual | 1 | 0 |
+| preview-sample-text/manual | 1 | 0 |
+| desktop-or-theme-label | 2 | 1 |
+| agent-instructions/manual | 1 | 0 |
 | packaging-file-text | 3 | 3 |
 | fallback-desktop-name/manual | 2 | 2 |
 | ui-string | 1 | 1 |
@@ -516,8 +516,12 @@ relative link and anchor in those files (§11).
 | `mori-webkit` | 2 | 1 | 1 | 1 | 0 | 0 | 0 | 1 | 0 |
 | `mori-icon-theme` | 3 | 1 | 1 | 1 | 0 | 0 | 0 | 1 | 0 |
 | `mori-packaging` | 8 | 1 | 1 | 2 | 0 | 0 | 0 | 2 | 0 |
-| `mori-os` | - | ? | 16 | 8 | 0 | 0 | 0 | 0 | 1 |
-| **22 repositories** | | | | **471** | **408** | **1** | **1** | **1,256** | **16** |
+| `mori-os` | #9 | 20 | 5 | 8 | 0 | 0 | 0 | 0 | 1 |
+| **22 component repositories** | | | | **463** | **408** | **1** | **1** | **1,256** | **15** |
+
+`files` and `catalogue files` are counted against each repository's own `cand` tip — what this pass changed. The pull-request diffstats are against each PR's base and therefore also carry the branches these merge on top of, which is why they total 491 files rather than 463.
+
+`mori-os` is this report and the migration plan: 5 commits writing them, 8 files against the chain tip it builds on (its pull request shows 7 against its own base, because the Phase 3 log it merges is already in that base). Its A/B/C/D row is the `docs/PHASE4-BLUEPRINT.md` line trimmed to what has been measured, and the 80 action-log rows it brings in are counted as additions, not removals — §1.
 
 **The 63 rows that remain, by file**
 
