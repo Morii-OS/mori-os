@@ -19,6 +19,12 @@ that runs.
   language or correct an existing translation.
 - [Design Rules](design-rules.md): layout rules for insets and scroll
   bars in rounded windows, panels and cards.
+- [Licences and assets](LICENCES.md): what every repository and every image is
+  distributed under, and the credit records that are still missing.
+- [The website and its documentation](WEBSITE.md): where Mori's public prose is
+  going to live, what it has to contain, and what must be true before it is published.
+- [Phase 4 blueprint](PHASE4-BLUEPRINT.md): the merge order, the rollback procedures,
+  the release validation criteria, and the items only the owner can decide or do.
 
 Outside `docs/`: [the repository map](../REPOSITORY_MAP.md) for which repository
 holds what, [CONTRIBUTING.md](../CONTRIBUTING.md) for the design rules a change is
