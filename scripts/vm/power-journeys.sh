@@ -90,6 +90,26 @@ observe_shutdown() {
     "exit code the boot driver recorded: ${rc:-none within 24s of the process disappearing}"
     "new firmware banners after the request: ${firm:-0} (a reboot is not a shutdown)"
   )
+  # A machine this script did not boot records its exit code somewhere else, and in ATTACH mode the
+  # boot log above was truncated before it could be read at all - so "no code" says nothing about who
+  # stopped the machine, and treating it as "this host's timeout" would have called a real power-off a
+  # failure, which is what the first run of the shutdown journey did. Two facts do survive on disk: the
+  # window the boot was given (`timeout -s INT <seconds> qemu-system-x86_64 ...`, saved above while the
+  # process was alive) and the moment it started, which the serial driver stamps on the first line of
+  # the transcript. A machine that stops with most of its own window unspent was not stopped by that
+  # window.
+  if [[ -z $rc ]] && ! kill -0 "$qpid" 2>/dev/null; then
+    window=$(tr ' ' '\n' < "$bootlog.cmdline" 2>/dev/null | awk 'prev=="INT"{print; exit} {prev=$1}')
+    started=$(head -c 400 "$log" 2>/dev/null | tr -d '\r' | grep -oE 'connected [0-9T:+-]+' | head -1 | awk '{print $2}')
+    started_epoch=$(date -d "$started" +%s 2>/dev/null || echo "")
+    if [[ -n ${window:-} && -n ${started_epoch:-} ]] && (( $(date +%s) - started_epoch < window - 60 )); then
+      rc=guest-stopped
+      POWER_EVIDENCE+=("no boot driver recorded a code because this machine was attached, not started here;")
+      POWER_EVIDENCE+=("its own window was ${window}s from $(date -u -d "@$started_epoch" '+%T') and it was gone after")
+      POWER_EVIDENCE+=("$(( $(date +%s) - started_epoch ))s, so this host's timeout had not expired")
+    fi
+  fi
+
   if kill -0 "$qpid" 2>/dev/null; then
     POWER_VERDICT=fail
     POWER_EVIDENCE+=("the machine was still running when the window closed: it did not power off")
@@ -123,7 +143,12 @@ case "$journey" in restart|shutdown) ;; *) echo "journey must be restart or shut
 mkdir -p "$out"
 log=$out/$name-serial.log
 bootlog=$out/$name-power-boot.log
-[[ -e $log ]] || { echo "no console transcript at $log" >&2; exit 2; }
+# The transcript has to exist only when this script is *not* the one booting the machine. Asking for it
+# beforehand made a fresh run impossible - a boot started a second from now is what creates that file -
+# so the first restart journey could not be run at all and died on "no console transcript".
+if [[ ${ATTACH:-0} == 1 ]]; then
+  [[ -e $log ]] || { echo "no console transcript at $log to attach to" >&2; exit 2; }
+fi
 
 qpid=""
 if [[ ${ATTACH:-0} != 1 ]]; then

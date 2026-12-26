@@ -81,7 +81,21 @@ if [[ "${NO_REBOOT:-1}" == 1 ]]; then args+=(-no-reboot); fi
 if [[ "${UEFI:-0}" == 1 ]]; then
   args+=(-drive "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE.fd"
          -drive "if=pflash,format=raw,file=$out/$name-ovmf-vars.fd")
-  [[ -f $out/$name-ovmf-vars.fd ]] || cp /usr/share/OVMF/OVMF_VARS.fd "$out/$name-ovmf-vars.fd"
+  # A disk boot needs the firmware to *know* the disk. OVMF orders its boot options from its own NVRAM,
+  # and a variables file copied fresh from OVMF_VARS.fd has never seen the installed system: measured
+  # here, `-boot order=c` on such a machine still came up as `BdsDxe: starting Boot0001 "UEFI QEMU
+  # DVD-ROM"` and booted the ISO, because the installer's GRUB entry (Boot0008, written into the NVRAM
+  # during the install) only exists in the variables file of the boot that installed. So a disk boot
+  # reuses the variables file of the install unless one already exists for this name.
+  if [[ ! -f $out/$name-ovmf-vars.fd ]]; then
+    if [[ ${BOOT_ORDER:-d} == c && -n ${VARS_FROM:-} && -f $VARS_FROM ]]; then
+      cp "$VARS_FROM" "$out/$name-ovmf-vars.fd"
+      echo "   firmware variables taken from $VARS_FROM (a disk boot needs the installer's NVRAM entry)"
+    else
+      [[ ${BOOT_ORDER:-d} == c ]] && echo "   note: BOOT_ORDER=c with no VARS_FROM - a fresh OVMF_VARS file may boot the ISO instead of the disk"
+      cp /usr/share/OVMF/OVMF_VARS.fd "$out/$name-ovmf-vars.fd"
+    fi
+  fi
 fi
 
 if [[ "${USE_GL:-0}" == 1 ]]; then
