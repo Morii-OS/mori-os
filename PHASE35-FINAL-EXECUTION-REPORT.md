@@ -13,7 +13,7 @@ unmerged branch or a cached response.
 | Organisation | [Morii-OS](https://github.com/orgs/Morii-OS) (id 373249561) |
 | Repositories | 29 |
 | Default branch, all 29 | `main` |
-| Pull requests in the organisation | measured at `pr-state-final-4.tsv`: 133 total — 74 merged, 59 open, **0 closed without merging**. This report's own pull requests raise the merged count as they land |
+| Pull requests in the organisation | measured at `pr-state-final-5.tsv`: 136 total — 77 merged, 59 open, **0 closed without merging**. This report's own pull requests are among the merged ones |
 | Repositories with at least one merged pull request | 29 of 29 |
 | Deletions performed | none — no repository, branch, tag, pull request, artifact, release or package was deleted, archived or closed |
 
@@ -84,6 +84,20 @@ anonymous visitor, with a cache-busting query parameter, and repeated after the 
 Screenshots taken of the actual page: `40-mori-compositor-repo-page-postmerge.png` (full
 repository page: About, topics, website, default branch, file list) and
 `48-mori-compositor-readme-body.png` (the rendered README body end to end).
+
+A last pass, run after every merge in this report had landed, recorded the same page one more
+time as a single machine-readable verdict (`compositor-acceptance-final.json`):
+
+```
+page_title                  "GitHub - Morii-OS/mori-compositor: Mori OS Wayland compositor
+                             and window-management foundation. · GitHub"
+first_h1                    "Mori Compositor"
+Cutefish Compositor present false
+old description present     false
+desktop.jpg embedded        false
+readme img tags             0
+intro sentence present      true
+```
 
 ## 4. Every capability claim was checked against the source
 
@@ -186,9 +200,9 @@ Metadata was read back from the live pages, not from the request that set it
 
 ## 8. Pull-request reconciliation — nothing merged blindly
 
-Measured at `pr-state-final-4.tsv`, the organisation held 133 pull requests: **74 merged,
-59 open, 0 closed without merging**. The merged figure rises by one for each of this report's
-own pull requests as they land; the open figure and the zero do not.
+Measured at `pr-state-final-5.tsv`, the organisation holds 136 pull requests: **77 merged,
+59 open, 0 closed without merging**. Five of the merged ones are this report and its revisions;
+the open figure and the zero are unchanged by them.
 Of the 93 that were open when this pass began, 36 were merged and 57 remain open.
 
 Merges were made by category, and only where the change was documentation-only or an identity
@@ -205,7 +219,7 @@ correction:
 | `mori/attribution-links` | 2 | Dead upstream links repaired (installer, portal) |
 | `mori/identity-independence` | 2 | mori-os hub documents |
 | `mori/readme-accuracy` | 1 | The packaging correction described above |
-| `mori/phase35-final-report`, `mori/phase35-report-evidence` | 2 | This report and its evidence revision |
+| `mori/phase35-final-report`, `-evidence`, `-tally`, `-pin`, `-publish-evidence` | 5 | This report and its four revisions |
 | others (1 each) | 11 | `.github` profile and status, mori-os hub docs, boot-theme status |
 
 **What was deliberately not merged.** The 59 open pull requests are not an oversight. They
@@ -514,7 +528,8 @@ All paths are relative to the Phase 3.5 evidence directory in the working sandbo
 | `recovery/main-ci-runs-2.tsv` | recent Actions runs per repository with head SHA |
 | `recovery/main-test-counts-2.tsv`, `recovery/logs/main2/` | ctest totals per repository and the raw job logs they came from |
 | `recovery/merge-commit-checks.tsv` | check runs attached to each current `main` commit |
-| `recovery/pr-state-final-4.tsv`, `recovery/pr-tally-4.log` | all 133 pull requests, state, merge flag, branch, merge SHA (`pr-state-final-3.tsv` is the same record two merges earlier) |
+| `recovery/pr-state-final-5.tsv`, `recovery/pr-tally-5.log` | all 136 pull requests, state, merge flag, branch, merge SHA (`pr-state-final-3.tsv` and `-4.tsv` are the same record at earlier points) |
+| `recovery/compositor-acceptance-final.json` | the single-verdict acceptance check on the compositor's live page |
 | `recovery/identity-scan-final-2.json`, `.log` | final live identity validation, machine-readable |
 | `recovery/identity-scan-fulltree.json`, `.log`, `recovery/identity-reports-fulltree/` | the same validator over complete default-branch trees; the five `note` findings |
 | `recovery/final-main-state-3.tsv` | post-verification default-branch heads, live heading and embedded-image count |
