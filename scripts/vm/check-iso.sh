@@ -73,23 +73,45 @@ fi
 
 echo
 echo "== the ISO9660 tree =="
-# Volume identifiers live in the Primary Volume Descriptor at sector 16 (byte offset 32768) of the
-# image. The fields are fixed-width ASCII padded with NULs: volume ID at byte 40 within the PVD
-# (offset 32808), publisher ID at byte 300 (offset 33068), data preparer at byte 428 (offset 33196).
-# Reading the bytes rather than running isoinfo keeps this host-independent - isoinfo is in
-# genisoimage/cdrkit, which live-build pulls in only on some distributions.
+# The identity fields live in the Primary Volume Descriptor at sector 16 (byte offset 32768). The
+# offsets below are not taken from a table: they were measured on images written by `xorriso -as
+# mkisofs`, which is what live-build calls, with four distinct strings in the four options live-build
+# passes. It matters that they were measured, because the names do not line up: live-build sends
+# --iso-preparer through -p (which lands at 446, the ECMA publisher slot), --iso-application through
+# -A (574, the ECMA data-preparer slot), and --iso-publisher through -publisher (318). A check written
+# from the standard's field names would read the wrong bytes and report the wrong thing, and would
+# still look plausible because the fields are space padded.
 volume=$(dd if="$img" bs=1 skip=32808 count=32 status=none 2>/dev/null | tr -d '\0 ' || true)
-publisher=$(dd if="$img" bs=1 skip=33068 count=128 status=none 2>/dev/null | tr -d '\0 ' || true)
-preparer=$(dd if="$img" bs=1 skip=33196 count=128 status=none 2>/dev/null | tr -d '\0 ' || true)
-note "volume='$volume' publisher='$publisher' preparer='${preparer:0:40}'"
-# An image that still names Cutefish or Debian here is the cosmetic-rename defect this phase is
-# explicitly not supposed to ship, and it is visible to anyone who runs `xorriso -toc` on the file.
-if [[ ${volume,,} == *cutefish* || ${publisher,,} == *cutefish* ]]; then
-  bad "the medium identifies itself as Cutefish (volume='$volume' publisher='$publisher')"
+publisher=$(dd if="$img" bs=1 skip=33086 count=128 status=none 2>/dev/null | tr -d '\0 ' || true)
+preparer=$(dd if="$img" bs=1 skip=33214 count=128 status=none 2>/dev/null | tr -d '\0 ' || true)
+application=$(dd if="$img" bs=1 skip=33342 count=128 status=none 2>/dev/null | tr -d '\0 ' || true)
+note "volume='$volume' publisher='${publisher:0:40}' preparer='${preparer:0:40}' application='$application'"
+# An image that still names Cutefish here is the cosmetic-rename defect this phase is explicitly not
+# supposed to ship, and it is visible to anyone who runs `xorriso -toc` on the file. All four fields are
+# searched, because live-build's names and the standard's do not agree on which is which.
+if [[ ${volume,,}${publisher,,}${preparer,,}${application,,} == *cutefish* ]]; then
+  bad "the medium identifies itself as Cutefish somewhere in its volume descriptor"
 elif [[ ${volume,,} == mori* ]]; then
   ok "volume id reads '$volume'"
 else
   bad "volume id reads '${volume:-none}' - not a Mori-labelled medium"
+fi
+if [[ ${publisher,,} == *mori* ]]; then
+  ok "publisher reads '$publisher'"
+else
+  bad "publisher reads '${publisher:-none}' - live-build's Debian Live default was left in place"
+fi
+if [[ ${application,,} == *mori* ]]; then
+  ok "application reads '$application'"
+else
+  bad "application reads '${application:-none}' - live-build's 'Debian Live' default was left in place"
+fi
+# The preparer is the tool that built the image, and live-build's default says so. It is left alone on
+# purpose; this only records that the string is what it should be and not somebody else's project.
+if [[ ${preparer,,} == *live-build* ]]; then
+  ok "preparer names the build tool: '${preparer:0:60}'"
+else
+  bad "preparer reads '${preparer:-none}' - not the live-build string expected"
 fi
 # El Torito boot catalogue: a real hybrid ISO must have one. -report_el_torito as_mkisofs prints
 # the mkisofs options that would recreate it; an image with no boot entries prints nothing useful.
