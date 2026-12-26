@@ -100,9 +100,16 @@ petals in muted sage and teal, on soft lavender and warm cream.
 - Application icon: rounded-square version.
 - Organization avatar: flower symbol with the Mori OS wordmark.
 
-The approved artwork is **not yet committed to any Mori repository** — it was not available to this
-migration. It needs to be added to `mori-icon-theme` and a boot theme repository before any
-branding change that swaps artwork rather than text. See [ROADMAP.md](ROADMAP.md).
+The masters are committed in
+[`mori-boot-theme`](https://github.com/Morii-OS/mori-boot-theme/tree/main/artwork/svg) —
+`mori-bloom.svg`, the two monochrome symbolics and the lockup — and the rules they follow, with
+the size and format of every surface that carries the brand, are
+[the identity specification](https://github.com/Morii-OS/mori-boot-theme/blob/main/docs/IDENTITY.md).
+The boot splash, the GRUB menu and the terminal banner are done and are Mori's own artwork. What
+is not done is the artwork inside the running desktop: the menu bar, the lock screen, the login
+screen, the application icons and the wallpapers still show upstream's, because those are source
+changes rather than file moves. No repository other than `mori-boot-theme` carries a Mori Bloom
+image today.
 
 ## Respecting where this came from
 
@@ -134,7 +141,13 @@ with it, and does not speak for it.
 ## Feedback
 
 Mori OS is currently a personal operating system. Issues are open on every repository for
-discussion, but there is no support commitment, no contribution policy and no release cadence yet.
+discussion, and the organisation carries a
+[contribution guide](https://github.com/Morii-OS/.github/blob/main/CONTRIBUTING.md), a
+[support note](https://github.com/Morii-OS/.github/blob/main/SUPPORT.md), a
+[security policy](https://github.com/Morii-OS/.github/blob/main/SECURITY.md) and a
+[code of conduct](https://github.com/Morii-OS/.github/blob/main/CODE_OF_CONDUCT.md). What it does
+not have yet is a support commitment or a release cadence: there is no published Mori release, no
+Mori APT repository and no Mori ISO to download.
 
 ## License
 
