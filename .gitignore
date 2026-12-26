@@ -15,6 +15,9 @@
 # Phase action logs record what was actually run on the development machine,
 # which is project documentation and not a build product.
 !/PHASE*-ACTION-LOG.md
+# A phase's final execution report is the same kind of record as its action log:
+# the evidence a reviewer follows up, not a build product.
+!/PHASE*-EXECUTION-REPORT.md
 # The identity pass and the package rename plan are the same kind of record:
 # not build output, but the reasoning a reviewer needs beside the diff.
 !/MORI-IDENTITY-INDEPENDENCE-REPORT.md
