@@ -21,6 +21,9 @@
 #   incomplete the service refuses with the installer's own "Incomplete options", and the script must
 #              blame the encoding rather than the installer.
 #   nooffer    the service reports a different disk, and the script must stop before calling Install.
+#   oracle     does not run the harness at all: it calls the stub directly with two spellings of the
+#              same dictionary and measures whether the stub can tell them apart. It cannot, which is
+#              recorded as a limit on what a passing `ok` run means - see scripts/vm/probe-install-call.sh.
 #
 # A harness that cannot fail is not evidence, so the second and third modes are what make the first one
 # mean something.
@@ -33,7 +36,7 @@ work=$(mktemp -d /tmp/mori-installer-harness.XXXXXX)
 transcript=$work/transcript.log
 trap '[[ ${KEEP:-0} == 1 ]] || rm -rf "$work"' EXIT
 
-case $mode in ok | incomplete | nooffer) ;; *) echo "usage: test-install-harness.sh [ok|incomplete|nooffer]" >&2; exit 2 ;; esac
+case $mode in ok | incomplete | nooffer | oracle) ;; *) echo "usage: test-install-harness.sh [ok|incomplete|nooffer|oracle]" >&2; exit 2 ;; esac
 "$python" -c "import dbus" 2>/dev/null || { echo "no dbus-python for $python; set PYTHON to one that has it" >&2; exit 2; }
 
 mkdir -p "$work/medium/live"
@@ -62,8 +65,30 @@ dbus-run-session -- bash -c '
     if ! busctl --no-pager list | grep -q org.cutefish.Installer; then
         echo "STUB DID NOT START"; cat "$WORK/stub.log"; kill "$stub" 2>/dev/null; exit 3
     fi
-    bash "$HARNESS" "$DISK" harness-password
-    echo "== harness exit $?"
+    if [ "$FAKE_MODE" = oracle ]; then
+        # The stub is asked the same question twice, and the only thing that differs is how busctl is
+        # told to box the values. Both calls name a disk that cannot exist, so the answer of the stub is
+        # the measurement: "Not a disk ..." means the dictionary was read and the disk key was found.
+        for spelling in plain mangled; do
+            # The six keys the stub requires, same values both times, so only the encoding differs -
+            # the same six that scripts/vm/probe-install-call.sh sends to the real service.
+            if [ "$spelling" = mangled ]; then
+                args=(a{sv} 6 disk v s /dev/mori-oracle-probe fullName v s "Mori Tester" userName v s mori \
+                      password v s oracle-not-a-real-password hostName v s mori-vm timeZone v s Etc/UTC)
+            else
+                args=(a{sv} 6 disk s /dev/mori-oracle-probe fullName s "Mori Tester" userName s mori \
+                      password s oracle-not-a-real-password hostName s mori-vm timeZone s Etc/UTC)
+            fi
+            echo "== oracle: $spelling"
+            busctl --no-pager --timeout=30 call org.cutefish.Installer /org/cutefish/Installer \
+                org.cutefish.Installer Install "${args[@]}" > "$WORK/oracle-$spelling.txt" 2>&1 || true
+            head -3 "$WORK/oracle-$spelling.txt"
+            echo "== oracle: end-$spelling"
+        done
+    else
+        bash "$HARNESS" "$DISK" harness-password
+        echo "== harness exit $?"
+    fi
     kill "$stub" 2>/dev/null
     echo "== what the service received"
     cat "$WORK/arrived.log" 2>/dev/null || echo "(the service was never called)"
@@ -89,7 +114,20 @@ if [[ $mode == ok ]]; then
     have "Member=Finished" && ok "the Finished signal was captured from the bus" || bad "the Finished signal was not captured"
     have "installing onto $disk" && ok "the real Install call was made" || bad "the real Install call was never made"
 else
-    have "== harness exit 1" && ok "the harness exited non-zero" || bad "the harness exited 0, so the negative control proves nothing"
+    if [[ $mode != oracle ]]; then
+        have "== harness exit 1" && ok "the harness exited non-zero" || bad "the harness exited 0, so the negative control proves nothing"
+    fi
+fi
+if [[ $mode == oracle ]]; then
+    # Two measurements, and the point is the comparison, not either one alone.
+    plain=$(awk '/== oracle: plain/,/== oracle: end-plain/' "$transcript" | grep -c "Not a disk the system can be installed on: /dev/mori-oracle-probe")
+    mangled=$(awk '/== oracle: mangled/,/== oracle: end-mangled/' "$transcript" | grep -c "Not a disk the system can be installed on: /dev/mori-oracle-probe")
+    (( plain == 1 )) && ok "the stub read the plain spelling (a{sv} with unboxed values)" || bad "the stub did not read the plain spelling, so this run measured nothing"
+    (( mangled == 1 )) && ok "the stub read the mangled spelling too - it cannot discriminate a double-boxed variant" || bad "the stub rejected the mangled spelling: it is now an encoding oracle, so re-read the note in install-in-guest.sh"
+    n=$(grep -c "type=String value=" "$transcript")
+    (( n >= 12 )) && ok "all $n values of both calls decoded to strings for the stub, while the real installer answered Incomplete options to the mangled one" || bad "only $n values arrived as strings, expected at least 12"
+    echo "== limitation recorded: a passing run of this stub says nothing about whether Qt can read the"
+    echo "   dictionary. The encoding is proved against the real service only, in scripts/vm/probe-install-call.sh."
 fi
 if [[ $mode == incomplete ]]; then
     have "MORI_INSTALL_FAILED the options did not arrive" && ok "a service reporting incomplete options is blamed on the encoding, not the installer" || bad "it did not diagnose the encoding"

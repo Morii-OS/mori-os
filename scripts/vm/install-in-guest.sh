@@ -28,15 +28,30 @@
 # are easy to confuse from a log, and because checkOptions() runs *before* the polkit check and before
 # anything is written: a call naming a disk that does not exist, or the username root, returns an error
 # and changes nothing. That is what lets the argument encoding be proved against the real service
-# without starting an installation. The encoding was proved first against a private bus: the spellings
-# `s 4 disk s vda` (length-prefixed strings), `1 disk s vda` (a bare variant), `1 s 4 disk v s 3 vda`
-# and a missing entry count each failed with a parse error - "Failed to create bus message: Invalid
-# argument", "Too many parameters for signature", "Failed to parse 's' number of array entries" - while
-# `1 disk v s vda` reached the bus, which is the form used here.
+# without starting an installation - and it is what caught the encoding being wrong.
+#
+# An earlier private-bus run ruled out several spellings on parse errors alone ("Failed to create bus
+# message: Invalid argument", "Too many parameters for signature", "Failed to parse 's' number of array
+# entries") and concluded that `a{sv} N key v s value` was the survivor, because it reached the bus. That
+# conclusion was wrong, and "it reached the bus" is exactly the standard a parse-error check cannot
+# improve on: busctl sent that form, the service accepted the message, and optionsFromMap() found no
+# options in it, so the first real install attempt died on "Incomplete options". The dictionary that the
+# service actually reads is `a{sv} N key s value` - busctl boxes each value in the variant the `v` of
+# `{sv}` already asks for, and an extra explicit `v` makes the entry unreadable rather than unsendable.
+# scripts/vm/probe-install-call.sh measures all four spellings against the live service; the form below
+# is the one that makes checkOptions() answer with our own disk string, which cannot happen unless the
+# dictionary arrived.
 set -Eeuo pipefail
 
 disk=${1:-/dev/vda}
-password=${2:-mori-vm-test}
+password=${2:-}
+# The account the installer creates needs a password, and this runs on a serial console whose whole
+# transcript is kept as evidence. Passing it as an argument is what the self-test does, against a value
+# that means nothing; a real run leaves the argument out and points PASSWORD_FILE at a file the guest
+# reads, so the secret is typed nowhere - the console echoes `$(cat ...)`, unexpanded.
+if [[ -z $password ]]; then
+  password=$(head -1 "${PASSWORD_FILE:-/dev/null}" 2>/dev/null || echo "")
+fi
 medium=${MEDIUM:-/run/live/medium}
 squashfs=${SQUASHFS:-$medium/live/filesystem.squashfs}
 service=org.cutefish.Installer
@@ -52,26 +67,41 @@ lastlogline() { if [[ -f $log ]]; then tr -d '\r' < "$log" | tail -1 | cut -c1-1
 
 say() { printf '%s %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 die() { say "MORI_INSTALL_FAILED $1"; exit 1; }
+[[ -n $password ]] || die "no installation password: pass one as argument 2 or set PASSWORD_FILE"
 
 # Every D-Bus reply is captured into $reply, stdout and stderr together, and matched with a shell
 # pattern. Never `busctl ... | grep -q`: under pipefail the writer dies of SIGPIPE and the check then
 # fails on a success, which is a false failure already hit twice elsewhere in this phase.
+#
+# --timeout is here because Install answers only after the asynchronous polkit check returns
+# (installerservice.cpp:158 replies from inside the callback), and busctl's own default is 25s, which on
+# an emulated machine is shorter than an authorisation round trip. A reply that timed out there would be
+# read as "the call did not start an installation" - the same busctl-default trap the window journeys
+# hit. The unit is seconds.
 reply=
-call() { reply=$(busctl --no-pager call "$service" "$path" "$iface" "$@" 2>&1) || true; }
+call() { reply=$(busctl --no-pager --timeout="${BUS_TIMEOUT:-300}" call "$service" "$path" "$iface" "$@" 2>&1) || true; }
 
-# optionsFromMap() requires six strings and takes a seventh; partitioning is left out, which selects the
-# erase-the-disk plan. The arguments go into an array rather than through a command substitution,
-# because a substitution would split "Mori Tester" into two bus arguments.
+# optionsFromMap() (common/installer.cpp:45) requires six strings and takes four optional ones; the
+# `partitioning` entry is left out here, which is what selects the erase-the-whole-disk plan in
+# checkOptions(). The arguments go into an array rather than through a command substitution, because a
+# substitution would split "Mori Tester" into two bus arguments.
+#
+# The busctl spelling matters and was measured against the running service, not assumed (see
+# scripts/vm/probe-install-call.sh, whose output is in PHASE4-VM-VALIDATION.md): for an `a{sv}` argument
+# busctl already boxes each value in a variant, so the entry is `key s value`. Writing `key v s value`
+# reaches the bus but the service reads no options, and because installerservice.cpp:137 ignores the
+# return value of call.read(map), that arrives as "Incomplete options" - the same reply a genuine
+# rejection produces. The spelling below is the one that made checkOptions() answer with the disk name.
 opts=()
 options() {
     opts=(a{sv} 7
-        disk v s "$1"
-        fullName v s "Mori Tester"
-        userName v s "$2"
-        password v s "$3"
-        hostName v s "mori-vm"
-        timeZone v s "Etc/UTC"
-        language v s "en_US.UTF-8")
+        disk s "$1"
+        fullName s "Mori Tester"
+        userName s "$2"
+        password s "$3"
+        hostName s "mori-vm"
+        timeZone s "Etc/UTC"
+        language s "en_US.UTF-8")
 }
 
 command -v busctl > /dev/null || die "no busctl in the guest, so the installer service cannot be reached"
