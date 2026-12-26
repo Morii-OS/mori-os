@@ -13,7 +13,7 @@ unmerged branch or a cached response.
 | Organisation | [Morii-OS](https://github.com/orgs/Morii-OS) (id 373249561) |
 | Repositories | 29 |
 | Default branch, all 29 | `main` |
-| Pull requests in the organisation | 131 total — 72 merged, 59 open, **0 closed without merging** |
+| Pull requests in the organisation | 133 total — 74 merged, 59 open, **0 closed without merging** (includes this report's own two) |
 | Repositories with at least one merged pull request | 29 of 29 |
 | Deletions performed | none — no repository, branch, tag, pull request, artifact, release or package was deleted, archived or closed |
 
@@ -186,7 +186,8 @@ Metadata was read back from the live pages, not from the request that set it
 
 ## 8. Pull-request reconciliation — nothing merged blindly
 
-The organisation holds 131 pull requests: **72 merged, 59 open, 0 closed without merging**.
+The organisation holds 133 pull requests: **74 merged, 59 open, 0 closed without merging**
+(`pr-state-final-4.tsv`). Two of the merged ones are this report and its evidence revision.
 Of the 93 that were open when this pass began, 36 were merged and 57 remain open.
 
 Merges were made by category, and only where the change was documentation-only or an identity
@@ -203,6 +204,7 @@ correction:
 | `mori/attribution-links` | 2 | Dead upstream links repaired (installer, portal) |
 | `mori/identity-independence` | 2 | mori-os hub documents |
 | `mori/readme-accuracy` | 1 | The packaging correction described above |
+| `mori/phase35-final-report`, `mori/phase35-report-evidence` | 2 | This report and its evidence revision |
 | others (1 each) | 11 | `.github` profile and status, mori-os hub docs, boot-theme status |
 
 **What was deliberately not merged.** The 59 open pull requests are not an oversight. They
@@ -354,13 +356,15 @@ pre-existing flake rather than described as passing.
 
 ## 12. Priority 8 — every public page verified live
 
-All 29 repository pages were fetched anonymously with cache-busting parameters, twice in this
-pass (before and after the final eight merges), and read the way a visitor's browser reads
+All 29 repository pages were fetched anonymously with cache-busting parameters, three times in
+this pass (before the final merges, after them, and once more after this report landed), and
+read the way a visitor's browser reads
 them: the rendered first heading, the About block, the embedded image count, the OpenGraph
 title and description, the default branch shown, and every visible occurrence of "Cutefish"
 with its surrounding text.
 
-* `live-pages-2.json` — 29 rows, all `status: ok`, all `readme_h1` beginning `Mori`,
+* `live-pages-2.json` and `live-pages-3.json` — 29 rows each, all `status: ok`, all `readme_h1`
+  beginning `Mori`,
   **`says_cutefish_compositor: false` for all 29**, embedded images 1 for exactly the five
   captioned application captures and 0 elsewhere.
 * `live-metadata-2.json` — 29 rows, `branch: main` for all 29, Mori-first `og:description`
@@ -493,7 +497,7 @@ All paths are relative to the Phase 3.5 evidence directory in the working sandbo
 | `recovery/main-ci-runs-2.tsv` | recent Actions runs per repository with head SHA |
 | `recovery/main-test-counts-2.tsv`, `recovery/logs/main2/` | ctest totals per repository and the raw job logs they came from |
 | `recovery/merge-commit-checks.tsv` | check runs attached to each current `main` commit |
-| `recovery/pr-state-final-3.tsv`, `recovery/pr-tally-3.log` | all 131 pull requests, state, merge flag, branch, merge SHA |
+| `recovery/pr-state-final-4.tsv`, `recovery/pr-tally-4.log` | all 133 pull requests, state, merge flag, branch, merge SHA (`pr-state-final-3.tsv` is the same record two merges earlier) |
 | `recovery/identity-scan-final-2.json`, `.log` | final live identity validation, machine-readable |
 | `recovery/identity-scan-fulltree.json`, `.log`, `recovery/identity-reports-fulltree/` | the same validator over complete default-branch trees; the five `note` findings |
 | `recovery/final-main-state-3.tsv` | post-verification default-branch heads, live heading and embedded-image count |
