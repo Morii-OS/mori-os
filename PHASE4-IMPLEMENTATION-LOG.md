@@ -285,6 +285,56 @@ that the probe resolves through the Mori package without the old payload returni
 `cutefish-settings` package in the test archive still names it; this is the correct result and the
 reason is recorded). The final run reports **19 assertions, 19 ok, 0 failed**.
 
+## Validating an image and an installer with no mount and no display
+
+Two more tools were needed before a VM run could mean anything, and both had to be shown capable of
+failing before they were trusted to pass.
+
+`scripts/vm/check-iso.sh` (`04e74c9`) validates an ISO on a host where **loop devices do not work at
+all** — `losetup` fails with "failed to set up loop device: No such file or directory" and the module
+is absent, so `mount`, `kpartx`, `fsck` and `qemu-nbd` are all closed. It reads what can be read
+without a block layer: file size, the `55aa` boot signature at offset 510, the Volume Identifier,
+Publisher and Volume Set Identifier at their fixed Primary Volume Descriptor offsets via `dd`, the
+El Torito boot info through `xorriso -report_el_torito as_mkisofs`, the file tree through
+`xorriso -osirrox on -extract`, the isolinux and grub append lines for `boot=live`,
+`username=mori`, `hostname=mori`, `splash`, and the root filesystem by extracting
+`live/filesystem.squashfs` and asking `unsquashfs` — which also yields the honest package manifest,
+derived from `/var/lib/dpkg/status` rather than from the list the build hoped to install. It was
+proven against a synthetic image: **28 ok, 5 failures, and every failure a property the synthetic
+image genuinely lacks** — it is 387 kB rather than a desktop, it carries no El Torito boot catalogue,
+no `/EFI` directory and no EFI loader, and its dpkg database has no packages in it. The positive half
+of that run is the part worth having: the volume identifier matched and the publisher and preparer
+strings were read from the Primary Volume Descriptor at their fixed offsets, the MBR boot signature
+was found at offset 510, both boot append lines carried all four options and named no cutefish, and
+the squashfs paths inside the image matched what a Mori system is expected to contain. Running it also taught three `xorriso` behaviours that are now written into the script:
+`-osirrox on` is required before any extraction, `-extract` needs a destination *file* rather than a
+directory, and `-find` quotes its output, which is why every path read from it goes through
+`unquote`.
+
+`scripts/vm/install-in-guest.sh` drives the installer over its D-Bus interface from the serial
+console, because Mori's installer has no command line and is not being given one. `PHASE4-VM-VALIDATION.md`
+§4 records the encoding table and the two read-only probes; what belongs in this log is the shape of
+the mistake it avoids. `busctl` does **not** take length-prefixed strings, and a variant inside an
+`a{sv}` must be introduced by `v` followed by its signature — the forms `1 s 4 disk s 3 vda` and
+`1 disk s vda` both fail with `Failed to create bus message: Invalid argument`, and none of that is
+obvious from any of the examples that are easy to find. The values are put in a bash array rather
+than returned through a command substitution for a second reason: a substitution re-splits words, so
+the full name `Mori Tester` would have become two bus arguments and the service would have answered
+`Incomplete options`, which reads like a product bug and is not one.
+
+`scripts/vm/test-install-harness.sh` with `scripts/vm/fake-installer-service.py` runs that harness
+against a stand-in service on a private bus in three modes, and all three pass: `ok` proves 21 option
+values arrived as strings across three calls and that `Progress`/`Finished` were captured from the
+bus; `incomplete` and `nooffer` prove the script stops, and stops in the right place, when the service
+disagrees. The `ok` run ends in a failure — `no installed system: the disk carries no partition
+labelled Mori` — which is the only honest result for a test that installed nothing, and writing it
+that way is what keeps the pass from meaning more than it does.
+
+Four early guards in the same script were exercised one at a time and produced their own messages: no
+`busctl`, no live medium, no squashfs, not a block device. One of the harness's own bugs was found
+this way: it picked the first disk `lsblk` reported, which on this host is a zero-length `zram0`, and
+the test then "failed" for the size guard rather than for anything it was meant to measure.
+
 ## Still open at the time of writing
 
 - No Mori archive has been published, no ISO has been built, and no VM has been booted with a

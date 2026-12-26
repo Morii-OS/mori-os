@@ -107,6 +107,58 @@ the installer to completion against the virtual disk, shut down, boot the instal
 is recorded and fixed and the run is repeated; `PHASE4-IMPLEMENTATION-LOG.md` carries the attempts
 in order.
 
+### Driving the installer with nobody at the screen
+
+Mori's installer has no command line, and it is not being given one: the daemon is the product and
+the GUI is one of its clients. `scripts/vm/install-in-guest.sh` is therefore a client of the real
+interface — `org.cutefish.Installer` at `/org/cutefish/Installer`, methods `GetDisks`, `Install`,
+property `Running`, signals `Progress` and `Finished` — driven over `busctl` from the serial
+console.
+
+Two things had to be established before a boot was spent on it.
+
+**The encoding.** An `a{sv}` argument in `busctl` is written `key v s value`: the entry count first,
+then each key, then `v` introducing the variant and its signature. Proven against a private bus
+with the wrong spellings first, because a check that cannot fail is not evidence:
+
+| spelling | result |
+| --- | --- |
+| `1 s 4 disk s 3 vda` (length-prefixed strings) | `Failed to create bus message: Invalid argument` |
+| `1 disk s vda` (variant without its signature) | `Failed to create bus message: Invalid argument` |
+| `disk v s vda` (no entry count) | `Failed to parse 'disk' number of array entries` |
+| `a{sq}` instead of `a{sv}` | `Too many parameters for signature` |
+| `1 disk v s vda` | reached the bus — the form the script uses |
+
+Strings are not length-prefixed in `busctl`, which is a guess worth having measured, and the
+option values go into a bash array rather than through a command substitution, because a
+substitution would split `Mori Tester` into two bus arguments.
+
+**The service's answer.** `checkOptions()` runs before polkit and before anything is written, so the
+script asks it two questions it already knows the answers to: a disk that cannot exist must come
+back `Not a disk the system can be installed on: /dev/mori-not-a-disk` — which is also the proof the
+string arrived intact — and the username `root` must come back `Not a user name that can be used:
+root` after the disk lookup has passed. Neither changes anything on the disk.
+
+`scripts/vm/test-install-harness.sh` runs that against `scripts/vm/fake-installer-service.py`, a
+stand-in that speaks the same interface, in three modes. All three pass:
+
+```
+ok        probe 1 ok / probe 2 ok / 21 option values arrived as strings across three calls
+          / the Finished signal was captured from the bus / the real Install call was made
+          / it stopped at the disk, where a test with no real install must stop
+incomplete  the harness exited non-zero / blamed the encoding, not the installer / never reached the
+            real install
+nooffer     the harness exited non-zero / stopped on an unoffered disk / no Install call was made
+```
+
+The last mode is the one that keeps the first honest: `ok` also failed at the final step — no
+partition labelled `Mori`, because nothing was really installed — and says so. What is still
+unproven is what only a boot can prove: that the real daemon accepts the call from a console
+session (polkit's `allow_active` for this action has not been exercised from a serial console, and
+the script stops with `MORI_INSTALL_BLOCKED_POLKIT` rather than touching polkit unless
+`MORI_POLKIT_TEST_OVERRIDE=1` says to, in which case the run used a test override and every report
+about it has to say so), and that the install actually completes.
+
 ## 5. Results
 
 Nothing yet. At the time of writing the package archive is still building, no Mori ISO exists, and

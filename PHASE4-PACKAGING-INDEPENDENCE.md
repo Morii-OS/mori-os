@@ -230,6 +230,40 @@ schedule and on dispatch, and not on `pull_request`. So a rename branch has no C
 dispatches it, which is what run #10 was. The gate is enforced automatically only once the branch
 is on `main`.
 
+The same run's two `Build packages` jobs did not succeed, and both are worth recording precisely
+rather than as "CI was red".
+
+`Debian 13 arm64` (id `160635241398`) failed at its `Build` step at 13:48:38Z:
+
+```
+dh_missing: warning: usr/lib/aarch64-linux-gnu/libcutefish-qt-scrolling-quick.so
+    exists in debian/tmp but is not installed to anywhere
+dh_missing: error: missing files, aborting
+     * dh_installdocs: cutefish-qt-plugins (0), mori-qt-plugins (0)
+make: *** [debian/rules:4: binary] Error 255
+```
+
+That is the pass-4 defect found locally two hours earlier — a transitional package added a second
+binary stanza, `dh_auto_install` switched to `debian/tmp`, and every renamed package without an
+explicit `.install` file silently received nothing — and it is fixed by `5c70f75`, which run #10's
+head `3128813` does not contain. So the hosted failure is the same bug seen on a second
+architecture, before the fix, not a new one. Its value is that the hosted build reproduces the
+local one exactly, on arm64, where the library directory is different.
+
+`Debian 13 amd64` (id `160635241457`) is reported `cancelled` at 13:48:56Z, nine seconds after the
+arm64 failure, with no error of its own — the log ends mid-compile of `cutefish-toolkit`
+(`ui/image_view.cpp`) with `##[error]The operation was canceled.` and `Terminate orphan process:
+pid (docker)`. Nothing in the workflow can do that: the only concurrency block is the run-level
+`group: packages` with `cancel-in-progress: false`, there are no job-level concurrency groups, and
+no step cancels anything. It was cancelled from outside the workflow, by the runner or the account,
+and it is recorded here as unexplained rather than counted as a build failure — the distinction
+matters, because a cancelled job says nothing about whether the code builds.
+
+Run #11 (id `51955752850`, head `5c70f75`) was dispatched at 13:40:13Z and an hour later still has
+no jobs: the run-level concurrency group serialises it behind run #10, whose two WebKit jobs were
+still building. A queued run is not a passing run, so the arm64/amd64 build result at the fixed
+head is still outstanding, and this document does not claim it.
+
 ## 7. Results
 
 Two archives, built from the same commits, one under each name:
