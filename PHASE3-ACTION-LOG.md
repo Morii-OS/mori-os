@@ -501,8 +501,7 @@ architecture. The same job on run 51816851269 (160220102036) printed `Cache not 
 keys: webkit-arm64-81dfa555…` instead and its `Build` step ran 17:53:34 → 19:06:33, 73 minutes of
 compilation, which is where the arm64 build is actually proven. So this run's arm64 row is
 **a cache-restored artifact, not a successful build**, and by itself it proved only that the
-cache was warm. Two things this run has already settled independently of its outcome: the
-`Changes` lint passes against the real workflows on the runner, and both third-party
+cache was warm. The cache entry itself is on record: `id 12744565395`, key `webkit-arm64-81dfa555…-0c839802…`, 79,484,714 B, created 2026-12-25T13:45:33Z. It was saved by run `51788614703`, job `160104580240`, `WebKit arm64` — same branch, same WebKit commit `81dfa55`, `Build` and `Upload packages` both `success`, 12:57:57 → 13:45:36Z (47 m 39 s), three seconds before the entry appeared. That run's amd64 sibling was cancelled at 14:23, which is why its cache (`id 12747861272`, 82,099,985 B) only shows at 15:30:52Z, saved by `51797410437`'s `WebKit amd64` job 160137968756, whose `Build` is `success` directly. Both arches have therefore been compiled by Mori's runners from pinned sources; the run recorded above is not itself the arm64 build, and the arm64 build's evidence is `51788614703`. Two things this run has already settled independently of its outcome: the`Changes` lint passes against the real workflows on the runner, and both third-party
 fetches — §12 item 10's weak point — succeeded inside CI on both architectures.
 
 What remains outstanding is the `Build` step itself, which no tool here can see while a
@@ -518,6 +517,21 @@ main's four container blocks contain no apostrophe in a comment, which is how th
 traced to this phase's comments — but it does carry `PUBLISHED:
 https://download.cutefish.org/debian`, so that nightly takes unchanged packages from
 upstream's archive instead of building Mori's, which is the thing §5 asked to remove.
+
+> **Corrected on 2026-12-25, Phase 3.5, about "a green ISO workflow" above.** Run
+> `51799836088` (workflow_dispatch on `mori/build-name-resolution`, 14:29:19Z) was green,
+> and green meant exactly one thing: the workflow ran end to end on a self-hosted runner.
+> Job `160140298485` built an image named **`cutefish-1.0-nightly-20261225-1429-arm64.iso`**
+> — the `cutefish-` prefix is the bug PR #5 fixes — from a `live-build` configuration whose
+> only archive at that time was `iso/config/archives/cutefish.list`, pointing at
+> `deb https://download.cutefish.org/debian trixie-nightly main`. So that image's packages
+> came from upstream's host, signed by upstream's key. It was never published: the
+> `Publish` step printed `BUCKET is not set; this workflow has nowhere to publish to`, and
+> nothing was uploaded, flashed, booted or installed. **It is not a Mori OS release, not a
+> Mori nightly, and not evidence that Mori can build an image today**; since PR #5,
+> `iso/build.sh` refuses to run at all without `MORI_APT_LINE`, and `iso.yml` gates the
+> build on an archive Mori controls, so the honest result for a Mori ISO on a host with no
+> Mori archive is `skipped`, never green.
 
 ## 7. Dependencies (§4B)
 
