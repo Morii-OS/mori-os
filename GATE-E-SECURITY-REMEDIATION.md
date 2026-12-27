@@ -661,19 +661,50 @@ argument and never through `git remote set-url`, so no `.git/config` captured it
 confirmed **absent from every pushed tree**. `scripts/check-credentials.sh` over the worktree still
 exits 0.
 
-**What the runners said, on the pushed branches** (check-runs API, same hour as the push):
+**What the runners said, on the pushed branches.** The first round of results was:
 
-| repository | check | result |
+| repository | check | first result |
 | --- | --- | --- |
 | `mori-installer` | `build / trixie` | **completed / success** |
 | `mori-framework` | `build / trixie` | **completed / success** |
 | `mori-os` | `links, anchors, whose document this is` | **completed / success** |
-| `mori-toolkit` | `build / trixie` | in progress at the time of writing — this suite performs the live GN download, so it is the slowest of the five |
+| `mori-toolkit` | `build / trixie` | **completed / failure** |
 | `mori-packaging` | — | **no checks configured**, by design (§8) |
 
-Green runners on the branches are not the same as green runners on a merge, and the packaging suite
-having no runner at all is the weakest link in this table: it is the reason §8 says the fetch
-ordering is protected by review rather than by CI, and review is not yet required either.
+The toolkit failure was real, was mine, and was found by the project rather than by this phase.
+774 of 775 tests passed; the one that failed was `isolation-check`, reporting
+`runs outside the launcher: fetch-verification` — the test this branch adds was registered with
+`add_test(NAME fetch-verification COMMAND …/fetch-verification.sh)`, and `add_test()` does not
+prepend `CMAKE_TEST_LAUNCHER` to a script command the way it does to the gtest-discovered binaries.
+The repository's own script test, `cmake/CutefishTranslations.cmake:91`, prefixes the launcher by
+hand; mine did not. `tests/isolate.py` is the gate that keeps every test inside its own session bus,
+runtime directory and home, and an unwrapped test walks past it. Fixed in `0aae88f`, and the re-run
+is **completed / success** (`build / trixie`, run 52121533637). Final state of all five:
+
+| repository | head | commits | build check | pull request |
+| --- | --- | --- | --- | --- |
+| `mori-installer` | `aaffbefcb36b` | 3 | success | !9 |
+| `mori-toolkit` | `0aae88f0110f` | 3 | success after the fix | !8 |
+| `mori-framework` | `52b5cf2b018f` | 2 | success | !7 |
+| `mori-packaging` | `901862165734` | 1 | none configured | !12 |
+| `mori-os` | docs only | — | documentation check success | !21 |
+
+Two things about that failure matter more than the fix.
+
+**It could not have been caught here.** In this sandbox `isolate.py` refuses to run at all —
+`cannot make namespaces for the test ([Errno 1] Operation not permitted); unprivileged user
+namespaces are needed` — and the chroot toolkit build registers **10** tests where CI registers
+**775**, because the gtest binaries are not built here. So after correcting the registration, the
+local run showed `isolation-check` passing while `fetch-verification` and `translations` both failed
+to launch: a **hollow pass**, which is precisely the failure mode §3 warns about, arriving from the
+opposite direction. With the registration wrong, `isolation-check` passes locally for the same
+reason — nothing was left for it to audit. The only non-hollow evidence in this table is CI's.
+
+**The phase's own claim was over-read.** §3 says the toolkit suite was measured as 51 assertions and
+15 of 15 mutants; both are true, and both were obtained by running the test script directly and by
+`ctest -R fetch-verification`, never the full suite, because the full suite cannot run here. A
+project-level gate that was never executed reads, in this document, like a gate that was executed and
+passed. §9 now records it as such.
 
 ## 8. Remaining risks, and the decisions they belong to
 
@@ -730,6 +761,14 @@ ordering is protected by review rather than by CI, and review is not yet require
 
 ## 9. Not verified, and why
 
+* **The full `mori-toolkit` test suite, on this machine.** CI runs 775 tests; the chroot here
+  registers 10, because the gtest binaries are not built in it, and `tests/isolate.py` — the launcher
+  that gives each test its own mount, PID and user namespace — cannot start here at all
+  (`Operation not permitted`, unprivileged user namespaces disabled). So the toolkit suite was
+  verified as 51 assertions plus 15 of 15 mutants through `ctest -R fetch-verification` and direct
+  runs of the script, and its project-level gate went unexercised until CI ran it. CI then failed the
+  branch on `isolation-check` and this phase had no local signal to contradict it (§7.5). The fixed
+  registration is green in CI and **still unverified locally** — it cannot be, in this environment.
 * **What polkitd actually answers for the shipped policy and rule.** `pkcheck` against a
   real `polkitd` could not be completed in `/data/mori-p4/chroot/trixie`: `polkitd` drops to
   its user and then reports `Error getting system bus: The connection is closed` for a
@@ -771,7 +810,10 @@ ordering is protected by review rather than by CI, and review is not yet require
 behaviour, and those tests pass. The credential blocker is gone: both exposed tokens were re-tested
 and answer **HTTP 401** (§7.4), a working credential replaced them, and all five branches are pushed
 and open for review (§7.5) — `mori-installer!9`, `mori-toolkit!8`, `mori-framework!7`,
-`mori-packaging!12`, `mori-os!21`, each `state=open`, `merged=false`.
+`mori-packaging!12`, `mori-os!21`, each `state=open`, `merged=false`. The runners are green on every
+branch that has one, after CI caught one genuine regression this phase introduced and missed
+locally — `mori-toolkit` registered its new test outside the isolation launcher, failed
+`isolation-check`, and was fixed in `0aae88f` (§7.5, §9).
 
 What still keeps the gate open, in the order it will be resolved:
 
