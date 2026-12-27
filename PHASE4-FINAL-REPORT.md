@@ -185,10 +185,15 @@ installers, multi-monitor, and the greeter password path. No blocked or not-test
 |---|---|
 | title | Phase 4: implementation record, written as the work runs |
 | branch | `mori/phase4-implementation` → `main` |
-| head at the time of writing | `1f0412c26d10926a2997e3323bbe3ce97d96d159` (this document's own commit) |
-| diff | **50 files, +9,497 / −6, 34 commits** |
-| mergeability | `mergeable: true`; `mergeable_state` was `clean` on the previous head and is `unstable` while the single check re-runs on this one |
-| checks | 1 check run, *"links, anchors, whose document this is"* (`docs-check.yml`) — success on every head up to `4f9e544`, re-running at the time of writing |
+| head at the time of writing | `cd3fd980c20624fe87a3d8483e58b8263bf90f98` |
+| diff | **50 files, +9,504 / −6, 35 commits**, measured from the API at that head |
+| mergeability | `mergeable: true`; `mergeable_state` `clean` when a head's check has finished, `unstable` while it runs — as it is at the time of writing |
+| checks | 1 check run, *"links, anchors, whose document this is"* (`docs-check.yml`) — **success on every head through `4f9e544`**, re-running on the current one |
+
+These figures are self-referential by construction: the commit that records them changes only this table, so
+whatever head the pull request ends at, this row is one commit stale. It was therefore written once, against
+`cd3fd98`, with the staleness stated instead of chased — and anyone merging this branch should re-read the
+head, the `mergeable_state` and the check conclusion from the API rather than from here.
 | review | **none** — 0 of 38 open pull requests in the organisation has any review, all three tokens resolve to one account (`mockifylab`), and no branch protection requires a review (§12.4) |
 | body | rewritten twice this cycle: **1,766 → 7,229 → 8,758 bytes** |
 
