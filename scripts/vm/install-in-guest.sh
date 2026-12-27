@@ -94,7 +94,7 @@ call() { reply=$(busctl --no-pager --timeout="${BUS_TIMEOUT:-300}" call "$servic
 # rejection produces. The spelling below is the one that made checkOptions() answer with the disk name.
 opts=()
 options() {
-    opts=(a{sv} 7
+    opts=('a{sv}' 7
         disk s "$1"
         fullName s "Mori Tester"
         userName s "$2"

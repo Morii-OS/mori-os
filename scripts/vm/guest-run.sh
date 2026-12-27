@@ -147,7 +147,7 @@ expect() { # fixed string, matched by bash rather than by grep, so no pattern ch
 # plain substring check would be satisfied by the echo of the command and report a run finished
 # before it started. `MORI_EXIT_[0-9]+` cannot match anything the terminal echoes back.
 expect_re() {
-  local pattern=$1 timeout=${2:-60} scope=${3:-whole} mark=0 rc waited=0
+  local pattern=$1 timeout=${2:-60} scope=${3:-whole} mark=0 waited=0
   [[ $scope == new ]] && mark=$(wc -c < "$log")
   # Without this line a `send` scope silently searched the whole transcript, which is the one scope
   # the reused-console probe below needs: the answer to the line just typed, and nothing older.

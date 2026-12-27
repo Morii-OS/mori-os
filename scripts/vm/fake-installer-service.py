@@ -7,7 +7,6 @@ the same error names and the same English text, so the harness's expectations ar
 the service's.
 """
 import os
-import sys
 import dbus
 import dbus.service
 import dbus.mainloop.glib

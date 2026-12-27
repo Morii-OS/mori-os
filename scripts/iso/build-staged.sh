@@ -179,7 +179,7 @@ cd "$REPO"
 nohup python3 -m http.server "$PORT" --bind 127.0.0.1 >>"$LOG" 2>&1 &
 server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
-for i in $(seq 1 20); do
+for _ in $(seq 1 20); do   # the count is the point, not the value
   curl -fsS -o /dev/null "http://127.0.0.1:$PORT/dists/trixie-nightly/Release" && break
   sleep 1
 done

@@ -145,7 +145,7 @@ kill "$console" 2>/dev/null || true; wait "$console" 2>/dev/null || true
 rm -f "$fifo"
 
 check "a console that falls behind is waited for, not aborted" delivered "$verdict" \
-  "driver log: $(tail -2 "$work/slow.driver.log" 2>/dev/null | tr '\n' ' ')"
+  "driver log: $(tail -2 "$work/slow.driver.log" 2>/dev/null | tr '\n' ' ') (driver exited $final_driver_rc)"
 
 # The byte-for-byte comparison is what a count cannot do: a driver that retried a partially accepted
 # line would deliver MORE than it was given, and one that gave up would deliver less.

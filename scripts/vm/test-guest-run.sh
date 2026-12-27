@@ -218,7 +218,7 @@ echo "JOURNEY_HOSTNAME=$(hostname)"
 echo "JOURNEY_END"
 JEOF
 
-pass=0; fail=0
+pass=0; fail=0; skip=0
 check() { # name expected_rc actual_rc evidence(only required when 0 is expected)
   local name=$1 want=$2 got=$3 evidence=${4:-}
   if [[ $got == "$want" ]] && { [[ $want != 0 ]] || [[ -n $evidence ]]; }; then
@@ -372,14 +372,30 @@ check "and the reason names the checksum that disagreed" 1 \
 # The negative control for the check above: the previous revision of the harness, run against the very
 # same console, had no way to see the loss. It must report a successful run, which is what shows the
 # new check is the thing doing the work and not a side effect of the fake guest.
-git -C "$here/../.." show HEAD:scripts/vm/guest-run.sh > "$work/guest-run-previous.sh" 2>/dev/null \
-  || cp "$here/guest-run.sh" "$work/guest-run-previous.sh"
-if grep -q "test -s /tmp/" "$work/guest-run-previous.sh"; then
-  RUNNER="$work/guest-run-previous.sh" run_case corruptold corruptprevious
+# A negative control has to be a revision that really lacks the feature. "the version at HEAD" stops
+# being that the moment the fix is committed: the control then has nothing left to be negative about, and
+# it either skips forever or - which is what it did here - reports the absence of a failure as a failure.
+# The newest revision whose text does not contain the marker is used instead, so the control keeps working
+# after the fix lands.
+control_revision() { # marker outfile -> writes the newest revision lacking the marker, 1 if none
+  local marker=$1 out=$2 c
+  for c in $(git -C "$here/../.." rev-list HEAD -- scripts/vm/guest-run.sh); do
+    if ! git -C "$here/../.." show "$c:scripts/vm/guest-run.sh" 2>/dev/null | grep -q "$marker"; then
+      git -C "$here/../.." show "$c:scripts/vm/guest-run.sh" > "$out" 2>/dev/null || return 1
+      echo "  control revision: ${c:0:7}, the newest scripts/vm/guest-run.sh without '$marker'" >&2
+      return 0
+    fi
+  done
+  return 1
+}
+
+if control_revision 'want_md5' "$work/guest-run-md5prev.sh"; then
+  RUNNER="$work/guest-run-md5prev.sh" run_case corruptold corruptprevious
   check "the previous revision accepted that same corrupted transfer (negative control)" 0 "$case_rc" \
     "$(grep -o 'MORI_EXIT_0, output' "$work/corruptprevious-run.log" 2>/dev/null | head -1)"
 else
-  echo "skip the previous-revision control: HEAD already carries the checksum check"
+  echo "skip the previous-revision checksum control: no revision of guest-run.sh lacks 'want_md5'"
+  skip=$((skip + 1))
 fi
 
 # ---- the two things the installed-system run found broken ------------------------------------
@@ -391,9 +407,14 @@ fi
 GUEST_ENV="MORI_TEST_MARKER=carried" run_case real guestenv 1 0
 check "GUEST_ENV reaches the guest script" 0 "$case_rc" \
   "$(grep -l 'JOURNEY_ENV=carried' "$case_out" 2>/dev/null)"
-RUNNER="$work/guest-run-previous.sh" GUEST_ENV="MORI_TEST_MARKER=carried" run_case real envprevious 1 0
-check "the previous revision dropped that same environment (negative control)" 0 "$case_rc" \
-  "$(grep -l 'JOURNEY_ENV=absent' "$case_out" 2>/dev/null)"
+if control_revision 'GUEST_ENV' "$work/guest-run-envprev.sh"; then
+  RUNNER="$work/guest-run-envprev.sh" GUEST_ENV="MORI_TEST_MARKER=carried" run_case real envprevious 1 0
+  check "the previous revision dropped that same environment (negative control)" 0 "$case_rc" \
+    "$(grep -o 'JOURNEY_ENV=absent' "$case_out" 2>/dev/null | head -1)"
+else
+  echo "skip the previous-revision environment control: no revision of guest-run.sh lacks 'GUEST_ENV'"
+  skip=$((skip + 1))
+fi
 
 # A reused console is not necessarily a root console. `whoami`, `id` and `sudo` below are stand-ins on
 # the fake guest's PATH so its shell can report uid 1000 until something escalates it: the harness must
@@ -415,7 +436,12 @@ check "and the escalation is visible in the transcript as a sudo call" 0 "$case_
   "$(grep -o "sudo -p 'MORI_SUDOPW ' -i" "$work/reuseduser-run.log" | head -1)"
 
 rm -f "$flag"
-EXTRA_PATH="$work/fakebin" CASE_LOGIN_USER=mori RUNNER="$work/guest-run-previous.sh" run_case shelluser reusedprevious 1 1
+# The same rule as the controls above: the revision acting as a negative control is the newest one that
+# really lacks the feature, chosen by a marker string, never "whatever HEAD happens to say today" - and
+# never a file that stops existing mid-suite, which is how this case first failed with exit 127.
+# `console_uid` arrived with the uid read-back, so the revision without it is the one that trusted whoami.
+if control_revision 'console_uid' "$work/guest-run-uidprev.sh"; then
+EXTRA_PATH="$work/fakebin" CASE_LOGIN_USER=mori RUNNER="$work/guest-run-uidprev.sh" run_case shelluser reusedprevious 1 1
 check "the previous revision called that same user shell a root shell (negative control)" 0 "$case_rc" \
   "$(grep -l 'JOURNEY_RAN uid=1000' "$case_out" 2>/dev/null)"
 # The evidence is deliberately two things at once: the run has to say it reused the console, and it must
@@ -424,6 +450,10 @@ check "the previous revision called that same user shell a root shell (negative 
 check "and it never sent a sudo for it (negative control)" 0 "$case_rc" \
   "$(n=$(grep -c "sudo -p 'MORI_SUDOPW ' -i" "$work/reusedprevious-run.log" 2>/dev/null || true);
      [[ ${n:-0} -eq 0 ]] && grep -o 'already holds a shell from an earlier run' "$work/reusedprevious-run.log" | head -1)"
+else
+  echo "skip the previous-revision uid control: no revision of guest-run.sh lacks 'console_uid'"
+  skip=$((skip + 1))
+fi
 
-echo "== $pass passed, $fail failed"
+echo "== $pass passed, $fail failed, $skip controls unavailable"
 [[ $fail -eq 0 ]]

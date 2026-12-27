@@ -62,14 +62,17 @@ esac
 # -m 3072 match what a real install of this desktop needs, not what is comfortable here.
 args=(
   -name "$name"
-  -machine q35,accel=tcg
+  -machine "q35,accel=tcg"
   -cpu max
   -smp 4
   -m "${MEMORY:-3072}"
   -drive "if=virtio,file=$disk"
   -cdrom "$image"
   -boot "order=${BOOT_ORDER:-d}"
-  -device virtio-net-pci,netdev=n0 -netdev "user,id=n0,hostfwd=tcp::${SSH_PORT:-2222}-:22"
+  # Quoted rather than bare: a comma inside an unquoted array element reads to shellcheck (and to a
+  # reader) as if it separated elements. The words are identical either way, which is the point of
+  # quoting them - see the before/after element dump in PHASE4-QUALITY-REPORT.md.
+  -device "virtio-net-pci,netdev=n0" -netdev "user,id=n0,hostfwd=tcp::${SSH_PORT:-2222}-:22"
   "${serial[@]}"
   -monitor "unix:$out/$name-qemu.sock,server,nowait"
   -virtfs "local,path=$out,mount_tag=morishare,security_model=none"
