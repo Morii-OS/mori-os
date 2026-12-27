@@ -184,17 +184,28 @@ Established, and where:
 
 - The image boots, under UEFI/TCG, to a login prompt, and a Wayland session starts inside it —
   `PHASE4-VM-VALIDATION.md` §5 (live) and §9 (installed system, first boot from its own disk).
-- The image installs. A full installation to a disposable qcow2 disk completed and the installed system
-  was booted without the medium present; the installer's own log was read back out of the installed
-  filesystem. §9, and `PHASE4-INSTALLER.md`.
-- The medium's contents match the identity claims made about them: 39 checks, 0 failed, all read from the
-  squashfs and the ISO9660 superblock rather than from a build log (`iso-check-6.log`).
+- The image installs. A full installation to a disposable qcow2 disk completed, the guest came back up
+  on that disk — kernel `BOOT_IMAGE=/boot/vmlinuz-6.12.122+deb13-amd64` with
+  `root=UUID=7d5fc60c-126c-4fe8-9ba0-4374d9a059e9`, root on `/dev/vda2` labelled `Mori`, and no
+  `cutefish-installer` entry in its dpkg database — and the installer's own log was read back out of
+  the installed filesystem. §9, and `PHASE4-INSTALLER.md`.
+  **What that does not include:** `scripts/vm/boot-iso.sh:70` always passes `-cdrom`, so the ISO
+  remained attached to the VM as an empty-but-present CD-ROM device during the disk boots. Nothing
+  booted with the device removed from the command line, so "boots with no medium in the drive" is
+  **not tested**, and it is listed as such in `PHASE4-QUALITY-REPORT.md` §7.
+- The medium's contents match the identity claims made about them: **40 checks, 0 failed**
+  (`iso-check-image2-artifact.log`), all read from the squashfs and the ISO9660 superblock rather than
+  from a build log. The suite is shown to discriminate: the same script reports **39 passed, 1 failed**
+  on the superseded image (`iso-check-image1-negative.log`), and the 39-check version that ran during
+  image assembly (`iso-check-6.log`, shipped as `mori-os-validation-iso-validation-build.txt`) did not
+  catch that defect, because every assertion read `/usr/lib/os-release`, which was already correct —
+  see `PHASE4-QUALITY-REPORT.md` §2.5.
 
 Not established here, and not to be inferred:
 
 - **Nothing in this file is a security review.** The polkit rules, the vendored fetch scripts and the
   installer's D-Bus authorization surface are recorded as open findings in
-  `PHASE4-QUALITY-REPORT.md` §6; Gate E is not declared passed.
+  `PHASE4-QUALITY-REPORT.md` §5; Gate E is not declared passed.
 - **Performance is unmeasured.** Everything below runs under QEMU TCG because this host has no
   `/dev/kvm`; a boot that takes the better part of an hour here is not a statement about real hardware,
   and no frame-rate, latency or memory figure in Phase 4 should be read as one.

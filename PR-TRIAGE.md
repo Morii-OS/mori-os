@@ -292,8 +292,10 @@ journey validation first. Its description carries the remaining acceptance crite
 |---|---|---|
 | Merged | **0** | nothing met the rule "documentation-only, accurate, checks pass, no review concerns" against `main`. The only documentation-only pull request in the inventory (`mori-packaging#6`) does not target `main`. |
 | Closed with a measured comment | **1** | `mori-core#1` -> https://github.com/Morii-OS/mori-core/pull/1#issuecomment-8105726684 |
-| Descriptions updated | 1 | `mori-os#19`, with this validation cycle's fixes and the exact remaining acceptance criteria |
-| Branches pushed | 1 | `mori-os mori/phase4-implementation` (harness fixes, this documentation) |
+| Descriptions updated | 1 | `mori-os#19` — the body was a 1,766-byte status note claiming "four of the ten" documents and that "nothing has booted a Mori image yet"; it now names the commits, the measured results, the bugs this cycle fixed, the findings it did not fix, and seven acceptance criteria of which four are still open. Its `mergeable` state was `clean` and its single
+check run was `success` at the time of writing. **Still open, deliberately: it is not merged** — the exact
+diff figures are stated once, in the pull request itself and in `PHASE4-FINAL-REPORT.md` |
+| Branches pushed | 1 | `mori-os mori/phase4-implementation`: `eecc25c` → forward (commits: symlink-safe readers, the disabled-test scanner, the pull-request measurement tools, the static-analysis fixes, this documentation), pushed with the write token; no force-push, no history rewrite, nothing to `main` |
 | Anything deleted | **0** | no repository, branch, tag, comment, commit or artifact. No history rewrite, no force-push. |
 
 For the record, the earlier sweep in this same phase closed **23** pull requests as superseded - 21

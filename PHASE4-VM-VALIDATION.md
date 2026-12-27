@@ -608,6 +608,78 @@ Mori's packages changes none of that; the string is in the product. Recorded as 
 number rather than patched here, because changing a bootloader id changes what an existing installation
 boots from, and that deserves its own validation run rather than a drive-by edit.
 
+### 9.7 The same disk, booted with nothing in the drive — and then with no drive at all
+
+Everything in §9 reached the installed system on a VM that still had the ISO attached: `boot-iso.sh` passed
+`-cdrom` unconditionally, for live boots and disk boots alike. A person who installs this system takes the
+USB stick out, so the claim "it boots from its own disk" had been made on a machine nobody ends up with.
+
+`boot-iso.sh` grew `NO_CDROM=1`, and then `NO_DEFAULTS=1`, and `scripts/vm/no-medium-boot-evidence.sh` was
+written to be run inside the guest by `guest-run.sh` — reporting the block-device table, the kernel command
+line, the root filesystem, systemd state, the package counts, the installer's log, and a `VERDICT` line
+that is phrased so it can be wrong. Three runs, on qcow2 overlays of `mori-live-target.qcow2` so the
+installed disk itself was never mutated by a test:
+
+| run | host configuration | what the firmware did | what the guest saw | outcome |
+|---|---|---|---|---|
+| `mori-nocd` | `NO_CDROM=1`, installer's NVRAM | `BdsDxe: starting Boot0008 "debian"` | **`sr0 rom 2048 QEMU DVD-ROM`**, `/proc/sys/dev/cdrom` present with 6 entries, 5 optical lines in dmesg | booted; `VERDICT: an optical device IS present (1 rom, 1 sr) - this run did not test the empty-drive case` |
+| `mori-nodev` | `NO_CDROM=1 NO_DEFAULTS=1`, installer's NVRAM | `BdsDxe: starting Boot0008 "debian"` | 0 rom, 0 sr, `/proc/sys/dev/cdrom` absent, 0 optical dmesg lines | **booted**, `VERDICT: no optical device exists in this machine` |
+| `mori-freshnv` | as `mori-nodev` but a **factory `OVMF_VARS.fd`** — no `Boot0008`, nothing that has ever seen this installation | `BdsDxe: starting Boot0001 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x4,0x0)` | none | **booted** |
+
+The middle row is the finding, and it is a finding about the harness: **dropping `-cdrom` does not remove
+the drive.** QEMU builds an empty IDE CD-ROM into a q35 machine by default, so the obvious way to test this
+configuration tests an empty tray instead of a missing device, and a report written from that run would
+have said "boots with no optical device" while the guest was still enumerating one. `-nodefaults` is what
+removes it, which is safe here only because every device this harness needs — disk, NIC, serial, monitor,
+9p share, pflash, GPU — is named explicitly.
+
+Run 3 is the one that says something about the product rather than the harness: a machine whose firmware
+has no memory of the install still comes up, through the fallback name that `--force-extra-removable`
+writes. The mechanism is inferred, not observed — the serial log names the device path, not the file — and
+`/boot/efi/EFI/BOOT/grub.cfg` is absent on the disk, which is consistent with the chain documented in
+§9.4b.
+
+What the three runs measured about the system, identically each time (`mori-nodev-20261227T003315Z-105291.out`,
+`mori-freshnv-20261227T003853Z-105620.out`):
+
+```
+root: /dev/vda2 ext4 23G rw,noatime    LABEL="Mori"   UUID=7d5fc60c-126c-4fe8-9ba0-4374d9a059e9
+system state: running                  failed units: 0
+cutefish-dm.service: active / enabled
+dpkg installed: 978                    packages not in state "installed": 0
+cutefish-installer: no dpkg entry
+count cutefish-*: 17                   count mori-*: 6
+/etc/os-release -> /usr/lib/os-release (ID=mori); /etc/os-release.debian: ID=debian BUILD_ID=20261226T181213Z
+systemd-analyze: 21.291s kernel + 37.530s userspace = 58.821s      # TCG; not a hardware boot time
+```
+
+### 9.8 What the harness had already changed on that disk
+
+Because all three boots above used a disk that earlier runs had modified, `scripts/vm/harness-footprint.sh`
+was run inside the guest to ask it (`mori-nodev-20261227T004339Z-105947.out`):
+
+- `/etc/mori-validation-harness.note`, 662 B, mode 644, mtime 20:49:45, three entries: `console=ttyS0`
+  appended to `/boot/grub/grub.cfg`, sleep targets masked, `[Autologin]` in `/etc/cutefish-dm.conf`.
+- `/boot/grub/grub.cfg`: 3 lines carrying `console=ttyS0`, mtime 20:19:32 — **the harness's**, mode 600.
+- `/etc/default/grub`: mode 644, mtime 19:41:07, i.e. written during the install, **0** lines containing
+  `console=`; `/boot/efi/EFI/debian/grub.cfg` 117 B likewise 0. So the product's installed system puts no
+  console on the kernel command line, and on a machine whose only output is a serial port it boots
+  silently — which is why this whole area is reachable at all, and why it is a known issue (KI-16) rather
+  than a detail of the test rig.
+- `/etc/cutefish-dm.conf` was written by `enable-autologin.sh` in full, with its own header saying the
+  product default is a greeter that asks for a password; there is no backup file, because the product had
+  none. `/etc/sddm.conf.d` is absent: the earlier attempt's file was removed as inert (§12).
+- `serial-getty@ttyS0.service`: `enabled-runtime / active`, started because the kernel says ttyS0 is a
+  console — i.e. because of the harness's edit, not the product's.
+- `/etc/issue` = `Debian GNU/Linux 13 \n \l`, `/etc/issue.net` = `Debian GNU/Linux 13` — the product's
+  own files, as installed.
+
+The consequence for §10 and §11 has to be stated plainly rather than buried: **the fourteen journeys ran on
+a system whose session starts without a password**, because this validation host has no display to type at.
+That proves the compositor, display manager and session come up and stay up; it does not prove the greeter
+authenticates anyone. And the boots in §9.7 prove the disk boots with the drive gone, not that a person
+with only this image and a keyboard would have seen a prompt on a screen.
+
 ## 10. Gate D, measured on the installed system
 
 ### 10.1 The first installed run: 5 ok, 4 fail, 3 blocked — and all four failures were one cause

@@ -117,7 +117,7 @@ CI excludes.
 | `scripts/vm/test-power-harness.sh` | 12 | **12 passed, 0 failed** | `power-harness-selftest-2.log` |
 | `scripts/vm/test-serial-drive.sh` | 7 | **7 passed, 0 failed** (re-run as `serial-drive-selftest-3.log` after an evidence-string change) | `serial-drive-selftest-2.log`, `serial-drive-selftest-3.log` |
 | `scripts/vm/check-iso.sh` | 40 | **40 passed, 0 failed** on the delivered image, plus a negative control that fails on the superseded image (§2.5) | `iso-check-image2-artifact.log`, `iso-check-image1-negative.log` |
-| `scripts/check-docs.sh` | 28 documents | **ok, links and anchors resolve**, 5 structural notes | this cycle |
+| `scripts/check-docs.sh` | **32 documents** | **ok, links and anchors resolve**, 5 structural notes, exit 0 | re-run this cycle over the tracked set (`git ls-files '*.md'`, minus the action logs and handoffs) |
 | `scripts/iso/read-from-iso.sh` | 2 | exit 0 on two real paths in the squashfs; **exit 1 `NOT IN IMAGE`** on a bogus path | `/data/mori-p4/tmp/iso-read.log`, `ok.exit`, `neg.exit` |
 
 One regression deserves naming, because it is the kind that silently turns a green suite into theatre:
@@ -194,7 +194,9 @@ $ shellcheck -f gcc $(find scripts -name '*.sh'|sort)                        # 2
 ```
 
 Re-measured after the fixes were committed (`bc12f36`), from the tracked file list rather than a working-tree
-guess: **29 scripts, 58 findings — 0 error, 3 warning, 55 note**, and the three warnings are the accepted set
+guess: **31 scripts, 58 findings — 0 error, 3 warning, 55 note** — the two scripts added later in this cycle
+(`vm/no-medium-boot-evidence.sh`, `vm/harness-footprint.sh`, §4.1) contribute no findings at all. The three
+warnings are the accepted set
 below. The code mix is 21 × SC2015, 15 × SC2016, 9 × SC2012, 4 × SC1091, 2 × SC2034 and one each of SC2086,
 SC2035, SC2028, SC2019, SC2018 (/data/mori-p4/logs/static-shellcheck-committed.txt, with 0 pyflakes findings in /data/mori-p4/logs/static-pyflakes-committed.txt).
 
@@ -324,6 +326,37 @@ between the two runs. A journey runner that cannot fail is not a measurement; `s
 was also run on this host — which is not Mori and has no Mori session — and has never passed there
 (`0 ok, 9 fail, 3 blocked`).
 
+### 4.1 The installed disk, booted three more ways
+
+Every boot up to this point attached the ISO with `-cdrom`, because `scripts/vm/boot-iso.sh` did so
+unconditionally — so "it boots from its own disk" had never been tested on a machine without a drive.
+Three runs were then performed, with `scripts/vm/no-medium-boot-evidence.sh` executed inside each guest
+by `scripts/vm/guest-run.sh`; the full matrix, timings and the harness's own footprint on the disk are in
+the artifact `mori-os-validation-vm-installation.md` §3 and §5. Only the summary is stated here:
+
+| configuration | optical device seen by the guest | result |
+| --- | --- | --- |
+| medium dropped (`NO_CDROM=1`) | **still present** — `sr0 rom 2048 QEMU DVD-ROM`, `/proc/sys/dev/cdrom` exists | booted; and the run says in its own VERDICT line that it did **not** test an absent drive |
+| medium dropped and `-nodefaults` (`NO_DEFAULTS=1`) | none: 0 rom, 0 sr, `/proc/sys/dev/cdrom` absent, 0 optical lines in dmesg | **booted**, `system state: running`, `failed units: 0`, `cutefish-dm active/enabled`, 978 packages |
+| as above with **factory `OVMF_VARS.fd`** — firmware that never saw the installation | none | **booted** via `Boot0001 "UEFI Misc Device"`, same health |
+
+The middle row is the one that changed what this phase knew: removing `-cdrom` removes the *medium*, not
+the drive, because QEMU builds an empty IDE CD-ROM into a q35 machine by default. A test written on the
+assumption that the flag meant "no drive" would have reported a result it had not measured; the evidence
+script's verdict line refused to, and `NO_DEFAULTS` was added and measured against it. Both scripts are
+`shellcheck`-clean (0 findings), and the argument list was dumped element-by-element before and after the
+change: **35 elements unchanged** for every existing invocation (`boot-iso-args-default.txt` vs
+`boot-iso-args-default-file-before.txt`), 33 with `NO_CDROM=1`, 34 with `NO_DEFAULTS=1`.
+`test-power-harness.sh` re-run afterwards: **12 passed, 0 failed** (`power-harness-selftest-3.log`).
+
+`scripts/vm/harness-footprint.sh` was written for the same reason, and it is the reason this section can
+say what the disk owes to the harness: `/etc/mori-validation-harness.note` (662 B) plus
+`console=ttyS0` on 3 lines of `/boot/grub/grub.cfg`, four sleep targets masked, and
+`/etc/cutefish-dm.conf` written by the harness — while `/etc/default/grub`, mode 644 and stamped during
+the install, carries **no `console=` at all**. So the Mori session behind the 13 ok journeys was reached
+under harness-enabled autologin, and the product's own installed system would boot silently on a
+serial-only machine (known issue KI-16 in `mori-os-validation-known-issues.md`).
+
 ## 5. Gate E — security
 
 **Gate E is NOT passed.** Zero critical and zero high findings in core is the target, and three findings
@@ -360,6 +393,10 @@ Deliberately listed, because an absent row is how a report lies:
 - **Performance.** No frame rate, boot time on hardware, memory or power figure. Everything ran under QEMU
   TCG because this host has no `/dev/kvm` (`/dev/kvm` absent, nested virtualisation unavailable), so no wall
   clock number here describes a real machine.
+- **A password at the greeter.** The installed system's `cutefish-dm` was configured for autologin by
+  `scripts/vm/enable-autologin.sh`, because a validation host with no display cannot type at a greeter.
+  The compositor, the display manager and the session file starting and staying up is therefore proven;
+  the authentication path is not. §4.1, and `mori-os-validation-vm-installation.md` §5.
 - **BIOS boot.** The image is hybrid (`55aa`, El Torito catalogue present) and the BIOS entries were read
   from `live.cfg`, but every boot performed was UEFI/OVMF.
 - **arm64.** No arm64 medium was built or booted.
