@@ -383,6 +383,8 @@ Measured, without using any credential and without printing one:
   pull request has been opened for Gate E.** `mori-os` pull request #19 was verified without
   a credential — HTTP 200, `state: open`, `merged: false`, base `e0284282a`, head `e48eee23a`
   — and it was not merged, commented on, closed or otherwise touched.
+  *Update later the same day: the revocation half of this condition is now verified, and the
+  branches are still unpushed for a different reason — §7.4.*
 
 ### 7.1 Every tracked file of every repository under `/root/p4`
 
@@ -548,11 +550,77 @@ classic `ghp_` token, so that recommendation was never implemented — which is 
 describe the credential that actually pushed. That documentation defect is on the list for the
 commit that follows rotation.
 
+### 7.4 Rotation verified; the replacement credential cannot write (measured 2026-12-27)
+
+The owner then revoked every previous token and supplied one replacement, pasted into the
+conversation. Two things were measured about that, in this order.
+
+**Revocation was tested, not taken on report.** Phase 3.5 had already caught the owner believing
+credentials were revoked when `PHASE35-FINAL-EXECUTION-REPORT.md:398-412` found both live, so the
+claim was checked: `GET /user` with the classic credential (`sha256:ca73bd764c9b`) → **HTTP 401
+`Bad credentials`**, and the same with the fine-grained one (`sha256:6b38695b58fb`) → **HTTP 401**.
+O-8's "the exposed credential is still live" condition is therefore retired. Note that the
+identification question in §7.3 became moot at the same moment: the owner deleted everything rather
+than mapping names, which is the right call when the cost of a wrong name is a live credential.
+
+**The replacement is stored once.** `/root/.mori-env`, mode 600, and a walk of **244,529** files
+under `/root`, `/data` and `/mnt` finds the value in exactly **1** file — that one. No `.git/config`,
+no reflog, no build log, no transcript copy. That is deliberate: the credential was passed to git as
+an explicit URL argument and never through `git remote set-url`, which is the precise pattern that
+created O-8. The five failed pushes below left nothing behind.
+
+**It cannot write, and the reason is the token's own grant.** The replacement is fine-grained
+(`github_pat_`, 93 characters, `sha256(full)=13c1bf41ea70`), authenticates as `mockifylab`
+(id 223012302), and `GET /authorizations` answers 404 for it, consistent with that type. Then:
+
+| probe | result | reading |
+| --- | --- | --- |
+| `git push` to each of the five repositories | HTTP 403, all five | denied |
+| `GET …/info/refs?service=git-upload-pack`, Basic | **200** | credential accepted, reads work |
+| `GET …/info/refs?service=git-receive-pack`, Basic | **403** `Permission to Morii-OS/…git denied to mockifylab.` | repository write denied to this token |
+| same URL, no credential | **401** `No anonymous write access.` | GitHub's permission layer is answering, not a proxy |
+| `PUT /repos/…/contents/<path>` (no body) | 403 `Resource not accessible by personal access token` | no Contents **write** |
+| `POST /repos/…/pulls` (no body) | 403, same message | no Pull-requests **write** |
+| `PATCH /repos/…/mori-os` (`name` set to its current value) | 403, same message | no Administration |
+
+The middle rows matter: because `git-upload-pack` returns 200 with the same credential that
+`git-receive-pack` rejects with 403 — and unauthenticated receive-pack gets a *different* code — the
+403 is not a malformed credential, not an expired token and not sandbox egress. It is the token's
+permission set. Contents read is granted (the `contents/README.md` probe returns 200), Contents
+write is not.
+
+**One trap worth recording, because it would have hidden this.** For this same read-only token,
+`GET /repos/Morii-OS/mori-os` reported `.permissions = {admin: true, push: true, …}` and GraphQL
+`repository.viewerPermission` reported **`ADMIN`**. Both fields describe the *account's* permission
+on the repository, not the *token's* granted permission, so a credential that cannot push
+self-reports as an administrator. Any capability decision here has to come from a write probe; a
+report built on `permissions` or `viewerPermission` would have said "all access granted" and then
+failed every push. The write oracles above were chosen so that the useful answer arrives on failure
+— a 403 is the finding, an invalid body is a 400/422 — and so that nothing changes if one of them
+succeeds.
+
+**Consequence for Gate E:** still blocked, but on a narrower ask. What is needed is
+**Contents: Read and write** on the five repositories, plus **Pull requests: Read and write** to
+open the pull requests. Verified after the failed pushes, unauthenticated: `mori/gate-e-security` is
+absent from all five remotes, main tips are unchanged (`e0284282a`, `3acccf306`, `180721a56`,
+`a419a3054`, `16ea48953`), and `mori-os#19` remains `state=open`, `merged=false`, base `e0284282a`,
+head `e48eee23a`.
+
+A method note, since this document is the one that scolded the previous credential for arriving in
+a chat window: the replacement also arrived in a chat window. Nothing about the new token is safer
+because it is fine-grained — same channel, same transcript, same exposure surface. It should carry a
+short expiry and be rotated once these five branches have landed, and the durable answer is a
+repository secret or a short-lived token minted per task rather than a long-lived personal one.
+
 ## 8. Remaining risks, and the decisions they belong to
 
-1. **The exposed write credential is still live until the owner says otherwise** (§7). This
-   blocks push and PR creation for all five branches. It is not a code problem and this
-   agent cannot retire it.
+1. **The exposed credentials are retired; the replacement cannot push** (§7.4). Both original
+   tokens now answer HTTP 401, so O-8's live-credential condition is closed. What still blocks
+   push and PR creation for all five branches is that the replacement fine-grained token has
+   Contents **read** and not Contents **write** — verified by probes, not by the `permissions`
+   field, which misleadingly reports `ADMIN`. Setting Contents and Pull-requests to read/write is
+   an owner action in the token's settings; no repository change on this machine can substitute
+   for it.
 2. **`debian/fetch-published.sh` trusts unsigned indexes** from a third-party host. Options:
    publish the suite with `in-toto`/`debsig-verify` or at least a `Release.gpg` the script
    requires, or stop fetching from `download.cutefish.org` and rebuild everything from
@@ -636,9 +704,16 @@ commit that follows rotation.
 **Gate E is not marked passed.** S-1, S-2 and S-3 are fixed with tests that fail on the old
 behaviour, and those tests pass. Two things prevent the gate closing:
 
-* O-8's credential has not been confirmed revoked or rotated, which is an owner action, and
-  until it is done the finding cannot be called closed; and
-* consequently none of the five branches has been pushed and no pull request has been
-  opened, so no fix has been reviewed or landed on `main`.
+* ~~O-8's credential has not been confirmed revoked or rotated~~ — resolved on 2026-12-27: both
+  exposed tokens were re-tested and answer **HTTP 401**, so the finding's live-credential
+  condition is closed (§7.4). What remains of O-8 is the scanner and the ignore-list decision for
+  vendored upstream content (§8), not the credential; and
+* none of the five branches has been pushed and no pull request has been opened, so no fix has
+  been reviewed or landed on `main`. The replacement authentication is configured and reads the
+  repositories, but it is **read-only**: every push returned HTTP 403 (`Permission to
+  Morii-OS/…git denied to mockifylab.`) and the pull-request and administration write oracles
+  returned `Resource not accessible by personal access token` (§7.4). The branch work is finished
+  and verified locally; it cannot reach GitHub until the token is given Contents and Pull-requests
+  read/write on the five repositories.
 
 Nothing in this document should be read as saying otherwise.
