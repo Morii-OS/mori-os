@@ -136,4 +136,4 @@ if ((problems)); then
   echo "$problems problem(s) and $notices structural note(s) in ${#files[@]} documents." >&2
   exit 1
 fi
-echo "ok: ${#files[@]} documents, links and anchors resolve ($notices structural note(s))"
+echo "ok: ${#files[@]} documents, links, anchors and named-section citations resolve ($notices structural note(s))"

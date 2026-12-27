@@ -185,17 +185,18 @@ installers, multi-monitor, and the greeter password path. No blocked or not-test
 |---|---|
 | title | Phase 4: implementation record, written as the work runs |
 | branch | `mori/phase4-implementation` → `main` |
-| head at the time of writing | `cd3fd980c20624fe87a3d8483e58b8263bf90f98` |
-| diff | **50 files, +9,504 / −6, 35 commits**, measured from the API at that head |
-| mergeability | `mergeable: true`; `mergeable_state` `clean` when a head's check has finished, `unstable` while it runs — as it is at the time of writing |
-| checks | 1 check run, *"links, anchors, whose document this is"* (`docs-check.yml`) — **success on every head through `4f9e544`**, re-running on the current one |
-
-These figures are self-referential by construction: the commit that records them changes only this table, so
-whatever head the pull request ends at, this row is one commit stale. It was therefore written once, against
-`cd3fd98`, with the staleness stated instead of chased — and anyone merging this branch should re-read the
-head, the `mergeable_state` and the check conclusion from the API rather than from here.
+| head at the time of writing | `72c0baf1075be6f52c8f98dc99e04202e8c07330` |
+| diff | **50 files, +9,509 / −6, 36 commits**, measured from the API at that head |
+| mergeability | `mergeable: true`, `mergeable_state: clean` — the state when a head's check has finished; it reads `unstable` while the check runs |
+| checks | 1 check run, *"links, anchors, whose document this is"* (`docs-check.yml`) — **success at `72c0baf`** (run `52037782449`, job `160899175445`), and success on every head this branch has carried |
 | review | **none** — 0 of 38 open pull requests in the organisation has any review, all three tokens resolve to one account (`mockifylab`), and no branch protection requires a review (§12.4) |
-| body | rewritten twice this cycle: **1,766 → 7,229 → 8,758 bytes** |
+| body | rewritten four times this cycle: **1,766 → 7,229 → 8,758 → 12,579 characters** (12,641 bytes), the last posted `2026-12-27T01:27:47Z`. The earlier `403` on the write endpoint was the read-only token, not a permissions problem with the pull request |
+
+These figures are self-referential by construction: the commit that records them touches only this file and
+moves the head by one, so whatever head the pull request ends at, this table is at least one commit stale. It
+is therefore stated against a named head with the staleness declared rather than chased — anyone merging this
+branch should re-read the head, the `mergeable_state` and the check conclusion from the API rather than from
+here, and the figures quoted at the end of this phase were re-read from the API after the push.
 
 The old body was a status note that said "four of the ten" documents existed and that "nothing has booted a
 Mori image yet". Both were false by the time it was rewritten. The body now names the commits, the measured
