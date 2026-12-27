@@ -101,6 +101,35 @@ heredocs`. Those lines are the planted markers in `check-no-disabled-tests.sh` i
 rather than filtered quietly, because a scan whose own source is invisible is indistinguishable from a clean
 tree.
 
+That exclusion had a bug, found by running the finished scanner on the tree it lives in:
+
+```
+$ bash scripts/check-no-disabled-tests.sh .
+FOUND  QSKIP[[:space:]]*\(              ./scripts/check-no-disabled-tests.sh:64:void Case::skipMe() { …
+… 13 markers, exit 1        # every one of them this script's own fixture heredoc
+```
+
+The filter dropped hits whose path *began with* the script's absolute path, which works when the audit is
+started with absolute roots (`/root/p4/edit/mori-os/`, as `disabled-tests-scan.log` was) and does nothing at
+all when the root is relative, because `grep` then reports `./scripts/check-no-disabled-tests.sh:64`. A
+repository adopting this script would have been told it contained 13 switched-off tests. It now matches the
+filename rather than the invocation-time path — and that is the right generality anyway: a second copy of the
+scanner elsewhere is the same case, its fixtures being pattern definitions too. Re-run after the change:
+
+| control | result |
+| --- | --- |
+| `--self-test` | **12 detected, 0 missed**, exit 0 |
+| `.` (this repository, relative root) | **NOTE excluded 13 line(s) … no switched-off test found**, exit 0 |
+| a tree with one planted `QSKIP` | **1 marker, exit 1** |
+| a clean scratch tree | **0 markers, exit 0** |
+| the 41-tree audit, re-run with the fixed script | **0 markers, exit 0** (`disabled-tests-scan-2.log`) |
+| `shellcheck scripts/check-no-disabled-tests.sh` | 0 findings |
+
+The lesson is the same one as §2.5 and §3.5, in a third form: **a check that silently stops applying because
+of how it was invoked reads exactly like a check that passed.** The absolute-path audit result was never wrong
+— 37,223 files, 0 markers — but nothing about its output said whether the exclusion had run at all, which is
+why the NOTE line exists and why the relative invocation was added to the control set.
+
 Separately, a manual review of the same trees found only `set_tests_properties` configuring timeouts,
 offscreen platforms and fixtures, and one libinput constant named `…_DISABLED_ON_EXTERNAL` — no test that
 CI excludes.
@@ -117,8 +146,32 @@ CI excludes.
 | `scripts/vm/test-power-harness.sh` | 12 | **12 passed, 0 failed** | `power-harness-selftest-2.log` |
 | `scripts/vm/test-serial-drive.sh` | 7 | **7 passed, 0 failed** (re-run as `serial-drive-selftest-3.log` after an evidence-string change) | `serial-drive-selftest-2.log`, `serial-drive-selftest-3.log` |
 | `scripts/vm/check-iso.sh` | 40 | **40 passed, 0 failed** on the delivered image, plus a negative control that fails on the superseded image (§2.5) | `iso-check-image2-artifact.log`, `iso-check-image1-negative.log` |
-| `scripts/check-docs.sh` | **32 documents** | **ok, links and anchors resolve**, 5 structural notes, exit 0 | re-run this cycle over the tracked set (`git ls-files '*.md'`, minus the action logs and handoffs) |
+| `scripts/check-docs.sh` | **33 documents** | **ok, links, anchors and named-section citations resolve**, 5 structural notes, exit 0 | re-run this cycle over the tracked set (`git ls-files '*.md'`, minus the action logs and handoffs). The gate gained a citation rule this cycle — see below |
 | `scripts/iso/read-from-iso.sh` | 2 | exit 0 on two real paths in the squashfs; **exit 1 `NOT IN IMAGE`** on a bogus path | `/data/mori-p4/tmp/iso-read.log`, `ok.exit`, `neg.exit` |
+
+One citation defect was found by reading rather than by running, and then made unrepeatable:
+`PHASE4-VM-VALIDATION.md` attributed the shellcheck quoting fixes to `PHASE4-QUALITY-REPORT.md §4`, which is
+the journey gate — the static-analysis numbers are in §3.1. `check-docs.sh` now resolves every citation of
+the form `SOME-FILE.md §N` against the numbered headings of that file. Three probes were run against the
+extended script, and the third is the interesting one:
+
+| probe citation | result |
+| --- | --- |
+| a citation of a section number that no heading carries (`§`99.9) | **FAIL** — "has no section §99.9" |
+| a citation of a file that does not exist (`PHASE4-NOTHERE.\`\`md`, section 1) | **FAIL** — "cites … but no such file is in the tree" |
+| `PHASE4-QUALITY-REPORT.md §4` (the original mistake) | **passes** |
+
+The last row is the rule's limit, stated rather than hidden: it checks that a cited section *exists*, not
+that it *says what the citing sentence claims*, and it cannot do more: of the 430 `§` references in this
+repository's Markdown, **426 of them name no file**. Four name one and are therefore resolved by the rule:
+the citation it was written for (§3.1 above), `PACKAGE_IDENTITY_MIGRATION.md §7` in
+`MORI-IDENTITY-INDEPENDENCE-REPORT.md`, and the two probe rows of this very table.
+Resolving a bare `§9.2` automatically would mean guessing which of nine Phase 4 documents it belongs to, and
+a checker that guesses passes for free. The gate caught its own documentation: the first run of the table above came back
+**1 problem**, because two of the three probe rows are literal citations and the checker matched them. Both
+rows are now written so the pattern does not fire — a file name split across code spans, a section sign
+separated from its number — which is the honest cost of a rule like this and is why it belongs in CI rather
+than in a convention.
 
 One regression deserves naming, because it is the kind that silently turns a green suite into theatre:
 `test-guest-run.sh`'s two negative controls took their "previous revision" from `git show HEAD:…`, which by
@@ -377,8 +430,15 @@ Also disclosed rather than counted:
 - The installed system ships **no `console=` kernel parameter and no sshd**, so a headless guest can only be
   reached through the physical serial console. That is the safer default; it is stated here because it
   shaped the harness design and the timing of every run.
-- Branch protection could not be read for any repository (HTTP 403), so "protected branches" is
-  **not-tested**, not "absent" and not "present" (owner item **O-6**).
+- **No branch is protected, anywhere in the organisation.** `GET /repos/Morii-OS/<repo>/branches/main/protection`
+  was queried for all 30 repositories with both credentials (`/data/mori-p4/logs/org-protection.tsv`): the
+  read-only token answers **403 for all 30**, the push token answers **404 "Branch not protected" for all 30**.
+  Nothing requires a review, a passing check, or a signed commit before a merge to `main`; 89 merged pull
+  requests were recorded on 2026-12-26 alone (`PR-TRIAGE.md` §9). Owner item **O-6** is therefore no longer
+  "unreadable" but "unprotected: decide whether to add protection, and to which repositories".
+  An earlier draft of this report wrote *not-tested* for this row, on the strength of the 403 alone. That was
+  the same measurement error as §3.5: a question asked with a credential that cannot answer it is not a
+  measurement of the system, it is a measurement of the credential.
 
 ## 6. Gate F — reporting
 

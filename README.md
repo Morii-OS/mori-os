@@ -137,6 +137,8 @@ with it, and does not speak for it.
 | [PACKAGE_IDENTITY_MIGRATION.md](PACKAGE_IDENTITY_MIGRATION.md) | The Debian package rename: dependency order, transitionals, upgrade tests, rollback |
 | [ROADMAP.md](ROADMAP.md) | The ordered plan from here to an installable Mori OS |
 | [PHASE2-ACTION-LOG.md](PHASE2-ACTION-LOG.md), [PHASE3-ACTION-LOG.md](PHASE3-ACTION-LOG.md), [PHASE35-ACTION-LOG.md](PHASE35-ACTION-LOG.md) | What was actually run, command by command, with what passed and what was blocked |
+| [PHASE4-FINAL-REPORT.md](PHASE4-FINAL-REPORT.md) | The one Phase 4 document to read first: the image, the installation, the six gates with their numbers, the pull-request decisions, what is still the owner's |
+| [PHASE4-ARCHITECTURE.md](PHASE4-ARCHITECTURE.md), [PHASE4-IMPLEMENTATION-LOG.md](PHASE4-IMPLEMENTATION-LOG.md), [PHASE4-PACKAGING-INDEPENDENCE.md](PHASE4-PACKAGING-INDEPENDENCE.md), [PHASE4-DESIGN-SYSTEM.md](PHASE4-DESIGN-SYSTEM.md), [PHASE4-DESKTOP-INTEGRATION.md](PHASE4-DESKTOP-INTEGRATION.md), [PHASE4-INSTALLER.md](PHASE4-INSTALLER.md), [PHASE4-ISO-BUILD.md](PHASE4-ISO-BUILD.md), [PHASE4-VM-VALIDATION.md](PHASE4-VM-VALIDATION.md), [PHASE4-QUALITY-REPORT.md](PHASE4-QUALITY-REPORT.md), [PR-TRIAGE.md](PR-TRIAGE.md) | The Phase 4 record: the design it worked to, the runs in order, the package rename, the tokens, the session, the installer, the two images, the boots and the installation, the gate-by-gate measurement, and the inventory of every open pull request in the organisation |
 
 ## Feedback
 

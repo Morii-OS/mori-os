@@ -334,9 +334,11 @@ one of them carries a comment with the measurement it was closed on; all 24 are 
 5. **Three commits exist only in the sandbox**: `mori-packaging` `2f47f3c`, `63b7212`, `e130907` (local
    `e130907` vs remote `581b75a`) - push them into PR #11 or leave them.
 6. **`mori-website#1` is a design decision**, not an engineering gate.
-7. **Branch protection could not be read** with the available token (`403` on
-   `repos/.../branches/main/protection`), so this inventory cannot say whether `main` is protected
-   anywhere. With 89 merges having happened on 2026-12-26 alone, that is worth checking.
+7. **No branch in this organisation is protected.** `repos/Morii-OS/<repo>/branches/main/protection` answers
+   `403` with the read-only token and `404 "Branch not protected"` with the push token, for all 30 repositories
+   (`/data/mori-p4/logs/org-protection.tsv`). With 89 merges having happened on 2026-12-26 alone and nothing
+   between a push and `main`, the decision is whether to protect `main` - and if so whether required reviews,
+   passing checks, or both, since 22 of the 38 open pull requests would then need their chain reordered.
 8. **A read-only token is embedded in a clone's remote URL** (`packaging/debian/cutefish-desktop`
    origin). Rotate it; not printed here.
 

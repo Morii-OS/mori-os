@@ -608,7 +608,7 @@ Mori's packages changes none of that; the string is in the product. Recorded as 
 number rather than patched here, because changing a bootloader id changes what an existing installation
 boots from, and that deserves its own validation run rather than a drive-by edit.
 
-### 9.7 The same disk, booted with nothing in the drive — and then with no drive at all
+### 9.6 The same disk, booted with nothing in the drive — and then with no drive at all
 
 Everything in §9 reached the installed system on a VM that still had the ISO attached: `boot-iso.sh` passed
 `-cdrom` unconditionally, for live boots and disk boots alike. A person who installs this system takes the
@@ -653,7 +653,7 @@ count cutefish-*: 17                   count mori-*: 6
 systemd-analyze: 21.291s kernel + 37.530s userspace = 58.821s      # TCG; not a hardware boot time
 ```
 
-### 9.8 What the harness had already changed on that disk
+### 9.7 What the harness had already changed on that disk
 
 Because all three boots above used a disk that earlier runs had modified, `scripts/vm/harness-footprint.sh`
 was run inside the guest to ask it (`mori-nodev-20261227T004339Z-105947.out`):
@@ -677,7 +677,7 @@ was run inside the guest to ask it (`mori-nodev-20261227T004339Z-105947.out`):
 The consequence for §10 and §11 has to be stated plainly rather than buried: **the fourteen journeys ran on
 a system whose session starts without a password**, because this validation host has no display to type at.
 That proves the compositor, display manager and session come up and stay up; it does not prove the greeter
-authenticates anyone. And the boots in §9.7 prove the disk boots with the drive gone, not that a person
+authenticates anyone. And the boots in §9.6 prove the disk boots with the drive gone, not that a person
 with only this image and a keyboard would have seen a prompt on a screen.
 
 ## 10. Gate D, measured on the installed system

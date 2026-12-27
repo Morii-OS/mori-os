@@ -259,10 +259,33 @@ no step cancels anything. It was cancelled from outside the workflow, by the run
 and it is recorded here as unexplained rather than counted as a build failure — the distinction
 matters, because a cancelled job says nothing about whether the code builds.
 
-Run #11 (id `51955752850`, head `5c70f75`) was dispatched at 13:40:13Z and an hour later still has
+Run #11 (id `51955752850`, head `5c70f75`) was dispatched at 13:40:13Z and an hour later still had
 no jobs: the run-level concurrency group serialises it behind run #10, whose two WebKit jobs were
-still building. A queued run is not a passing run, so the arm64/amd64 build result at the fixed
-head is still outstanding, and this document does not claim it.
+still building. A queued run is not a passing run, so nothing was claimed for it at that point.
+
+It has since finished, and the claim can be made: **completed `success` at 15:56:27Z**, ten jobs,
+`Changes`, `WebKit amd64`, `WebKit arm64`, `Debian 13 arm64`, `Debian 13 amd64`, `Repository`,
+`Install amd64`, `Install arm64` and the aggregate `Package identity` job all `success`, `Publish`
+`skipped` because publishing was never authorised. That is the fixed head building clean on both
+architectures, which is what §6 was waiting for.
+
+The scheduled run of `main` that followed is the opposite result and is owner item **O-1**: run #12
+(id `52009694475`, `schedule`, `main` @ `16ea4895`, created 21:15:07Z, completed 22:45:02Z) ended
+`failure` — `Debian 13 arm64` `error: could not find Cargo.toml at cutefish-computer-use-1.0~git20261226175508.e6b7586`,
+`Debian 13 amd64` `cancelled`, `Repository` and `Install` skipped. Two things follow from reading its job list rather than its
+conclusion. The first is the reason it is owner item **O-1**: `main` does not build the package set the
+feature branch builds, because the rename of `cutefish-computer-use` exists only on the branch, so the red
+scheduled build is an unreconciled `main`, not a regression introduced by the migration.
+
+The second is a reading trap, and an earlier draft of this paragraph fell into it. Run #12 lists a job named
+`Install ${{ matrix.arch }}`, unexpanded, where run #11 lists `Install amd64` and `Install arm64`. That is
+not two job definitions: `install` (`build.yml:474-485` on `16ea4895`) declares a correct
+`strategy.matrix.include` over both architectures and `needs: repository`, and in run #12 `Repository` was
+`skipped`, so the matrix never expanded and the API returns the name as written in the file. A skipped
+matrix job appears once, with its template name — which means a job list read without its `needs` graph can
+make a job look tested when it was never scheduled, and can make a workflow look broken when it is only
+blocked upstream. The rule recorded from this: count a job as having run only when `status` is `completed`
+and `conclusion` is not `skipped`, never from the presence of a name.
 
 ## 7. Results
 

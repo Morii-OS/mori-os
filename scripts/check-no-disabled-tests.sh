@@ -51,6 +51,11 @@ scan() { # roots...
 # calls scan() on this file, so excluding it costs the control nothing; the exclusion is printed rather
 # than silent, because a scan whose own source is invisible is otherwise indistinguishable from a clean tree.
 self_path=$(cd "$(dirname "${BASH_SOURCE[0]}")" && printf '%s' "$(pwd)/$(basename "${BASH_SOURCE[0]}")")
+# Matching is by filename, not by the absolute path: a scan started with a relative root (`.`) reports hits
+# as `./scripts/...`, which does not begin with the absolute self_path, and the first version of this filter
+# therefore let all 13 of this script's own fixtures through as findings. A second copy of this script in a
+# scanned tree is the same case, not a different one: its fixtures are pattern definitions too.
+self_re='(^|/)check-no-disabled-tests\.sh:[0-9]+:'
 
 if [ "${1:-}" = "--self-test" ]; then
     work=$(mktemp -d)
@@ -94,7 +99,7 @@ fi
 
 [ $# -ge 1 ] || { echo "usage: $0 DIR [DIR...] | --self-test" >&2; exit 2; }
 raw=$(scan "$@")
-hits=$(printf '%s\n' "$raw" | awk -F'\t' -v self="$self_path" 'substr($3,1,length(self)+1) != self ":"')
+hits=$(printf '%s\n' "$raw" | awk -F'\t' -v re="$self_re" '$3 !~ re')
 skipped=$(( $(printf '%s\n' "$raw" | grep -c .) - $(printf '%s\n' "$hits" | grep -c .) ))
 [ "$skipped" -eq 0 ] || echo "NOTE  excluded $skipped line(s) from this script's own fixture heredocs: $self_path"
 if [ -z "$hits" ]; then

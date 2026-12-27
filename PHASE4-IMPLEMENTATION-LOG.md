@@ -417,10 +417,30 @@ count was re-derived from the status file with a separate one-pass script and ag
 so the checker is not skipping work; and `built_by_mori` is 0 for this image, which is right,
 because the rehearsal installed nothing from a Mori archive.
 
-## Still open at the time of writing
+## Still open, corrected at the close of the cycle
 
-- No Mori archive has been published, no ISO has been built, and no VM has been booted with a Mori
-  image. `PHASE4-VM-VALIDATION.md` §5 stays empty of results until that happens.
-- The icon-theme directory rename (`/usr/share/icons/Cutefish` → `Mori`, five repositories) is
-  deliberately deferred until after the first successful boot, so that a boot failure has one
-  fewer cause to search through.
+The section written here on 2026-12-26 said "no Mori archive has been published, no ISO has been built,
+and no VM has been booted with a Mori image", and deferred the icon-theme rename "until after the first
+successful boot". Both statements were true when written and are both false now, so they are replaced
+rather than left standing:
+
+- **Two images were built and both were booted.** `iso-20261226140957` (1,667,891,200 bytes, SHA-256
+  `ef6225890840a8b718f828245a37167b59e98fa7c75973afda8ba3740e0b584b`) and the delivered
+  `iso-20261226180943/mori-os-validation.iso` — also 1,667,891,200 bytes, SHA-256
+  `95b7d091c1bfc3bb56c393c302ccdaf6eafafe65b00636e72b65470c50320d8c`, volume `MORI_LIVE_20261226-18:12`.
+  `PHASE4-VM-VALIDATION.md` §5 is no longer empty: it holds the live boots, the fourteen journeys, and the
+  installation (§9) with three further boots of the installed disk (§9.6, §9.7).
+- **The image was installed and the installed system boots on its own.** 978 packages installed, 0
+  not-installed, 0 failed units, `cutefish-dm` active and enabled, kernel command line
+  `root=/dev/vda2 LABEL="Mori" UUID=7d5fc60c-126c-4fe8-9ba0-4374d9a059e9`, and a boot from factory
+  `OVMF_VARS.fd` that has never seen this installation (`BdsDxe: starting Boot0001 "UEFI Misc Device"`).
+- **No archive was published, deliberately.** Publishing is out of scope for a validation image and the
+  owner has not authorised a release; the local archive that fed the image exists on the build host only.
+- **The icon-theme rename is still deferred**, and the reason changed: not "before the first boot", but
+  because the delivered image still ships `/usr/share/icons/Cutefish` (verified in
+  `mori-os-validation-file-list.txt`), so the rename is now a change to a validated artifact rather than
+  to an unvalidated one. It belongs with the package-identity waves in
+  `PHASE4-PACKAGING-INDEPENDENCE.md`, not with this cycle.
+- Still open and now measured: Gate E is not passed (three findings, §5 of the quality report); the
+  organisation-wide build is red on `mori-packaging`'s scheduled run of `main` and on `mori-clock`
+  (owner items O-1, O-2); 38 pull requests remain open, of which 22 sit on a chained base branch.

@@ -119,9 +119,12 @@ existed at all. Nothing failed loudly, because an index is a valid index in ever
 ## 5. What is deliberately not restyled yet
 
 - `Theme::iconTheme` still defaults to `"Cutefish"`, because `/usr/share/icons/Cutefish` is still
-  the installed icon theme directory. Renaming it touches five repositories and every path
-  reference; it waits until after the first successful VM boot, so that a failure has one fewer
-  candidate cause. See `PHASE4-DESKTOP-INTEGRATION.md`.
+  the installed icon theme directory — confirmed against the delivered image's file list, not from the
+  source tree. Renaming it touches five repositories and every path reference. The condition written
+  here originally ("it waits until after the first successful VM boot") has been met, and the reason has
+  changed with it: the boot happened, so a rename now alters an artifact that has been installed and
+  booted rather than one that was never validated. It belongs with the package-identity waves in
+  `PHASE4-PACKAGING-INDEPENDENCE.md`. See `PHASE4-DESKTOP-INTEGRATION.md`.
 - D-Bus service and interface names (`org.cutefish.Services`, `org.cutefish.*`) are unchanged.
   They are a protocol, not branding, and renaming them would break every client that is not
   rebuilt in lockstep, including third-party portal consumers.

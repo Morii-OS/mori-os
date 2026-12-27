@@ -106,7 +106,7 @@ The plan and its evidence are in `PACKAGE_IDENTITY_MIGRATION.md`; what Phase 4 c
 package names do not**. A source name is what `apt` matches an upgrade on, so renaming one
 strands every existing installation instead of migrating it.
 
-## 6. Two things found the hard way
+## 6. Three things found the hard way
 
 Recorded because they are architecture, not anecdote.
 
@@ -130,12 +130,25 @@ installed on a system that already has the old one unless the preinst hands the 
 Verified against the real tool with `--instdir` and `--admindir` on a scratch root before the
 maintainer script was written.
 
+**An absolute symlink inside an image points at the host, not at the image.** `/etc/os-release`
+inside a Mori root filesystem is a symlink to `/usr/lib/os-release`, and a validator that opens the
+*resolved* path rather than reading the link *inside its own tree* reads the running system's file. Two
+separate false confirmations came from this: `scripts/iso/read-from-iso.sh` printed Ubuntu's `os-release`
+and exited 0 on a host that is not Mori, and the installed-system identity row in
+`PHASE4-VM-VALIDATION.md` §9.4 was reported from the host's file before it was withdrawn and re-derived.
+Both readers now resolve hops within the tree, refuse any `..`, any chain longer than six, and any target
+that leaves the tree. The architectural rule this established: **nothing in the image is opened by absolute
+path; every read is a read within a root, and a symlink that escapes that root is a finding about the image,
+not a hint to follow.** See `PHASE4-QUALITY-REPORT.md` §2.5.
+
 ## 7. What is deliberately not in this phase
 
 - **The icon theme rename.** `/usr/share/icons/Cutefish` is a path other software names,
-  `Appearance/IconTheme` stores it as a value, and five repositories read it. It moves after
-  the first image boots, not before, so that the change is tested against a running desktop
-  rather than against a build log.
+  `Appearance/IconTheme` stores it as a value, and five repositories read it. It was to move after
+  the first image booted; the image has now booted, was installed, and still ships that directory
+  (`mori-os-validation-file-list.txt`), so the rename is deferred again for the real reason: it would
+  change an artifact this phase has validated, and a rename that ships with no image rebuilt from it
+  proves nothing about the rename.
 - **D-Bus names, Wayland interface names, the `cutefish::` namespace, GSettings schemas.**
   These are software interfaces. Renaming one is a release with a compatibility window in
   both directions, which is a different piece of engineering from a rename that moves no
