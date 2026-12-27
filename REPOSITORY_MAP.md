@@ -1,17 +1,25 @@
 # Mori OS Repository Map
 
-The authoritative mapping between the 27 repositories under
+The authoritative mapping between the migrated repositories under
 [github.com/Morii-OS](https://github.com/Morii-OS) and the upstream projects at
 [github.com/cutefishos](https://github.com/cutefishos).
 
 Every figure in this file comes from actual inspection, not from a plan: commit, branch and tag
 counts were measured on the migrated repositories and compared ref-by-ref against upstream on
 2026-12-24. The organisation totals (29 upstream, 27 Mori) were counted again through the API on
-2026-12-25. Verification method and results: [MIGRATION_STATUS.md](MIGRATION_STATUS.md).
+2026-12-25. The organisation held **30** repositories when counted again on 2026-12-27: the 27
+above, plus `mori-boot-theme` and `.github` created on 2026-12-25 and **`mori-website`**, created
+2026-12-26 and added to the table below because it is now the published home of the website.
+Only `mori-website` has GitHub Pages enabled, and all 30 now carry an explicit repository
+`homepage`. Verification method and results: [MIGRATION_STATUS.md](MIGRATION_STATUS.md).
 
 Upstream currently publishes **29** repositories. **25** of them map onto a Mori repository.
-**4** have no Mori destination yet (`plymouth-theme`, `looks`, `.github`, `cutefishos.github.io`).
-**2** Mori repositories have no upstream equivalent (`mori-screenshot`, `mori-documentation`).
+**4** have no Mori destination yet (`plymouth-theme`, `looks`, `.github`, `cutefishos.github.io`)
+— the last of those is now moot as a destination, because Mori's site publishes its build output
+through GitHub Pages from `mori-website` instead of a second repository, and `mori-boot-theme`
+exists, so `plymouth-theme` is a packaging question rather than a missing repository.
+**3** Mori repositories have no upstream equivalent: `mori-screenshot`, `mori-documentation` and
+`mori-website`.
 
 ## Core desktop
 
@@ -53,7 +61,8 @@ Upstream currently publishes **29** repositories. **25** of them map onto a Mori
 | [mori-icon-theme](https://github.com/Morii-OS/mori-icon-theme) | `icons` | Default icon theme | none | GPL-3.0 | 84 | 1 | 7 | migrated |
 | [mori-wallpapers](https://github.com/Morii-OS/mori-wallpapers) | `wallpapers` | Default wallpapers | none | Unsplash photograph license; GitHub detects `NOASSERTION` | 24 | 1 | 4 | migrated, **redistribution limits apply** |
 | [mori-packaging](https://github.com/Morii-OS/mori-packaging) | `packaging` | Debian packaging for every component, the APT repository workflow, and the live ISO | native (no source checkout) | **no `LICENSE` file in the repository** | 132 | 1 | 0 | migrated, **license action required** |
-| [mori-documentation](https://github.com/Morii-OS/mori-documentation) | *none* | Reserved for a Mori documentation site. The documentation *source* currently lives in `mori-os/docs/`; upstream's `cutefishos.github.io` is a build-output repository pushed automatically on deploy and is not a source | — | — | 1 | 1 | 0 | **no upstream source equivalent — README only, no code** |
+| [mori-documentation](https://github.com/Morii-OS/mori-documentation) | *none* | Still reserved, and no longer the website. The website and its source live in [mori-website](https://github.com/Morii-OS/mori-website); the documentation *source* lives in `mori-os/docs/`, and upstream's `cutefishos.github.io` is a build-output repository pushed automatically on deploy, not a source. Its repository description still says it is reserved to become the site — stale | — | — | 1 | 1 | 0 | **README only, no code — description needs an owner's correction or the repo needs archiving** |
+| [mori-website](https://github.com/Morii-OS/mori-website) | *none* | **The Mori OS website: its source, its generator and its publisher.** A zero-dependency Node generator (`build/build.mjs`), its own build gate (`build/verify.mjs`), and `.github/workflows/deploy.yml`, which builds on every push to `main` and publishes the artifact through `actions/deploy-pages`. Live at [https://morii-os.github.io/mori-website/](https://morii-os.github.io/mori-website/) — seven routes, two appearances, Pages source `build_type: workflow` | none (Node >= 20 standard library) | **no `LICENSE` file in the repository** | 18 | 2 | 0 | **published**, `main` = `b328af4` on 2026-12-27; **licence file action required** |
 
 ## Upstream repositories with no Mori destination
 
@@ -112,6 +121,12 @@ read it. A build never resolves a Mori repository by the name in this table.
 - 2 Mori repositories have no upstream code to migrate. Both carry a README-only commit
   explaining why, and no source code: `mori-screenshot` (`7a30a94`), `mori-documentation`
   (`3f1d43e`).
+- A third Mori repository has no upstream equivalent either, and it is not part of the migration
+  totals above: **`mori-website`**, created 2026-12-26, holds the website — source, generator and
+  publish workflow — and is live at [https://morii-os.github.io/mori-website/](https://morii-os.github.io/mori-website/).
+  `mori-documentation` is therefore *not* the website's home, whatever its repository description
+  still says. Website ownership, checks and the publishing gate:
+  [docs/WEBSITE.md](docs/WEBSITE.md).
 - 0 migrations skipped, 0 conflicts, 0 force-pushes.
 - 7 branding pull requests are open against `main` and none is merged:
   [mori-os#1](https://github.com/Morii-OS/mori-os/pull/1),
