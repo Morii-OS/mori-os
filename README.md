@@ -137,6 +137,7 @@ with it, and does not speak for it.
 | [PACKAGE_IDENTITY_MIGRATION.md](PACKAGE_IDENTITY_MIGRATION.md) | The Debian package rename: dependency order, transitionals, upgrade tests, rollback |
 | [ROADMAP.md](ROADMAP.md) | The ordered plan from here to an installable Mori OS |
 | [PHASE2-ACTION-LOG.md](PHASE2-ACTION-LOG.md), [PHASE3-ACTION-LOG.md](PHASE3-ACTION-LOG.md), [PHASE35-ACTION-LOG.md](PHASE35-ACTION-LOG.md) | What was actually run, command by command, with what passed and what was blocked |
+| [GATE-E-SECURITY-REMEDIATION.md](GATE-E-SECURITY-REMEDIATION.md) | Gate E's three findings and the credential exposure: root cause, the fix, the tests that prove it, and what is still open |
 
 ## Feedback
 
