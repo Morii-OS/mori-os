@@ -18,32 +18,57 @@ set -Eeuo pipefail
 
 file=${1:?usage: apply-pr-closes.sh COMMENTS.md}
 apply=${APPLY:-0}
-token=${GH_TOKEN:?set GH_TOKEN}
+token=${WRITE_TOKEN:-${MoriCL:-${GH_TOKEN:?set WRITE_TOKEN, MoriCL or GH_TOKEN}}}
+# Which token can write matters: a fine-grained token with Contents but not Issues reads every pull
+# request and then fails the POST with 403 "Resource not accessible by personal access token".
 
 if [[ $apply != 1 ]]; then
   echo "== dry run: APPLY=1 to post and close"
 fi
 
-repo="" number="" body="" count=0
+repo="" number="" body="" count=0 failed=0 done=0
 post() {
   local body=$1
-  if [[ $body != *"Closing as **superseded**"* ]]; then
-    echo "  refusing $repo#$number: body is not a triage close comment" >&2
-    return 0
-  fi
+  # Two accepted shapes: a commit-superseded close and a content-superseded close (the content landed
+  # through a different pull request, so the diff adds nothing even though the branch is ahead of main).
+  case "$body" in
+    *"Closing as **superseded**"*|*"Closing as **content-superseded**"*) ;;
+    *)
+      echo "  refusing $repo#$number: body is not a triage close comment" >&2
+      return 0 ;;
+  esac
   count=$((count + 1))
   if [[ $apply != 1 ]]; then
     echo "  would close $repo#$number (${#body} bytes)"
     return 0
   fi
-  local json
+  local json code bodyfile
+  bodyfile=$(mktemp)
   json=$(python3 -c 'import json,sys; print(json.dumps({"body": sys.stdin.read()}))' <<<"$body")
-  curl -fsS -X POST -H "Authorization: Bearer $token" -H "Accept: application/vnd.github+json" \
-    "https://api.github.com/repos/Morii-OS/$repo/issues/$number/comments" -d "$json" \
-    | python3 -c "import json,sys; print('  commented', json.load(sys.stdin).get('html_url'))"
-  curl -fsS -X PATCH -H "Authorization: Bearer $token" -H "Accept: application/vnd.github+json" \
-    "https://api.github.com/repos/Morii-OS/$repo/issues/$number" -d '{"state":"closed"}' \
-    | python3 -c "import json,sys; d=json.load(sys.stdin); print('  closed', d.get('state'), d.get('html_url'))"
+  # The two calls are checked, and a checked call that fails is a failure of this script. Reporting a
+  # close that GitHub refused is worse than not reporting: the inventory would then list a pull request
+  # as closed that is still open. The response body goes to a file, because piping it through a status
+  # suffix is how a URL gets parsed out of JSON that is no longer valid JSON.
+  code=$(curl -sS -X POST -o "$bodyfile" -w '%{http_code}' -H "Authorization: Bearer $token" \
+        -H "Accept: application/vnd.github+json" \
+        "https://api.github.com/repos/Morii-OS/$repo/issues/$number/comments" -d "$json") || code=000
+  if [[ $code != 2* ]]; then
+    echo "  FAILED $repo#$number comment: HTTP $code $(head -c 200 "$bodyfile")" >&2
+    rm -f "$bodyfile"; failed=$((failed + 1)); return 0
+  fi
+  echo "  commented $(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("html_url"))' "$bodyfile" 2>/dev/null)"
+  rm -f "$bodyfile"
+  bodyfile=$(mktemp)
+  code=$(curl -sS -X PATCH -o "$bodyfile" -w '%{http_code}' -H "Authorization: Bearer $token" \
+        -H "Accept: application/vnd.github+json" \
+        "https://api.github.com/repos/Morii-OS/$repo/issues/$number" -d '{"state":"closed"}') || code=000
+  if [[ $code != 2* ]]; then
+    echo "  FAILED $repo#$number close: HTTP $code $(head -c 200 "$bodyfile")" >&2
+    rm -f "$bodyfile"; failed=$((failed + 1)); return 0
+  fi
+  rm -f "$bodyfile"
+  echo "  closed $repo#$number"
+  done=$((done + 1))
 }
 
 while IFS= read -r line; do
@@ -57,4 +82,9 @@ while IFS= read -r line; do
   body+="$line"$'\n'
 done < "$file"
 [[ -n $body && -n $repo ]] && post "$body" || true
-echo "== $count pull requests $([[ $apply == 1 ]] && echo closed || echo considered)"
+if [[ $apply == 1 ]]; then
+  echo "== $done of $count pull requests closed, $failed failed"
+  [ "$failed" -eq 0 ] || exit 1
+else
+  echo "== $count pull requests considered"
+fi
