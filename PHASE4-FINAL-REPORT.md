@@ -185,19 +185,21 @@ installers, multi-monitor, and the greeter password path. No blocked or not-test
 |---|---|
 | title | Phase 4: implementation record, written as the work runs |
 | branch | `mori/phase4-implementation` → `main` |
-| head at the time of writing | `4f9e54405085d3458081049402335408d0874867` |
-| diff | 46 files, **+8,814 / −4**, 33 commits (re-measured after this document is committed) |
-| mergeability | `mergeable: true`, `mergeable_state: clean` |
-| checks | 1 check run, *"links, anchors, whose document this is"* — **completed, success** |
-| review | none, and none is possible: the organisation has no second account and **no branch protection** (§12.4) |
+| head at the time of writing | `1f0412c26d10926a2997e3323bbe3ce97d96d159` (this document's own commit) |
+| diff | **50 files, +9,497 / −6, 34 commits** |
+| mergeability | `mergeable: true`; `mergeable_state` was `clean` on the previous head and is `unstable` while the single check re-runs on this one |
+| checks | 1 check run, *"links, anchors, whose document this is"* (`docs-check.yml`) — success on every head up to `4f9e544`, re-running at the time of writing |
+| review | **none** — 0 of 38 open pull requests in the organisation has any review, all three tokens resolve to one account (`mockifylab`), and no branch protection requires a review (§12.4) |
 | body | rewritten twice this cycle: **1,766 → 7,229 → 8,758 bytes** |
 
 The old body was a status note that said "four of the ten" documents existed and that "nothing has booted a
 Mori image yet". Both were false by the time it was rewritten. The body now names the commits, the measured
 results, the bugs this cycle fixed, the findings it deliberately did **not** fix, and **eight numbered
-acceptance items, of which four (4–7) remain open** — those four being the polkit default, the vendored-fetch
-verification, the two identity items that need a rebuilt image, and a merge whose own precondition is this
-phase's acceptance.
+acceptance items**. With this report landed, items 1–4 are met — the image, the installation, the test and
+disabled-test measurements, and this document — and **three remain open: 5 (Gate E: the polkit default and the
+vendored-fetch fixes), 6 (`main`'s red scheduled build), and 7 (a second image built from the merged state,
+installed once more)**. Item 8 is not a criterion; it is the sentence a reader should see first about what was
+never booted.
 
 **It was not merged, deliberately.** The phase rule is: never merge with failing required checks, and never
 merge `mori-os#19` before Phase 4 acceptance. Gate E is open, so acceptance has not happened; and because no
@@ -267,9 +269,12 @@ passing checks, has no review concerns, and targets `main`. Nothing qualified:
 - the rest are code against feature branches, red, or unmergeable.
 
 Work was landed by the route the rules do allow: **implementation and documentation commits pushed forward on
-`mori-os mori/phase4-implementation`** (`eecc25c` → `4f9e544`, seven commits this cycle: `a3b6da8`,
-`4ffe9e8`, `8c45f81`, `bc12f36`, `c457976`, `ba9050a`, `4f9e544`), no force-push, no history rewrite, **nothing
-pushed directly to `main` in any repository**.
+`mori-os mori/phase4-implementation`** — `eecc25c` → `1f0412c`, eight commits this cycle
+(`a3b6da8` symlink-safe readers plus the fortieth ISO assertion, `4ffe9e8` the disabled-test scanner,
+`8c45f81` the pull-request measurement tools, `bc12f36` the static fixes, `c457976` and `ba9050a` and
+`4f9e544` documentation and the no-medium boot validation, `1f0412c` this report and the organisation
+inspection), pushed forward with the write token, **no force-push, no history rewrite, nothing pushed
+directly to `main` in any repository**.
 
 The 89 merges counted in §7 are the organisation's history, not this cycle's action; they happened on
 2026-12-26 (`PR-TRIAGE.md` §9).

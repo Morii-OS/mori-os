@@ -292,10 +292,12 @@ journey validation first. Its description carries the remaining acceptance crite
 |---|---|---|
 | Merged | **0** | nothing met the rule "documentation-only, accurate, checks pass, no review concerns" against `main`. The only documentation-only pull request in the inventory (`mori-packaging#6`) does not target `main`. |
 | Closed with a measured comment | **1** | `mori-core#1` -> https://github.com/Morii-OS/mori-core/pull/1#issuecomment-8105726684 |
-| Descriptions updated | 1 | `mori-os#19` — the body was a 1,766-byte status note claiming "four of the ten" documents and that "nothing has booted a Mori image yet"; it now names the commits, the measured results, the bugs this cycle fixed, the findings it did not fix, and eight numbered acceptance items, of which four (4–7) are still open. Its `mergeable` state was `clean` and its single
-check run was `success` at the time of writing. **Still open, deliberately: it is not merged** — the exact
-diff figures are stated once, in the pull request itself and in `PHASE4-FINAL-REPORT.md` |
-| Branches pushed | 1 | `mori-os mori/phase4-implementation`: `eecc25c` → forward (commits: symlink-safe readers, the disabled-test scanner, the pull-request measurement tools, the static-analysis fixes, this documentation), pushed with the write token; no force-push, no history rewrite, nothing to `main` |
+| Descriptions updated | 1 | `mori-os#19` — the body was a 1,766-byte status note claiming "four of the ten" documents and that "nothing has booted a Mori image yet"; it now names the commits, the measured results, the bugs this cycle fixed, the findings it did not fix, and eight numbered acceptance items. After the final report landed, items 1–4 are done and **three remain open
+(5, 6, 7)**: Gate E unclosed, `main`'s scheduled build red, and no image built from the merged state. **Still
+open, deliberately: it is not merged** — the exact diff figures are stated once, in the pull request itself and
+in `PHASE4-FINAL-REPORT.md` §6, and the body was rewritten a third time at the final head rather than left
+describing an earlier one. |
+| Branches pushed | 1 | `mori-os mori/phase4-implementation`: `eecc25c` → `1f0412c` and onward (commits: symlink-safe readers and the fortieth ISO assertion, the disabled-test scanner, the pull-request measurement tools, the static-analysis fixes, three documentation commits, the no-medium boot validation, the Phase 4 final report and the organisation inspection, and the commit that records this row), each pushed forward with the write token; no force-push, no history rewrite, nothing to `main` |
 | Anything deleted | **0** | no repository, branch, tag, comment, commit or artifact. No history rewrite, no force-push. |
 
 For the record, the earlier sweep in this same phase closed **23** pull requests as superseded - 21
