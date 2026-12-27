@@ -102,25 +102,42 @@ refuses to invent one — so the build supplies the repository itself, locally, 
    out of the image rather than out of the build log, because the log records what the build
    asked for and the image records what it got.
 
-## 5. The image that was actually built
+## 5. The images that were actually built
 
-| fact | value |
-| --- | --- |
-| image | `mori-os-validation.iso`, **1,667,891,200 bytes** |
-| SHA-256 | `ef6225890840a8b718f828245a37167b59e98fa7c75973afda8ba3740e0b584b` |
-| build id of its packages | `20261226140957` |
-| volume identifier | `MORI_LIVE_20261226-15:54` |
-| build log | `/data/mori-p4/logs/iso-real-20261226T155440Z.log` |
-| image validation | `scripts/vm/check-iso.sh` → **39 passed, 0 failed** (`/data/mori-p4/logs/iso-check-5.log`) |
-| packages inside | **983** (`/data/mori-p4/vm/iso-check/package-manifest.tsv`, read out of the image's dpkg database, not out of the build log) |
-| names still carrying the old brand | **18** `cutefish-*` binary packages — the transitional aliases this phase deliberately keeps, listed in `PHASE4-PACKAGING-INDEPENDENCE.md` |
+Two images exist, both 1,667,891,200 bytes, and only the second is the artifact of record. The first
+carried the `/etc/os-release` defect (section 6) and is kept so the defect remains reproducible; nothing
+in Phase 4's conclusions is drawn from it except as that history.
 
-It is a **development / validation image**, built against a loopback archive with
-`[trusted=yes]`, unsigned, unpublished, with no download URL. It is not a release artifact and must
-not be described as one.
+| fact | image 1 (superseded) | image 2 (delivered) |
+| --- | --- | --- |
+| directory | `/root/p4/archives/iso-20261226140957/` | `/root/p4/archives/iso-20261226180943/` |
+| SHA-256 | `ef6225890840a8b718f828245a37167b59e98fa7c75973afda8ba3740e0b584b` | `95b7d091c1bfc3bb56c393c302ccdaf6eafafe65b00636e72b65470c50320d8c` |
+| overlay build id | `20261226140957` (single build) | base `20261226140957` + overlay `20261226180943` |
+| volume identifier | `MORI_LIVE_20261226-15:54` | `MORI_LIVE_20261226-18:12` |
+| build log | `/data/mori-p4/logs/iso-real-20261226T155440Z.log` | `/data/mori-p4/logs/iso-staged-20261226T181209Z.log` (558,454 B, also shipped as `artifacts/mori-os-validation-build.log`) |
+| image validation | `iso-check-5.log` → 39 passed, 0 failed | `iso-check-6.log` → **39 passed, 0 failed**, shipped as `artifacts/mori-os-validation-iso-validation.txt` |
+| `/etc/os-release` | `ID=debian` — the defect | `ID=mori`, `NAME="Mori OS"` — read out of the squashfs, not the build log |
+| packages inside | 983 | **983** (`artifacts/package-manifest.tsv`, from the image's own dpkg database) |
+| names still carrying the old brand | 18 | **18** `cutefish-*` binary packages — the transitional aliases this phase deliberately keeps, listed in `PHASE4-PACKAGING-INDEPENDENCE.md` |
+| Mori-built packages | 25 | **25** flagged `built_by_mori`, from **25 distinct source packages** (27 provenance rows: `cutefish-desktop` is recorded once per build, 140957 / 174804 / 180943) |
 
-It booted: `PHASE4-VM-VALIDATION.md` §5 records a UEFI/TCG live boot to `mori login:` and twelve
-journeys measured inside it. That is the difference between this table and a claim.
+The staged build's own words: `staged 25 source packages, 51 .deb files, from two builds`
+(18:12:10), `build.sh exited 0` (18:26:16), `ISO OK: /root/p4/tmp/isobuild/iso/mori-os-validation.iso`
+(18:26:26).
+
+Both images are **development / validation images**, built against a loopback archive with
+`[trusted=yes]`, unsigned, unpublished, with no download URL. Neither is a release artifact and neither
+must be described as one.
+
+Image 2 is the one that was booted, installed from, and journey-tested: `PHASE4-VM-VALIDATION.md` §5
+records a UEFI/TCG live boot to `mori login:`, §9 records a full installation to a disposable disk, and
+§10 records the fourteen Gate D journeys inside both the live session and the installed system. That is
+the difference between this table and a claim.
+
+`scripts/iso/read-from-iso.sh` is how the identity rows above were read: the delivered image's squashfs
+is extracted and files are printed from it, so `ID=mori` and the two Wayland session files are statements
+about bytes on the medium. Two controls were run with it, and both are recorded in
+`PHASE4-DESKTOP-INTEGRATION.md`.
 
 ## 6. Two rebuilds this document has to be honest about
 
@@ -161,10 +178,31 @@ cleaning up. The fix and the run that verified it in the ISO's own target system
 `PHASE4-VM-VALIDATION.md` §6. A test that installs into a chroot without that foreign diversion could
 never have found it.
 
-## 7. Not established by this document
+## 7. What this document does and does not establish
 
-- Nothing in this file is evidence that an image boots. `PHASE4-VM-VALIDATION.md` carries the boot,
-  journey and installation results, and states what has not been run.
-- No installed system has been produced yet: the installer has never been driven against a real Mori
-  guest from this host. `PHASE4-INSTALLER.md` records those attempts as they happen.
-- The image is not published, has no URL, and must not be described as a release artifact.
+Established, and where:
+
+- The image boots, under UEFI/TCG, to a login prompt, and a Wayland session starts inside it —
+  `PHASE4-VM-VALIDATION.md` §5 (live) and §9 (installed system, first boot from its own disk).
+- The image installs. A full installation to a disposable qcow2 disk completed and the installed system
+  was booted without the medium present; the installer's own log was read back out of the installed
+  filesystem. §9, and `PHASE4-INSTALLER.md`.
+- The medium's contents match the identity claims made about them: 39 checks, 0 failed, all read from the
+  squashfs and the ISO9660 superblock rather than from a build log (`iso-check-6.log`).
+
+Not established here, and not to be inferred:
+
+- **Nothing in this file is a security review.** The polkit rules, the vendored fetch scripts and the
+  installer's D-Bus authorization surface are recorded as open findings in
+  `PHASE4-QUALITY-REPORT.md` §6; Gate E is not declared passed.
+- **Performance is unmeasured.** Everything below runs under QEMU TCG because this host has no
+  `/dev/kvm`; a boot that takes the better part of an hour here is not a statement about real hardware,
+  and no frame-rate, latency or memory figure in Phase 4 should be read as one.
+- **No arm64 image.** The CI arm64 job failed on `dh_missing` (owner item) and no arm64 medium was built
+  or booted; the amd64 job of the same run was cancelled from outside.
+- The image is **not published**, has **no URL**, is **unsigned**, and must not be described as a release
+  artifact. There is no download location to point anyone at.
+- The transitional `cutefish-*` package names and the `org.cutefish.*` D-Bus and session identifiers are
+  deliberately retained (see `PHASE4-PACKAGING-INDEPENDENCE.md`), so "the image still contains the string
+  cutefish" is expected and is not evidence of an unfinished rename.
+
