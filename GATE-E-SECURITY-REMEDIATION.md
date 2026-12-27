@@ -93,7 +93,7 @@ was made.
 | mori-toolkit | `mori/gate-e-security` | `a419a3054` | `e07cdad`, `2872cca` |
 | mori-framework | `mori/gate-e-security` | `180721a56` | `ba74a3a`, `52b5cf2` |
 | mori-packaging | `mori/gate-e-security` | `16ea48953` | `9018621` |
-| mori-os | `mori/gate-e-security` | `e028428` | `be80e96`, this commit |
+| mori-os | `mori/gate-e-security` | `e028428` | `be80e96`, `7e483cd`, this commit |
 
 `mori-installer a46e53c` — `daemon/org.cutefish.installer.policy` now defaults the install
 action to `auth_admin_keep` with `allow_any` and `allow_inactive` denying; a new
@@ -150,8 +150,17 @@ pinned Zig looked like a successful no-op. `debian/vendored-sources.md` is the p
 record (§5).
 
 `mori-os be80e96` — `scripts/check-credentials.sh`, the scanner O-8 needed (§6).
-`be80e96dec1430750746bec463e1ba290397e150`, mode `0755`. The next commit — this document and
-its README row — is the last one on the branch; a commit cannot name its own hash.
+`be80e96dec1430750746bec463e1ba290397e150`, mode `0755`.
+
+`mori-os 7e483cd` — `7e483cd26c58e77c3491742d04dd00cfe2441f06`, the mask fix §6 describes,
+which the walk over the real trees produced. **It is not a focused commit, and that was my
+mistake rather than a decision:** this document and its README row were sitting in the index
+when I staged the script, and `git commit` commits the index rather than the file named on
+the command line, so `7e483cd` carries the scanner fix, this file and the README row together.
+The branch is unpushed, so the owner can have the diff split into two commits before it is
+published if that is wanted; nothing here was rewritten to make that untrue, and the record
+says so rather than leaving it to be found in `git show`. The commit after this one updates
+the document, and is the last on the branch; a commit cannot name its own hash.
 
 ## 3. Tests added, and what they cost to run
 
@@ -164,9 +173,9 @@ counts were reduced to make a suite pass.
 | `mori-installer` ctest, after | 77 | **77 passed, 0 failed, 0 skipped**; all 43 baseline names still present and passing | `/data/mori-p4/logs/ctest-after-gate-e.log` |
 | `mori-installer` ctest, after the fixture change (`aaffbef`) | 77 | **77 passed, 0 failed, 0 skipped**, run as `dbus-run-session -- ctest` | `/data/mori-p4/logs/ctest-after-fixture.log` |
 | `mori-toolkit` `tests/fetch-verification.sh` | 51 assertions | 0 failures, offline; `ctest -R fetch-verification` → `Test #8 Passed` | chroot `/build/toolkit` |
-| `mori-framework` `tests/fetch-verification.sh` | 76 assertions | 76 accepted, 0 refused wrongly; chroot `ctest -R fetch-verification` → `Test #19 Passed 49.48 s`, 100 % of 1 | `/tmp/p4-framework-suite-2.log` |
-| `mori-packaging` `tests/vendored-sources.sh` | 57 assertions | 57 accepted, 0 refused wrongly, exit 0, offline | `/tmp/packaging-suite-final.log` |
-| `mori-os` `scripts/check-credentials.sh --self-test` | 13 planted, 14 clean | 13 of 13 found, 0 false hits, 0 leaked, scan exit 1, self-test exit 0 | this session |
+| `mori-framework` `tests/fetch-verification.sh` | 76 assertions | 76 accepted, 0 refused wrongly; chroot `ctest -R fetch-verification` → `Test #19 Passed 49.48 s`, 100 % of 1 | `/data/mori-p4/logs/framework-suite-76.log` |
+| `mori-packaging` `tests/vendored-sources.sh` | 57 assertions | 57 accepted, 0 refused wrongly, exit 0, offline | `/data/mori-p4/logs/packaging-suite-57.log` |
+| `mori-os` `scripts/check-credentials.sh --self-test` | 14 planted, 14 clean | **14 of 14 found, 14 reported as a masked line, 0 false hits, 0 leaked, scan exit 1, self-test exit 0** | `/data/mori-p4/logs/scanner-selftest-after-maskfix.log` |
 
 **`mori-installer`'s gate cases need a session bus, and ctest does not say so.** Run as
 plain `ctest`, 25 of the 77 cases report `Skipped` — every `InstallGate*`, `InstallGateOn*`
@@ -188,14 +197,15 @@ recorded rather than hidden.
 | Negative control | Result |
 |---|---|
 | `mori-installer`: the gate check bypassed in `daemon/installerservice.cpp` | **10 of the 20 `InstallGate*` cases fail** (`/data/mori-p4/logs/negative-control-gate-bypass.log`); restored file, 77/77 again |
-| `mori-toolkit`: 15 checks taken out of `fetch-gn.sh` | **15 of 15 noticed** (`/tmp/gnmutate3.log`) |
-| `mori-framework`: 17 checks taken out of `fetch-pdfium.sh` | **17 of 17 noticed** (`/tmp/pdmutate.log`) |
-| `mori-framework`: 3 cleanup and ordering checks taken out | **3 of 3 noticed** (`/tmp/pdmutate2.log`) |
-| `mori-packaging`: 24 checks taken out of the three scripts | **24 of 24 noticed** (`/tmp/packmutate.log`) |
-| `mori-packaging`: 5 ordering mutants (move before check, cleanup not run) | **5 of 5 noticed** (`/tmp/packmut3.py`, `/tmp/packmutate.out`) |
-| `mori-os`: 32 checks taken out of `check-credentials.sh` | recorded in `/tmp/credmutate.log` |
+| `mori-toolkit`: 15 checks taken out of `fetch-gn.sh` | **15 of 15 noticed** (`/data/mori-p4/logs/toolkit-mutation-15.log`) |
+| `mori-framework`: 17 checks taken out of `fetch-pdfium.sh` | **17 of 17 noticed** (`/data/mori-p4/logs/framework-mutation-17.log`) |
+| `mori-framework`: 3 cleanup and ordering checks taken out | **3 of 3 noticed** (`/data/mori-p4/logs/framework-mutation-cleanup-3.log`) |
+| `mori-packaging`: 24 checks taken out of the three scripts | **24 of 24 noticed** (`/data/mori-p4/logs/packaging-mutation-24.log`) |
+| `mori-packaging`: 5 ordering mutants (move before check, cleanup not run) | **5 of 5 noticed** (`/tmp/packmut3.py`, `/data/mori-p4/logs/packaging-mutation-ordering-5.log`) |
+| `mori-os`: 33 checks taken out of `check-credentials.sh` | **30 noticed, 3 not** (`/data/mori-p4/logs/credmutation-after-maskfix.log`), the 3 below |
+| `mori-os`: this document inside `scripts/check-docs.sh`'s scope | **23 documents checked, exit 0**; a planted dead link makes it exit **1** with `FAIL GATE-E-SECURITY-REMEDIATION.md: NO-SUCH-FILE-9K3.md does not exist`, and removing the link restores exit 0. It reads 23 rather than 22 only because `.gitignore`'s allow-list now names the file — before that `git ls-files` never saw it, and the document was outside its own repository's documentation check |
 
-Three of the scanner's 32 mutants are *detectors* whose removal is invisible on its own —
+Three of the scanner's 33 mutants are *detectors* whose removal is invisible on its own —
 nothing else is wrong, so a detector has nothing to report. Each is shown load-bearing by a
 partner mutation instead: `the URL mask, the withheld-line guard and the masked-line
 assertion together` exits 2 with `LEAKED` in the report (so the leak check is what noticed),
@@ -204,10 +214,22 @@ self-scan is what noticed). Conversely, `the false-hit loop removed along with t
 placeholder test` exits 0, which is what proves the first of those was the loop noticing and
 not something else.
 
+The two mutants of the mask fix itself are in the same log and both were noticed: putting the
+old marker-blind comparison back exits 2 with
+`NOT MASKED ./subsumed/auth.cfg was reported without a masked line`
+(`/data/mori-p4/logs/scanner-selftest-mutant-marker-blind.log`), and deleting the withheld-line
+branch altogether exits 2 with `NOT GUARDED` and `LEAKED`, which is what shows the rewritten
+unmaskable fixture holds that rule up rather than being a fixture nothing consults
+(`/data/mori-p4/logs/scanner-selftest-mutant-guard-removed.log`).
+
+
 ## 4. Evidence that each original vulnerability is prevented
 
 **S-1.** The behaviour that was possible before is now a named case that has to fail:
-`tests/installgate_test.cpp` (1,126 added lines, 34 cases over a real session bus) contains
+`tests/installgate_test.cpp` (1,126 added lines) and `tests/authorization_test.cpp` (233)
+add 34 cases over a real session bus — 7 `Gate.*`, 2 `Destruction.*`, 2 `Policy.*`,
+18 `InstallGate.*`, 1 `InstallGateOnLiveMedium.*`, 1 `InstallGateOnUnshapedAuthority.*`,
+3 `ReadShape.*`, which with the 43 baseline names is the 77 in §3. They contain
 `nothingIsErasedWithoutAConfirmation`, `aConfirmationIsNotGivenToACallerThatHasNotBeenTold`,
 `aTokenCannotBeGuessedIntoExistence`, `aConfirmationIsWorthNothingToAnotherConnection`,
 `aConfirmationIsWorthNothingForAnotherDisk`, `aDenialFromPolkitStopsTheInstallation`,
@@ -292,15 +314,29 @@ from the line, the line is not shown at all. `--fix` rewrites only `remote.*.url
 tool that removes someone's login is worse than the finding it fixed — and it prints a
 reminder that taking a credential out of a file does not un-issue it.
 
-Its `--self-test` plants 13 fakes (a credential in a URL with and without a login name, an
+Its `--self-test` plants 14 fakes (a credential in a URL with and without a login name, an
 unquoted config secret, a quoted all-letter secret, GitHub classic and fine-grained shapes,
-AWS, Google, Slack, Hugging Face, a JWT, a private key block, a `.netrc` line) and 14
-files that must **not** be reported, taken from what the first real run produced: an
+AWS, Google, Slack, Hugging Face, a JWT, a private key block, a `.netrc` line, and a
+credential spelled the same as the mask's own marker) and 14 files that must **not** be
+reported, taken from what the first real run produced: an
 interpolated clone URL in a document, a `${VAR}` assignment, `REDACTED`/`…`/`changeme`
 values, a checksum record, and the shapes Skia's `DEPS` and a C++ session object are
 written in (`"https://host/x.git@<revision>"`, `token = activationToken;`, a name followed
 by an argument list). Every fake must be found, none of the clean files may appear, no
 credential may appear in the report, and the scan must exit 1.
+
+Running it over the real trees found a defect in the scanner itself, which is now fixed by
+`7e483cd`. The rule "if the credential could not be removed from the line, do not show the
+line" was implemented as `[[ "$masked" == *"$secret"* ]]`, and the marker the mask writes is
+the word `<secret>` — so a credential whose own text is `secret` is a substring of the thing
+that replaces it, and the scanner reported `the replacement did not take` for lines it had in
+fact cleaned. One line in `mori-video-player`'s URL test was withheld that way (§7). The
+comparison now strips the marker first, so the guard asks whether the credential survived
+rather than whether the word `secret` appears. Nothing about that loosens the refusal: where a
+value genuinely does survive, the line is still withheld, and the fixture for that case was
+rewritten to be a real mask failure — the same value twice on one line, once in URL userinfo
+where the rule reaches and once in an argument where it does not — rather than the marker
+collision that was being mistaken for one. Two negative controls are in §3.
 
 The first run over the real trees produced 65 findings, of which 64 were not credentials:
 50 lines of `third_party/skia/DEPS`, 4 of `MODULE.bazel.lock` (both `@<revision>` after a
@@ -320,17 +356,24 @@ Measured, without using any credential and without printing one:
   `ca73bd764c9b`, **push-capable**); 1 held the fine-grained read-only token (`MoriFG`, 93
   characters, prefix `6b38695b58fb`, the same value as `GH_TOKEN`). All resolve to
   `mockifylab`.
-* Scanned and found clean: every tracked file in every clone, every workflow in the
-  organisation, the build and test logs of this phase, the VM session transcripts, the
-  commit messages and diffs, and the remediation reports. **Neither credential appears in
-  any repository, workflow, log or commit.** Exposure was limited to the local git
-  configuration of the working clones.
+* Scanned and found free of **both tokens**: every tracked file in every clone, every
+  workflow in the organisation, the build and test logs of this phase, the VM session
+  transcripts, the commit messages and diffs, and the remediation reports. That is a
+  different claim from "nothing was reported", and §7.1 gives the numbers: the walk over
+  tracked files reports 55 credential-shaped lines, none of which is either token. Exposure
+  of the tokens themselves was limited to the local git configuration of the working clones.
 * **All 30 configs were rewritten** to the clean form
   `https://github.com/Morii-OS/<repo>.git`. Re-measured after the change with
   `scripts/check-credentials.sh` plus a direct read of every config: **0 of the 33 configs
   now under `/root/p4` hold a credential-bearing URL.** No credential was printed, copied or
   committed at any point in this work; the token was only ever passed through
   `sed -E 's#https://[^@]*@#https://TOKEN@#g'`.
+* **The five branches that would be pushed scan clean**: `scripts/check-credentials.sh
+  mori-installer framework-gateE toolkit-gateE packaging-gateE morios-gateE` over
+  `/root/p4/edit` reports `no credential found` and exits **0**. It did not until `aaffbef`
+  (§2), which retired the one true-shaped-but-fake value in them; putting that literal back in
+  a copy of the file and rescanning gives exit 1 with the same `sha256:622493693890`, so the
+  clean result is the fixture and not a blind scanner.
 * **Rotation has not been confirmed, and this agent cannot confirm it.** No authenticated
   Git operation was run against these tokens after the finding, deliberately: an operation
   that succeeds would not prove the credential is safe, and any test would have been made
@@ -340,6 +383,86 @@ Measured, without using any credential and without printing one:
   pull request has been opened for Gate E.** `mori-os` pull request #19 was verified without
   a credential — HTTP 200, `state: open`, `merged: false`, base `e0284282a`, head `e48eee23a`
   — and it was not merged, commented on, closed or otherwise touched.
+
+### 7.1 Every tracked file of every repository under `/root/p4`
+
+`/data/mori-p4/logs/o8-tracked-scan.txt`, measured 2026-12-27: for each git repository found
+under `/root/p4/{repos,edit,ws,ws2}`, `git ls-files` was piped through
+`scripts/check-credentials.sh` in batches of 400 paths, so this is tracked content only, and
+`.git` was not walked at all (the config check above is what covers `.git`).
+
+| | |
+|---|---|
+| repositories scanned | **31** |
+| tracked files scanned | **41,858** |
+| repositories reporting anything | **6** |
+| reported lines | **55** |
+| reported lines that are either exposed token | **0** |
+
+The last row is not a judgement call. The scanner reports the first 12 hex digits of
+`sha256` of the credential it found, so the two tokens' prefixes — `ca73bd764c9b` and
+`6b38695b58fb` — were compared against the 18 distinct prefixes in those 55 lines:
+**no overlap.** `GH_TOKEN` in `/root/.mori-env` is a shell reference to `MoriFG` rather than a
+third value, so those two prefixes are the whole set. This was done without printing either
+token, and without any authenticated Git operation.
+
+| Repository | Tracked files | Lines | What they are |
+|---|---|---|---|
+| `mori-webkit` | 34,722 | 43 | upstream WebKit's own import |
+| `mori-core` | 309 | 6 | proxy unit tests |
+| `mori-files` | 223 | 2 | remote-URL unit tests |
+| `mori-terminal` | 96 | 2 | proxy unit tests |
+| `mori-settings` | 347 | 1 | a VPN unit test |
+| `mori-video-player` | 108 | 1 | a URL-redaction unit test |
+
+### 7.2 Triage of those 55 lines
+
+* **`mori-video-player/tests/backend_test.cpp:386`**, `b50b723` (2026-10-16, reionwong): a
+  `user:secret@example.com` literal inside the test that asserts `urls::displayString` hides
+  it. The value is the word `secret`; nothing in the tree uses it. This is also the line the
+  §6 mask defect withheld, and the reason that defect was chased down.
+* **`mori-settings/tests/logic/network_vpn_test.cpp:84`**, `cef2424` (2026-11-19, reionwong):
+  `secrets.privateKey` assigned a 44-character base64 constant that decodes to exactly 32
+  bytes, i.e. a syntactically valid Curve25519 private key. It is a unit-test fixture for VPN
+  secret parsing, but **this agent cannot prove nobody ever generated that string for real**,
+  and that is the whole reason O-8 exists, so it is listed here as a decision rather than as a
+  dismissed false positive: replace it with a published, documented test vector.
+* **`mori-files/tests/remoteurl_test.cpp:17,37`**, `bca1b73` (2026-10-16, reionwong), and
+  **`mori-core/common/tests/common_test.cpp`** lines 134–163, `f33bc03` (2026-10-17, Reion
+  Wong), and **`mori-terminal/tests/logic/proxy_test.cpp:25,26`**, `051d477` (2026-11-20,
+  reionwong): short (`9`–`23` character) login-and-password pairs in `http://…@proxy…` URLs
+  inside tests that assert the credential is either forwarded or hidden. Not tokens; not
+  accounts.
+* **`mori-webkit`**, 43 lines, arriving with the upstream import at `7084f50a` (2026-11-05):
+  39 are WebKit's own parsing test data under `Tools/TestWebKitAPI/Tests/` (`URLParser.cpp`
+  24, `URL.cpp` 11, `TestWebKitWebExtensionMatchPattern.cpp` 3, `PrivateClickMeasurement.cpp`
+  1 — `user:pass@webkit.org` and `foo:bar@example.com` shapes, which is what a URL test suite
+  is made of); 3 are statements the shape rule cannot tell from a config (2 ×
+  `token.type = TokNumberInt32;` in `LiteralParser.cpp`, where the name says `token` and the
+  value happens to hold digits, and `android:authorities="com.android.angle"` in an ANGLE
+  manifest, where the name rule matches `auth`); and 1 is
+  `Tools/TestWebKitAPI/Resources/glib/test-key.pem`, a genuine Ed25519 key block that is an
+  upstream test resource. **None of them is ours to rotate, and none was introduced by this
+  phase's work.** Touching vendored upstream content to satisfy a scanner would be the wrong
+  fix; the right fix, if any, is an ignore list for `repos/mori-webkit`, which is an owner
+  decision (§8).
+  12 of the 43 are reported as `the replacement did not take`, and those are the guard working
+  rather than the §6 defect: `checkURL("http://user:pass@webkit.org:123/path…", { "http"_s,
+  "user"_s, "pass"_s, … })` names the same value twice on one line, so masking the URL leaves
+  the expected-value list holding it, and the line cannot be shown without repeating it.
+
+A partial walk of *untracked* content was also run before it was stopped
+(`/data/mori-p4/logs/o8-rescan-full.txt`, 15 lines, no exit record): the same fixtures plus
+`tmp/ghostty-src/README.md:221`, which holds a client-side Sentry ingest DSN from ghostty's
+own upstream README — public by design in that project, and outside every repository here.
+Build trees under `/root/p4` were not walked to completion; the tracked-file pass above is the
+authoritative one, because tracked content is what could ever be published.
+
+One disclosure about method: during triage a `head -2 | cut -c1-40` of that upstream
+`test-key.pem` was run, so the first 40 characters of its base64 body appeared in a command's
+output in this session's transcript. It is an upstream WebKit test resource and not an account
+credential, so nothing was invalidated, but it was a needless print and is recorded here
+rather than left out. No value from `/root/.mori-env` was ever printed, copied or committed.
 
 ## 8. Remaining risks, and the decisions they belong to
 
@@ -378,6 +501,14 @@ Measured, without using any credential and without printing one:
    cases skip and the run is green without testing the gate (§3). A CI step of
    `dbus-run-session -- ctest --output-on-failure` is the fix; it belongs to whoever owns
    that repository's workflow file, and it is why this row is a risk rather than a change.
+10. **The VPN unit test holds a well-formed Curve25519 key** (§7.2). Replacing it with a
+   published test vector is a one-line change in `mori-settings`, and this agent did not make
+   it, because deleting someone's key without being able to say whether it was ever live is
+   the kind of change the owner decides.
+11. **The scanner has no ignore list**, so a vendored tree is reported every time: 43 of the
+   55 lines in §7.1 are upstream WebKit content that no one in this organisation wrote.
+   `--exclude PATH…` or a `.credentialignore` is the answer, and it is a design decision
+   rather than a bug, because an ignore list is where a scanner goes to be quietly turned off.
 
 ## 9. Not verified, and why
 
@@ -408,6 +539,13 @@ Measured, without using any credential and without printing one:
   defence-in-depth: no case in the suite can distinguish it from the flag being absent,
   because every malformed record is already refused by the reader. It is left in and named
   here rather than claimed as a tested check.
+* **Untracked and ignored content was not walked to completion.** The authoritative pass
+  (§7.1) is over `git ls-files`, which is what could ever be published. A broader pass over
+  all of `/root/p4` — build trees, downloaded upstream sources — was stopped part way
+  (`/data/mori-p4/logs/o8-rescan-full.txt`, 15 lines, no exit record), so it is quoted as
+  partial and nothing in this document claims the whole workspace is clean. What is claimed
+  is narrower and measured: 0 of the 33 `.git/config` files hold a credential (§7), and the
+  five branches scan clean (§7).
 
 ## 10. Gate E status
 
