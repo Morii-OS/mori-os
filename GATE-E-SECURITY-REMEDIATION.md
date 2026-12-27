@@ -529,6 +529,15 @@ Fingerprints only; no value, and nothing here requires a token to appear in a sh
 so identify it the other way: the entry whose repository permissions are **Contents: read-only**
 and whose repository list covers the `mori-os` / `mori-installer` set is the read credential.
 
+*Correction, measured later the same day:* that `hashed_token` route was tried with a classic token
+that carries the `repo` scope and it is **not available on github.com** — `GET /authorizations`
+answers **HTTP 404**, not a list. The `hashed_token` field is documented for the REST API, but the
+documentation page reachable here was the Enterprise Server variant, and github.com has retired the
+endpoint for this purpose. So the practical owner-side oracle is not a hash comparison: it is the
+settings page itself — `Last used` dates, `scopes`, and for fine-grained tokens the permission and
+repository tables. Everything above stands as an argument for *why* local evidence cannot name the
+entry; it should not be read as a working recipe for one.
+
 Two caveats on the owner's own evidence. First, `last used` cannot settle it: this agent made
 authenticated *reads* with the fine-grained credential on 2026-12-27 while gathering the facts
 above, which refreshed GitHub's last-used record for it, and both categories were in use on
@@ -612,15 +621,58 @@ because it is fine-grained — same channel, same transcript, same exposure surf
 short expiry and be rotated once these five branches have landed, and the durable answer is a
 repository secret or a short-lived token minted per task rather than a long-lived personal one.
 
+### 7.5 What a second replacement changed, and what was delivered (measured 2026-12-27)
+
+A second credential was supplied after the read-only one could not push: a **classic** PAT
+(`ghp_`, 40 characters, `sha256(full)=87283fcdf85b`), authenticating as `mockifylab`. Its scope list
+came back as `admin:enterprise, admin:org, admin:repo_hook, admin:ssh_signing_key, codespace,
+copilot, delete_repo, gist, notifications, project, repo, user, workflow, write:discussion,
+write:packages` — that is, **every** permission, including `delete_repo`. §7.3's whole argument was
+that phase 2's recommendation (move the write path to a scoped fine-grained token) had never been
+implemented; it is still not implemented, and the credential now in use is broader than the one it
+replaced. Recorded as an open risk in §8, not as a delivery blocker.
+
+Capability was re-measured before anything was pushed, using the same oracles as §7.4, and the
+result is the opposite: `git-receive-pack` returns **200** on all five repositories, where the
+previous token returned 403 with `Permission to Morii-OS/…git denied to mockifylab.`
+
+Delivered, each branch named `mori/gate-e-security`:
+
+| repository | commits | pull request | diff |
+| --- | --- | --- | --- |
+| `mori-installer` | 3 | [!9](https://github.com/Morii-OS/mori-installer/pull/9) | 18 files, +2331 / −75 |
+| `mori-toolkit` | 2 | [!8](https://github.com/Morii-OS/mori-toolkit/pull/8) | 6 files, +795 / −10 |
+| `mori-framework` | 2 | [!7](https://github.com/Morii-OS/mori-framework/pull/7) | 6 files, +1026 / −35 |
+| `mori-packaging` | 1 | [!12](https://github.com/Morii-OS/mori-packaging/pull/12) | 5 files, +879 / −15 |
+| `mori-os` | 6 | [!21](https://github.com/Morii-OS/mori-os/pull/21) | 4 files, +1147 / −0 |
+
+Each pull request is against `main` at the tip recorded in §7 — `3acccf306`, `a419a3054`,
+`180721a56`, `16ea48953`, `e0284282a` — and every one was re-read after creation: `state=open`,
+`merged=false`, head matching the local tip. **Nothing was merged, and `mori-os#19` was not touched**:
+still `open`, `merged=false`, head `e48eee23a`, `updated_at` unchanged at `2026-12-27T01:31:24Z`.
+No push or pull request was made to `cutefishos/*`, no repository was renamed, archived or deleted,
+no history was rewritten, and no ISO or package was published.
+
+Hygiene after the pushes, measured rather than asserted: the credential was passed to git as a URL
+argument and never through `git remote set-url`, so no `.git/config` captured it; a pattern walk over
+`/root/p4` and `/data` finds one credential-shaped value in the logs,
+`sha256:f338a5a7691d`, which is the scanner's own planted self-test fixture at
+`credmutation-after-maskfix.log:205`, matched by fingerprint against all four real credentials and
+confirmed **absent from every pushed tree**. `scripts/check-credentials.sh` over the worktree still
+exits 0.
+
 ## 8. Remaining risks, and the decisions they belong to
 
-1. **The exposed credentials are retired; the replacement cannot push** (§7.4). Both original
-   tokens now answer HTTP 401, so O-8's live-credential condition is closed. What still blocks
-   push and PR creation for all five branches is that the replacement fine-grained token has
-   Contents **read** and not Contents **write** — verified by probes, not by the `permissions`
-   field, which misleadingly reports `ADMIN`. Setting Contents and Pull-requests to read/write is
-   an owner action in the token's settings; no repository change on this machine can substitute
-   for it.
+1. **The credential now in use is a full-scope classic PAT, pasted into a chat window** (§7.5).
+   Both originally exposed tokens are dead — verified HTTP 401 — and the branches have been pushed
+   and opened as pull requests, so O-8's delivery blocker is closed. What replaced it is broader than
+   what leaked: `repo`, `workflow`, `admin:org`, `delete_repo` and more, supplied through the same
+   channel that produced this finding in phases 1, 2 and 4. The fix is the one phase 2 already asked
+   for: a fine-grained token, Contents and Pull-requests read/write, only the repositories it needs,
+   an expiry measured in days, minted for the task rather than for the account — and ideally delivered
+   as a repository secret instead of a chat message. Until that happens the write path in this
+   project has one credential whose compromise deletes the organisation's repositories, and this
+   document's own scanner is the only thing noticing.
 2. **`debian/fetch-published.sh` trusts unsigned indexes** from a third-party host. Options:
    publish the suite with `in-toto`/`debsig-verify` or at least a `Release.gpg` the script
    requires, or stop fetching from `download.cutefish.org` and rebuild everything from
@@ -702,18 +754,25 @@ repository secret or a short-lived token minted per task rather than a long-live
 ## 10. Gate E status
 
 **Gate E is not marked passed.** S-1, S-2 and S-3 are fixed with tests that fail on the old
-behaviour, and those tests pass. Two things prevent the gate closing:
+behaviour, and those tests pass. The credential blocker is gone: both exposed tokens were re-tested
+and answer **HTTP 401** (§7.4), a working credential replaced them, and all five branches are pushed
+and open for review (§7.5) — `mori-installer!9`, `mori-toolkit!8`, `mori-framework!7`,
+`mori-packaging!12`, `mori-os!21`, each `state=open`, `merged=false`.
 
-* ~~O-8's credential has not been confirmed revoked or rotated~~ — resolved on 2026-12-27: both
-  exposed tokens were re-tested and answer **HTTP 401**, so the finding's live-credential
-  condition is closed (§7.4). What remains of O-8 is the scanner and the ignore-list decision for
-  vendored upstream content (§8), not the credential; and
-* none of the five branches has been pushed and no pull request has been opened, so no fix has
-  been reviewed or landed on `main`. The replacement authentication is configured and reads the
-  repositories, but it is **read-only**: every push returned HTTP 403 (`Permission to
-  Morii-OS/…git denied to mockifylab.`) and the pull-request and administration write oracles
-  returned `Resource not accessible by personal access token` (§7.4). The branch work is finished
-  and verified locally; it cannot reach GitHub until the token is given Contents and Pull-requests
-  read/write on the five repositories.
+What still keeps the gate open, in the order it will be resolved:
 
-Nothing in this document should be read as saying otherwise.
+* **No fix has landed.** Five pull requests are open and unreviewed; nothing was merged, and
+  `mori-os#19` was deliberately left alone. Acceptance needs a reviewer, not another push.
+* **The remaining review still has a high-severity finding.** The credential in use is a full-scope
+  classic PAT delivered through a chat window (§8.1). It is broader than the two that leaked, and the
+  class of problem O-8 describes has not been closed — only the two particular tokens have.
+* **Nothing enforces any of this yet.** Branch protection was measured absent — HTTP 404
+  `Branch not protected` for all 29 repositories (`PHASE35-FINAL-EXECUTION-REPORT.md:398-412`) — so
+  the pinned hashes in S-2 are protected only by review, and review is not yet required.
+* **Environments not tested** (§9): no booted GUI session, no installed target disk, polkitd's actual
+  `pkcheck` answer unverified, no ISO built or flashed, and `mori-settings/tests/logic/network_vpn_test.cpp:84`
+  still holds a well-formed Curve25519 test key awaiting an owner decision.
+
+A check that silently stops applying reads like a passing check, and a phase that pushes because its
+credential happens to work again reads like a closed finding. Neither is true here, and this document
+should be read as saying so.
