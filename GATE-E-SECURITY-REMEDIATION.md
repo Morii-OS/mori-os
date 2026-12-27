@@ -644,7 +644,7 @@ Delivered, each branch named `mori/gate-e-security`:
 | `mori-toolkit` | 2 | [!8](https://github.com/Morii-OS/mori-toolkit/pull/8) | 6 files, +795 / −10 |
 | `mori-framework` | 2 | [!7](https://github.com/Morii-OS/mori-framework/pull/7) | 6 files, +1026 / −35 |
 | `mori-packaging` | 1 | [!12](https://github.com/Morii-OS/mori-packaging/pull/12) | 5 files, +879 / −15 |
-| `mori-os` | 6 | [!21](https://github.com/Morii-OS/mori-os/pull/21) | 4 files, +1147 / −0 |
+| `mori-os` | 7 | [!21](https://github.com/Morii-OS/mori-os/pull/21) | documentation only, including this table's own commit |
 
 Each pull request is against `main` at the tip recorded in §7 — `3acccf306`, `a419a3054`,
 `180721a56`, `16ea48953`, `e0284282a` — and every one was re-read after creation: `state=open`,
@@ -660,6 +660,20 @@ argument and never through `git remote set-url`, so no `.git/config` captured it
 `credmutation-after-maskfix.log:205`, matched by fingerprint against all four real credentials and
 confirmed **absent from every pushed tree**. `scripts/check-credentials.sh` over the worktree still
 exits 0.
+
+**What the runners said, on the pushed branches** (check-runs API, same hour as the push):
+
+| repository | check | result |
+| --- | --- | --- |
+| `mori-installer` | `build / trixie` | **completed / success** |
+| `mori-framework` | `build / trixie` | **completed / success** |
+| `mori-os` | `links, anchors, whose document this is` | **completed / success** |
+| `mori-toolkit` | `build / trixie` | in progress at the time of writing — this suite performs the live GN download, so it is the slowest of the five |
+| `mori-packaging` | — | **no checks configured**, by design (§8) |
+
+Green runners on the branches are not the same as green runners on a merge, and the packaging suite
+having no runner at all is the weakest link in this table: it is the reason §8 says the fetch
+ordering is protected by review rather than by CI, and review is not yet required either.
 
 ## 8. Remaining risks, and the decisions they belong to
 
