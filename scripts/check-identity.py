@@ -177,7 +177,6 @@ def check_readme(repo, path, findings, trees, verify_assets=True, remote=None):
                     if not os.path.exists(target):
                         add(findings, 'assets', 'error', where, f'referenced image does not exist: {src}')
             window = '\n'.join(lines[max(0, i - 2):i + 6])
-            alt = (ALT_TAG.search(line) or [None])
             alt_text = ALT_TAG.search(line).group(1) if ALT_TAG.search(line) else ''
             if re.search(r'\bmori\b', alt_text, re.I) and not PROVENANCE.search(window):
                 add(findings, 'assets', 'error', where,
@@ -300,7 +299,7 @@ def write_markdown(outdir, wanted, results, totals, root, args):
         with open(os.path.join(outdir, f'{name}.md'), 'w') as fh:
             fh.write(f'# Identity report: {repo}\n\n')
             fh.write(f'Scanned from {source} (`{root}`).\n\n')
-            fh.write(f'Findings: ' + ', '.join(f'{counts[k]} {k}' for k in LEVEL_ORDER if counts[k]) + '.\n\n')
+            fh.write('Findings: ' + ', '.join(f'{counts[k]} {k}' for k in LEVEL_ORDER if counts[k]) + '.\n\n')
             fh.write('| Level | Check | Where | Detail |\n|---|---|---|---|\n')
             for level in LEVEL_ORDER:
                 for f in [x for x in findings if x['level'] == level]:
@@ -333,7 +332,7 @@ def write_markdown(outdir, wanted, results, totals, root, args):
         for repo, counts, _ in rows:
             fh.write(f'| {repo} | {counts["ok"]} | {counts["note"]} | {counts["warn"]} | '
                      f'{counts["error"]} | [{repo}.md](<{repo.replace("/", "-")}.md>) |\n')
-        fh.write(f'\nTotals: ' + ', '.join(f'{totals[k]} {k}' for k in LEVEL_ORDER if totals[k]) + '.\n\n')
+        fh.write('\nTotals: ' + ', '.join(f'{totals[k]} {k}' for k in LEVEL_ORDER if totals[k]) + '.\n\n')
         fh.write('| Level | Meaning |\n|---|---|\n')
         for k in LEVEL_ORDER:
             fh.write(f'| {k} | {LEVEL_MEANING[k]} |\n')
@@ -464,7 +463,7 @@ def main():
             print(f'  {mark} {repo:24} {okc} ok, {len(bad)} to look at')
             for f in bad:
                 print(f'       {f["level"]:5} {f["check"]:12} {f["where"]}  {f["detail"]}')
-        print(f'classified: ' + ', '.join(f'{k} {v}' for k, v in sorted(totals.items())))
+        print('classified: ' + ', '.join(f'{k} {v}' for k, v in sorted(totals.items())))
         print(f'{len(errors)} error(s) across {len(set(r for r, _ in errors))} repository(ies)')
 
     if args.json:

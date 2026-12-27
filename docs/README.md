@@ -28,12 +28,18 @@ that runs.
   going to live, what it has to contain, and what must be true before it is published.
 - [Phase 4 blueprint](PHASE4-BLUEPRINT.md): the merge order, the rollback procedures,
   the release validation criteria, and the items only the owner can decide or do.
+  It is the plan written **before** Phase 4 ran, and it is kept for that reason; what
+  actually happened, with the measurements, is the `PHASE4-*.md` set in the repository
+  root, starting at `../PHASE4-FINAL-REPORT.md`. Where the two disagree, the root set is
+  the one that has been booted.
 
 Outside `docs/`: [the repository map](../REPOSITORY_MAP.md) for which repository
 holds what, [CONTRIBUTING.md](../CONTRIBUTING.md) for the design rules a change is
 expected to follow, [UPSTREAM_ATTRIBUTION.md](../UPSTREAM_ATTRIBUTION.md) for
 what Mori owes the projects it is built on,
 [MORI-IDENTITY-INDEPENDENCE-REPORT.md](../MORI-IDENTITY-INDEPENDENCE-REPORT.md)
-for every upstream name in the organisation and what was done to each, and
+for every upstream name in the organisation and what was done to each,
 [PACKAGE_IDENTITY_MIGRATION.md](../PACKAGE_IDENTITY_MIGRATION.md) for the package
-rename those names are waiting on.
+rename those names are waiting on, and
+[PHASE4-FINAL-REPORT.md](../PHASE4-FINAL-REPORT.md) for the first image that was
+built, installed, and booted again on its own.

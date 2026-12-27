@@ -7,6 +7,7 @@
 #
 #   * a relative link or image points at a file that exists;
 #   * a #anchor names a heading that exists in the file the link points to;
+#   * a citation of the form "SOME-FILE.md §3.1" names a numbered heading that exists in that file;
 #   * the documents that introduce Mori's own product do not name Cutefish in
 #     their first line, which is where a reader learns what they are reading.
 #
@@ -86,6 +87,32 @@ for file in "${files[@]}"; do
     fi
   done < <(grep -o '](\([^)]*\))' "$file" | sed 's/^](//; s/)$//' | sort -u)
 
+  # A citation that names its file must name a section that file has. This is here because
+  # PHASE4-VM-VALIDATION.md cited PHASE4-QUALITY-REPORT.md §4 for the shellcheck quoting fixes
+  # when §4 is the journey gate and the static-analysis numbers are in §3.1 - an anchor a reader
+  # follows into the wrong table. Only refs of the form "FILE.md §N" are checked: a bare "§9.2"
+  # has no target file, and guessing which document it means would let the check pass on a wrong
+  # guess, which is the kind of green that costs more than the red.
+  while IFS=$'\t' read -r cited section; do
+    [[ -n "${cited:-}" && -n "${section:-}" ]] || continue
+    target=""
+    for cand in "$dir/$cited" "$cited"; do
+      [[ -f "$cand" ]] && { target="$cand"; break; }
+    done
+    [[ -n "$target" ]] \
+      || { echo "FAIL $file: cites $cited §$section but no such file is in the tree"; problems=$((problems + 1)); continue; }
+    hit=""
+    while IFS= read -r number; do
+      [[ -n "$number" ]] || continue
+      if [[ "$number" == "$section" || "$number" == "$section".* || "$section" == "$number".* ]]; then
+        hit=yes; break
+      fi
+    done < <(grep -oE '^#+[[:space:]]+[0-9]+(\.[0-9]+)*' "$target" | tr -d '# ')
+    [[ -n "$hit" ]] \
+      || { echo "FAIL $file: $cited has no section §$section"; problems=$((problems + 1)); }
+  done < <(grep -oE '[A-Za-z0-9._-]+\.md[[:space:]]+§[0-9]+(\.[0-9]+)*' "$file" \
+             | sed -E 's#^([^ ]+\.md)[[:space:]]+§([0-9.]+)$#\1\t\2#' | sort -u)
+
   case "$file" in
     docs/*|CONTRIBUTING.md|PROJECT_VISION.md|README.md)
       # A document that is deliberately somebody else's - upstream's build
@@ -109,4 +136,4 @@ if ((problems)); then
   echo "$problems problem(s) and $notices structural note(s) in ${#files[@]} documents." >&2
   exit 1
 fi
-echo "ok: ${#files[@]} documents, links and anchors resolve ($notices structural note(s))"
+echo "ok: ${#files[@]} documents, links, anchors and named-section citations resolve ($notices structural note(s))"
