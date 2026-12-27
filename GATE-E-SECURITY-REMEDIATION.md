@@ -467,6 +467,87 @@ output in this session's transcript. It is an upstream WebKit test resource and 
 credential, so nothing was invalidated, but it was a needless print and is recorded here
 rather than left out. No value from `/root/.mori-env` was ever printed, copied or committed.
 
+### 7.3 Mapping the two local credentials onto the owner's token list
+
+The owner opened GitHub's token settings and listed the visible entries — classic: `moriweb`,
+`T`, `Website`, `Mori os (never used)`, `Mori os (used within the last week)`; fine-grained:
+`mori (used within the last week)`, `Mori os (used within the last week)` — and asked which entry
+to revoke. The answer has two halves: the category can be proven from this machine, the **name
+cannot**.
+
+A PAT value carries a type marker and entropy, nothing else. GitHub does not embed the token's
+`note` — the string the settings page shows — anywhere in the value, so the name is not derivable
+from the credential. And this machine never recorded it:
+
+- `grep -rliE 'moriweb'` over `/root`, `/data`, `/mnt` → **0 files**; the strings `hashed_token`
+  and `/authorizations` appear nowhere under `/root` or `/data`.
+- `/root/.bash_history` (28,810 B): **0** lines embedding either credential, 0 timestamped
+  entries, no `gh auth` or token command at all. No `~/.git-credentials`, no `~/.netrc`.
+  `/root/.config/gh/` is **empty** — no `hosts.yml`, because every call passed the token in the
+  environment, so `gh` never stored a name for it.
+- `/root/.cache/gh`: 7 files — 5 Actions run-log zips and 2 GraphQL introspection blobs
+  (`PullRequest`/`WorkflowRun` field sets). None concerns authorizations.
+- 470 reflog-style files across `/root/p4`, `/root/work2`, `/root/work3`, `/root/work4`: **not one
+  contains either credential value**. That is itself a finding — the clones were made with clean
+  URLs and the credential was written into `remote.origin.url` afterwards, so there is no
+  `clone: ...` line from which first use could be dated. ext4 exposes no birth times for the 113
+  `.git/config` files (0 of 113), and the O-8 rewrite above already reset their mtimes.
+
+What remains are four discriminators that are local and sound — prefix, length, alphabet,
+capability — and they narrow the list without naming anything:
+
+| | observed | therefore |
+| --- | --- | --- |
+| write-capable credential | `ghp_`, 40 chars, 31 letters / 8 digits, no `_` | **classic**: one of `moriweb`, `T`, `Website`, `Mori os` |
+| | it performed every push, pull request and merge of phases 1–4 | it is a *used* token, so classic `Mori os (never used)` is excluded |
+| read credential | `github_pat_`, 93 chars, 77 letters / 13 digits, contains `_` | **fine-grained**: one of `mori`, `Mori os` |
+| | write probe → HTTP 403 `Resource not accessible by personal access token` | read-only; both fine-grained entries claim recent use, and nothing local separates them |
+
+So: **4 classic candidates for the writable credential, 2 fine-grained candidates for the read-only
+one, and no evidence on this machine that resolves either set to one entry.** Both remaining
+labels are uninformative: `mori` and `Mori os` are equally plausible names for the read-only
+token, and `Mori os` appears in both categories. Guessing from naming style would be inference
+about how the owner types, not about which credential was exposed, and a wrong guess costs the
+owner either a broken deployment or a live credential. The honest answer to the question as asked
+is that the name cannot be reliably identified locally.
+
+The identification *is* reliable from the owner's side, and needs no exposed credential. GitHub's
+`GET /authorizations` returns, per classic token, `hashed_token` (documented as the SHA-256 of the
+token), `note`, `scopes`, `created_at` and `expires_at`, and it does not accept fine-grained
+tokens. Any classic token the owner still trusts — one that was never pasted into a chat, e.g.
+`moriweb`, `T` or `Website` if that is what they are — will therefore list the affected entry by
+name. Compare `hashed_token` against the two fingerprints below, in both forms, because the
+documentation does not state whether the hash covers the prefixed string:
+
+- writable (classic): `sha256(full) = ca73bd764c9b`, `sha256(prefix-stripped) = 9ac2d2fec13b`
+- read-only (fine-grained): `sha256(full) = 6b38695b58fb`, `sha256(prefix-stripped) = 99f4d03560b4`
+
+Fingerprints only; no value, and nothing here requires a token to appear in a shell history or a
+`ps` listing. The fine-grained token has no equivalent self-describing field reachable from here,
+so identify it the other way: the entry whose repository permissions are **Contents: read-only**
+and whose repository list covers the `mori-os` / `mori-installer` set is the read credential.
+
+Two caveats on the owner's own evidence. First, `last used` cannot settle it: this agent made
+authenticated *reads* with the fine-grained credential on 2026-12-27 while gathering the facts
+above, which refreshed GitHub's last-used record for it, and both categories were in use on
+2026-12-25 and 2026-12-26 during the phase 3.5 merges. No further authenticated call was made with
+either credential after that, precisely so the owner's usage record stops being polluted. Second,
+the phase records disagree about how many credentials were leaked: `DEVELOPMENT_SETUP.md:280` and
+`PHASE2-ACTION-LOG.md:485-491` describe the phase 1/2 exposure as a single **classic** PAT (the
+same token flagged twice, with the revoke path "`(the ghp_… token) → Delete`" written down), while
+`MORI-IDENTITY-INDEPENDENCE-REPORT.md:788` and `docs/PHASE4-BLUEPRINT.md:324` say **three** access
+tokens were pasted into chat, and `PHASE35-FINAL-EXECUTION-REPORT.md:398-412` records that both
+credentials were still live when the owner believed them revoked. If three is right, an entry
+outside the four candidates above was also exposed, so the older classic entries should be
+reconciled rather than assumed clean.
+
+Worth recording from the same page: phase 2's own recommendation was that the replacement be a
+*fine-grained* token scoped to Morii-OS with Contents read/write. The write path is still a
+classic `ghp_` token, so that recommendation was never implemented — which is also why
+`DEVELOPMENT_SETUP.md:280` ("a fine-grained GitHub token with Contents write permission") does not
+describe the credential that actually pushed. That documentation defect is on the list for the
+commit that follows rotation.
+
 ## 8. Remaining risks, and the decisions they belong to
 
 1. **The exposed write credential is still live until the owner says otherwise** (§7). This
