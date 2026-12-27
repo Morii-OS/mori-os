@@ -706,18 +706,52 @@ reason — nothing was left for it to audit. The only non-hollow evidence in thi
 project-level gate that was never executed reads, in this document, like a gate that was executed and
 passed. §9 now records it as such.
 
+### 7.6 The credential now in use is scoped, and one older one is unverified (measured 2026-12-27)
+
+A third credential was supplied after §7.5 had already landed the five pull requests, so it changed
+nothing about delivery — it changed the authentication story, which is the part O-8 is actually
+about. Measured: fine-grained (`github_pat_`, 93 characters, `sha256(full)=06cb16810414`),
+authenticates as `mockifylab`, no `X-OAuth-Scopes` header and `GET /authorizations` → 404, both
+consistent with the type and with §7.3. Its capability, using the oracles from §7.4:
+
+| probe | result | granted |
+| --- | --- | --- |
+| `git-receive-pack` on all five repositories | **200** ×5 | Contents write |
+| `POST /repos/…/pulls` (empty body) | **422** `Invalid request … nil is not an object` | yes — authorization passed, the body was rejected |
+| `PUT /repos/…/contents/…` (no body) | **400** `Body should be a JSON object` | yes, on the same ordering argument |
+| `PATCH /repos/…/mori-os` (`name` unchanged) | **403** `Resource not accessible by personal access token` | no Administration |
+
+Contents read/write and Pull-requests read/write, and nothing more. That is the narrowest credential
+this phase has used, and it is the first time the write path has been what phase 2 asked for — a
+fine-grained token scoped to these repositories instead of a classic `ghp_` with the world in it
+(§7.3). It is still a token pasted into a chat window, so the exposure argument in §7.3 is untouched;
+what improved is the blast radius, not the secrecy.
+
+**The superseded classic PAT is not confirmed dead.** `sha256:87283fcdf85b` — the full-scope token
+that actually pushed §7.5 — was overwritten in the local store the moment the new one arrived, so
+this machine no longer holds a value to test with, and re-typing one to prove it is invalid would put
+a live credential back into a transcript to check a negative. It has to be deleted in the settings
+page. `PHASE35-FINAL-EXECUTION-REPORT.md:398-412` is the reason that is stated as an outstanding
+action rather than an assumption: there, credentials the owner believed revoked were both live.
+
+Nothing in §7.5 needed re-doing. The state was re-read before anything was written with the new
+credential: five branches present at `aaffbefcb36b`, `0aae88f0110f`, `52b5cf2b018f`, `901862165734`,
+`8068239a4350`; five pull requests `open` and unmerged; `mori-os#19` untouched. The only thing this
+credential has carried is the commit that records it.
+
 ## 8. Remaining risks, and the decisions they belong to
 
-1. **The credential now in use is a full-scope classic PAT, pasted into a chat window** (§7.5).
-   Both originally exposed tokens are dead — verified HTTP 401 — and the branches have been pushed
-   and opened as pull requests, so O-8's delivery blocker is closed. What replaced it is broader than
-   what leaked: `repo`, `workflow`, `admin:org`, `delete_repo` and more, supplied through the same
-   channel that produced this finding in phases 1, 2 and 4. The fix is the one phase 2 already asked
-   for: a fine-grained token, Contents and Pull-requests read/write, only the repositories it needs,
-   an expiry measured in days, minted for the task rather than for the account — and ideally delivered
-   as a repository secret instead of a chat message. Until that happens the write path in this
-   project has one credential whose compromise deletes the organisation's repositories, and this
-   document's own scanner is the only thing noticing.
+1. **One superseded credential is still unverified, and all three arrived through a chat window**
+   (§7.6). The credential in use now is the narrowest of the phase — fine-grained, Contents and
+   Pull-requests read/write, no administration — so the write path finally matches what phase 2 asked
+   for. What is still open: the full-scope classic PAT that actually pushed §7.5
+   (`sha256:87283fcdf85b`, `repo`, `workflow`, `admin:org`, `delete_repo`) cannot be confirmed dead
+   from here, because its value was deliberately deleted rather than kept to test with, and every one
+   of the three credentials this phase ran on was pasted into a conversation. Outstanding owner
+   actions: delete that classic token in the settings page, give the live one an expiry measured in
+   days rather than none, and for the next phase hand the credential over as a repository secret or a
+   per-task token instead of a message. The scanner in `scripts/check-credentials.sh` notices a
+   credential that reaches a tree; it cannot notice one that reaches a transcript.
 2. **`debian/fetch-published.sh` trusts unsigned indexes** from a third-party host. Options:
    publish the suite with `in-toto`/`debsig-verify` or at least a `Release.gpg` the script
    requires, or stop fetching from `download.cutefish.org` and rebuild everything from
@@ -819,12 +853,17 @@ What still keeps the gate open, in the order it will be resolved:
 
 * **No fix has landed.** Five pull requests are open and unreviewed; nothing was merged, and
   `mori-os#19` was deliberately left alone. Acceptance needs a reviewer, not another push.
-* **The remaining review still has a high-severity finding.** The credential in use is a full-scope
-  classic PAT delivered through a chat window (§8.1). It is broader than the two that leaked, and the
-  class of problem O-8 describes has not been closed — only the two particular tokens have.
+* **The remaining review still has a high-severity finding, narrowed but not closed.** Two of the
+  three credentials are verified dead; the third — the full-scope classic PAT that pushed these
+  branches — is superseded but **not confirmed revoked**, and no live credential is kept on this
+  machine to test it with (§7.6). The credential in use is scoped correctly, but all three reached
+  this machine the same way: pasted into a chat. Deleting the classic token is an owner action.
 * **Nothing enforces any of this yet.** Branch protection was measured absent — HTTP 404
   `Branch not protected` for all 29 repositories (`PHASE35-FINAL-EXECUTION-REPORT.md:398-412`) — so
-  the pinned hashes in S-2 are protected only by review, and review is not yet required.
+  the pinned hashes in S-2 are protected only by review, and review is not yet required. The live
+  token cannot change that either: `PATCH /repos/…` answers 403, so it carries no Administration
+  permission, which is the correct scope for a build credential and means protection has to be
+  switched on in the settings page.
 * **Environments not tested** (§9): no booted GUI session, no installed target disk, polkitd's actual
   `pkcheck` answer unverified, no ISO built or flashed, and `mori-settings/tests/logic/network_vpn_test.cpp:84`
   still holds a well-formed Curve25519 test key awaiting an owner decision.
