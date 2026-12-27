@@ -310,7 +310,7 @@ $ bash scripts/vm/test-guest-run.sh
 that the controls bite, and that the failure was in the comparison rather than in the runner.
 
 The other harness self-tests were re-run after the shellcheck quoting fixes recorded in
-PHASE4-QUALITY-REPORT.md §4, because a style fix that altered a D-Bus signature would otherwise have been
+PHASE4-QUALITY-REPORT.md §3.1, because a style fix that altered a D-Bus signature would otherwise have been
 discovered in the VM, where a run costs the better part of an hour:
 
 | suite | result | log |
