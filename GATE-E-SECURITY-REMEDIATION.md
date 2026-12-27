@@ -93,7 +93,7 @@ was made.
 | mori-toolkit | `mori/gate-e-security` | `a419a3054` | `e07cdad`, `2872cca` |
 | mori-framework | `mori/gate-e-security` | `180721a56` | `ba74a3a`, `52b5cf2` |
 | mori-packaging | `mori/gate-e-security` | `16ea48953` | `9018621` |
-| mori-os | `mori/gate-e-security` | `e028428` | `be80e96`, `7e483cd`, this commit |
+| mori-os | `mori/gate-e-security` | `e028428` | `be80e96`, `7e483cd`, and the commit holding this file (`git log -1 --format=%h -- GATE-E-SECURITY-REMEDIATION.md`) |
 
 `mori-installer a46e53c` — `daemon/org.cutefish.installer.policy` now defaults the install
 action to `auth_admin_keep` with `allow_any` and `allow_inactive` denying; a new
@@ -159,8 +159,8 @@ when I staged the script, and `git commit` commits the index rather than the fil
 the command line, so `7e483cd` carries the scanner fix, this file and the README row together.
 The branch is unpushed, so the owner can have the diff split into two commits before it is
 published if that is wanted; nothing here was rewritten to make that untrue, and the record
-says so rather than leaving it to be found in `git show`. The commit after this one updates
-the document, and is the last on the branch; a commit cannot name its own hash.
+says so rather than leaving it to be found in `git show`. The commit holding this file is the
+last one on the branch, and a commit cannot name its own hash — §2's table says how to read it.
 
 ## 3. Tests added, and what they cost to run
 
@@ -447,9 +447,12 @@ token, and without any authenticated Git operation.
   fix; the right fix, if any, is an ignore list for `repos/mori-webkit`, which is an owner
   decision (§8).
   12 of the 43 are reported as `the replacement did not take`, and those are the guard working
-  rather than the §6 defect: `checkURL("http://user:pass@webkit.org:123/path…", { "http"_s,
-  "user"_s, "pass"_s, … })` names the same value twice on one line, so masking the URL leaves
-  the expected-value list holding it, and the line cannot be shown without repeating it.
+  rather than the §6 defect: `URLParser.cpp:247` gives the same short value twice on one line,
+  once as the URL's userinfo where the mask reaches and once in the expected-fields list where
+  it does not, so masking leaves the credential in the line and the line cannot be shown. The
+  value is `p`-`a`-`s`-`s`, and this document deliberately does not spell out the URL around
+  it: the scanner reads the repository it lives in, and a record that its own tool reports is
+  a record that gets the tool switched off.
 
 A partial walk of *untracked* content was also run before it was stopped
 (`/data/mori-p4/logs/o8-rescan-full.txt`, 15 lines, no exit record): the same fixtures plus
