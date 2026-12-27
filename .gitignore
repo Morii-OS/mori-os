@@ -34,3 +34,9 @@
 # allow-list above silently swallows a new file under .github/: the workflow that
 # was already there, docs-deploy.yml, was tracked from before the rule, so nothing
 # noticed until a replacement for it could not be added.
+# Gate E's security record is the same kind of file as the phase reports above.
+# It sat at the repository root unread by git for exactly the reason the comment
+# above describes: a root file is ignored unless it is named, and nothing says so
+# when you write one. Naming it here is what makes `git add` of a record work the
+# way the author of a record expects.
+!/GATE-E-SECURITY-REMEDIATION.md

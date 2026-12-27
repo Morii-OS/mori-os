@@ -147,8 +147,12 @@ scan_file() {
       else
         masked="${text//"$secret"/<secret>}"
       fi
-      # The line is only worth printing if the credential is out of it.
-      if [[ "$masked" == *"$secret"* ]]; then
+      # The line is only worth printing if the credential is out of it. The marker is
+      # taken out of the comparison first: a credential whose text is "secret" is a
+      # substring of the marker itself, and without this the guard withheld any line
+      # naming such a value instead of showing it masked.
+      probe="${masked//"<secret>"/}"
+      if [[ "$probe" == *"$secret"* ]]; then
         shown='<line not shown: the replacement did not take>'
       else
         shown="${masked:0:160}"
@@ -240,11 +244,20 @@ if [[ "$MODE" == self-test ]]; then
   printf '[user]\n\tname = Someone\n[remote "origin"]\n\turl = %s\n' \
     'https://github.com/Morii-OS/mori-os.git' > "$dir/plain/.gitconfig"
 
-  # A credential the mask cannot remove: what the mask writes in its place, <secret>,
-  # holds this one as a substring. The only honest report about such a line is that the
-  # line is not being shown, so there is a fixture for that too.
+  # A credential no mask can remove: the same value sits in the line twice, once where the
+  # userinfo rule reaches and once in an argument it does not. Replacing the first leaves
+  # the second, so the only honest report about that line is that it is not being shown.
   mkdir -p "$dir/notake"
-  printf 'url = %s@github.com/Morii-OS/mori-os.git\n' 'https://user:secret' > "$dir/notake/auth.cfg"
+  printf 'curl -u "user:%s" %s%s@files.example.invalid/x.tar.gz\n' \
+    'a1b2c3d4e5f6a7b8c1d2' 'https://' 'a1b2c3d4e5f6a7b8c1d2' > "$dir/notake/auth.cfg"
+
+  # The marker the mask writes is the word <secret>. A credential spelled "secret" is a
+  # substring of its own marker, which once caused the guard to withhold lines it had in
+  # fact cleaned - including a line in a real tree. This fixture has to come back as a
+  # masked line; the "every planted finding is reported as a masked line" check below is
+  # what notices if it stops doing so.
+  mkdir -p "$dir/subsumed"
+  printf 'url = %s@github.com/Morii-OS/mori-os.git\n' 'https://user:secret' > "$dir/subsumed/auth.cfg"
 
   # None of these is a credential, and a scanner that reports them gets switched off.
   printf 'git clone "https://x-access-token:${MoriCL}@github.com/Morii-OS/mori-os.git"\n' > "$dir/clean/interpolated.md"
@@ -280,6 +293,7 @@ if [[ "$MODE" == self-test ]]; then
     "./repo/src/vpn.conf|credential assignment"
     "./repo/src/model.py|Hugging Face token"
     "./repo/src/maps.sh|Google API key"
+    "./subsumed/auth.cfg|credential in a URL"
   )
   out="$(cd "$dir" && bash "$program" . 2>&1)"
   status=$?
