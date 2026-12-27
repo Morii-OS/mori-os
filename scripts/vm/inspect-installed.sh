@@ -31,11 +31,12 @@ die() { say "MORI_INSPECT_FAILED $1"; exit 1; }
 
 say "== reading the installed system back, $(date -u '+%F %T UTC')"
 
-# The previous live run was found at 19:48 with QEMU reporting "paused (suspended)": the guest put
-# itself to sleep while the installer was mid-flight, which is why that run never printed a marker.
-# Nothing in this harness asked for it. Before anything else is done on a console here, sleep is taken
-# away from the machine so a long inspection cannot be interrupted the same way; it is a live-session
-# setting in a disposable VM, not a change to any image.
+# The previous live run stopped printing at 19:47:56, 8 seconds before the installer wrote its final log
+# line on the target, and the host never saw an exit marker. The cause was never established from the guest
+# side - it stopped talking - so nothing here claims one; what is claimed is that the target disk shows the
+# job finished. Before anything else is done on a console here, sleep is taken away from the machine so a
+# long inspection cannot lose its transcript the same way; it is a live-session setting in a disposable VM,
+# not a change to any image.
 systemctl mask --quiet sleep.target suspend.target hibernate.target hybrid-sleep.target 2>/dev/null \
     && say "sleep targets masked for this live session" || say "could not mask sleep targets"
 say "power-key/lock handling: $(busctl --no-pager get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager HandleSuspendKey 2>&1 | head -1)"
@@ -51,8 +52,44 @@ lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT -n "$part" || true
 mkdir -p /mnt/installed
 mount -o ro "$part" /mnt/installed || die "could not mount $part read-only"
 
+# A mounted tree's absolute symlinks resolve against the RUNNING system, not against the mount point.
+# Debian's /etc/os-release is exactly such a link (-> /usr/lib/os-release), so `grep /mnt/installed/etc/os-release`
+# here would have read the live system's identity and reported it as the installed system's - and the live
+# system says Mori too, so it would have looked like confirmation of the thing it proved nothing about.
+# mnt_read resolves up to six hops, always inside $mnt.
+mnt=/mnt/installed
+mnt_read() { # path-inside-the-installed-system
+    local p=$1 tgt hops=0
+    while :; do
+        hops=$((hops + 1))
+        [ "$hops" -le 6 ] || { say "REFUSING $p: symlink chain longer than 6"; return 1; }
+        if [ -L "$mnt$p" ]; then
+            tgt=$(readlink "$mnt$p")
+            case $tgt in
+                *..*) say "REFUSING $p: target $tgt contains '..' - refusing to guess"; return 1 ;;
+                /*) ;;
+                   *) tgt="$(dirname "$p")/$tgt" ;;
+            esac
+            say "$p -> $tgt (resolved inside $mnt)"
+            p=$tgt
+            continue
+        fi
+        [ -e "$mnt$p" ] || return 1
+        printf '%s\n' "source: $mnt$p"
+        cat "$mnt$p"
+        return 0
+    done
+}
+
 echo "---- /etc/os-release ----"
-grep -E '^(NAME|VERSION|VERSION_ID|ID|VERSION_CODENAME|PRETTY_NAME|IMAGE_ID|SUPPORT_END)=' /mnt/installed/etc/os-release || echo "MISSING"
+mnt_read /etc/os-release | grep -E '^(NAME|VERSION|VERSION_ID|ID|VERSION_CODENAME|PRETTY_NAME|IMAGE_ID|SUPPORT_END)=' \
+    || echo "MISSING"
+echo "---- /usr/lib/os-release ----"
+mnt_read /usr/lib/os-release | grep -E '^(NAME|VERSION_ID|ID|ID_LIKE|PRETTY_NAME|BUILD_ID|IMAGE_ID)=' \
+    || echo "MISSING"
+echo "---- /etc/os-release.debian (what mori-release moved aside) ----"
+mnt_read /etc/os-release.debian | grep -E '^(NAME|ID|VERSION_ID|BUILD_ID|IMAGE_ID)=' || echo "MISSING"
+
 echo "---- /etc/mori-release ----"
 cat /mnt/installed/etc/mori-release 2>/dev/null || echo "(absent)"
 echo "---- accounts ----"
@@ -82,9 +119,19 @@ echo "---- sessions and display manager ----"
 ls /mnt/installed/usr/share/wayland-sessions/ 2>/dev/null || echo "(no wayland-sessions)"
 say "sddm enabled: $(ls /mnt/installed/etc/systemd/system/display-manager.service 2>/dev/null || readlink -f /mnt/installed/lib/systemd/system/display-manager.service 2>/dev/null || echo unknown)"
 echo "---- installer's own log, as written to the target ----"
-for f in /mnt/installed/var/log/cutefish-installer.log /var/log/cutefish-installer.log; do
-    say "$f: $([[ -f $f ]] && wc -l < "$f" || echo absent) line(s)"
+# daemon/installjob.cpp:567 copyLog() puts it in /var/log/installer/, not /var/log/, and it is the
+# second-to-last statement of the job (installjob.cpp:139), so its presence with a late timestamp is the
+# proof an interrupted console cannot supply. The first version of this loop checked only the wrong path
+# and reported "absent" for an installation that had in fact finished - mori-inst4 read 385 lines dated
+# 19:48:04 out of the correct one.
+for f in /mnt/installed/var/log/installer/cutefish-installer.log /mnt/installed/var/log/cutefish-installer.log /var/log/cutefish-installer.log; do
+    if [[ -f $f ]]; then
+        say "$f: $(wc -l < "$f") line(s), written $(stat -c %y "$f" 2>/dev/null || echo unknown)"
+    else
+        say "$f: absent"
+    fi
 done
+tail -12 /mnt/installed/var/log/installer/cutefish-installer.log 2>/dev/null | cut -c1-160
 tail -12 /mnt/installed/var/log/cutefish-installer.log 2>/dev/null | cut -c1-160
 echo "---- dpkg log tail (did package work complete?) ----"
 tail -4 /mnt/installed/var/log/dpkg.log 2>/dev/null | cut -c1-140

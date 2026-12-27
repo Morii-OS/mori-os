@@ -236,7 +236,7 @@ if [[ -n ${sq:-} ]]; then
   root="$work/extract/$(basename "$sq")"
   iso_get "$sq" "$root"
   if [[ -f $root ]]; then
-    ok "extracted $(basename "$root") ($(awk -v s=$(stat -c %s "$root") 'BEGIN{printf "%.1f GiB", s/1024/1024/1024}'))"
+    ok "extracted $(basename "$root") ($(awk -v s="$(stat -c %s "$root")" 'BEGIN{printf "%.1f GiB", s/1024/1024/1024}'))"
     # unsquashfs prints every path under the extraction root it would use, so the listing is
     # normalised by removing that prefix: the names compared below are the names the installed
     # system has, which is what the checks are about. It goes in a file rather than staying in
@@ -265,6 +265,39 @@ if [[ -n ${sq:-} ]]; then
       fi
     else
       bad "no /usr/lib/os-release extractable from the root filesystem"
+    fi
+    # The assertion the first image walked straight through. /usr/lib/os-release was already correct on
+    # the superseded build; what a booted system actually reads is /etc/os-release, and on that build it
+    # was a regular file saying `ID=debian`. So "the image's os-release says Mori" is only a statement
+    # about the file the system opens - which is also why this resolves the link inside the extracted
+    # tree rather than with `cat`, whose absolute link would leave the tree and read the host.
+    etc_rel=$work/rootfs/etc/os-release
+    if [[ -L $etc_rel ]]; then
+      tgt=$(readlink "$etc_rel")
+      case $tgt in
+        *..*) bad "/etc/os-release -> $tgt: a relative link containing '..', not followed" ;;
+        /*) resolved=$work/rootfs$tgt ;;
+         *) resolved=$(dirname "$etc_rel")/$tgt ;;
+      esac
+      if [[ -e ${resolved:-/nonexistent} ]]; then
+        eid=$(sed -n 's/^ID=//p' "$resolved" | tail -1)
+        if [[ $eid == mori ]]; then
+          ok "/etc/os-release -> $tgt, and that file is ID=mori"
+        else
+          bad "/etc/os-release -> $tgt, which says ID='$eid'"
+        fi
+      else
+        bad "/etc/os-release -> $tgt, which is not in the image (dangling link)"
+      fi
+    elif [[ -f $etc_rel ]]; then
+      eid=$(sed -n 's/^ID=//p' "$etc_rel" | tail -1)
+      if [[ $eid == mori ]]; then
+        ok "/etc/os-release is a regular file and says ID=mori"
+      else
+        bad "/etc/os-release is a regular file saying ID='$eid' - a Mori system reports as something else"
+      fi
+    else
+      bad "/etc/os-release is not in the image at all"
     fi
     if [[ -f $work/rootfs/var/lib/dpkg/status ]]; then
       n=$(grep -c '^Package: ' "$work/rootfs/var/lib/dpkg/status" || true)
