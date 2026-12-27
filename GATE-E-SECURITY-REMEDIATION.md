@@ -644,7 +644,7 @@ Delivered, each branch named `mori/gate-e-security`:
 | `mori-toolkit` | 2 | [!8](https://github.com/Morii-OS/mori-toolkit/pull/8) | 6 files, +795 / −10 |
 | `mori-framework` | 2 | [!7](https://github.com/Morii-OS/mori-framework/pull/7) | 6 files, +1026 / −35 |
 | `mori-packaging` | 1 | [!12](https://github.com/Morii-OS/mori-packaging/pull/12) | 5 files, +879 / −15 |
-| `mori-os` | 7 | [!21](https://github.com/Morii-OS/mori-os/pull/21) | documentation only, including this table's own commit |
+| `mori-os` | — | [!21](https://github.com/Morii-OS/mori-os/pull/21) | documentation only. No commit count is given for this row on purpose: the commit that records the count is itself one of them, and it moved twice before that was obvious. The other four rows are fixed. |
 
 Each pull request is against `main` at the tip recorded in §7 — `3acccf306`, `a419a3054`,
 `180721a56`, `16ea48953`, `e0284282a` — and every one was re-read after creation: `state=open`,
