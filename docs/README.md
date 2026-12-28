@@ -26,6 +26,9 @@ that runs.
   distributed under, and the credit records that are still missing.
 - [The website and its documentation](WEBSITE.md): where Mori's public prose is
   going to live, what it has to contain, and what must be true before it is published.
+- [Upstream tracking](UPSTREAM-TRACKING.md): how Mori keeps account of what it takes from
+  Cutefish — the base of every repository, the commits ported into a release, and the ones
+  deliberately refused, with the reason.
 - [Phase 4 blueprint](PHASE4-BLUEPRINT.md): the merge order, the rollback procedures,
   the release validation criteria, and the items only the owner can decide or do.
 
