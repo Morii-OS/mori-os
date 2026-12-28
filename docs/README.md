@@ -29,6 +29,8 @@ that runs.
 - [Upstream tracking](UPSTREAM-TRACKING.md): how Mori keeps account of what it takes from
   Cutefish — the base of every repository, the commits ported into a release, and the ones
   deliberately refused, with the reason.
+- [Release notes for Mori OS 1.2.0](RELEASE-NOTES-1.2.0.md): what that release contains, what it
+  deliberately does not, what an installed 1.1 system sees from it, and the commands that get it.
 - [Phase 4 blueprint](PHASE4-BLUEPRINT.md): the merge order, the rollback procedures,
   the release validation criteria, and the items only the owner can decide or do.
 
