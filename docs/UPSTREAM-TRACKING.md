@@ -165,11 +165,31 @@ so a branch is invisible to the repository that depends on it until it is merged
 2. `mori-toolkit`, `mori-compositor`, `mori-files` and `mori-terminal` are independent of one another
    and of the framework port; they can merge in any order.
 
-**Build and test status.** Recorded as it stands on 2026-12-28, not assumed: each cherry-pick was
-inspected and its touched paths, test wiring and dependencies checked as above, and none of the seven
-has yet been compiled by Mori CI, because CI builds `main` and pull-request branches only. Each pull
-request's run is what moves a row from pending to built-and-tested; the merge order above is the
-order in which that will be true of the settings port.
+**Build and test status.** Recorded as it stands on 2026-12-28, not assumed. Six of the seven ports
+have been compiled and tested by Mori CI, on the `pull_request` run of the pull request named below —
+the run that builds each repository against its dependencies as Mori ships them:
+
+| Port | Repository | Pull request | Run | Job | Result |
+|---|---|---|---|---|---|
+| `53b8038` | mori-toolkit | [#9](https://github.com/Morii-OS/mori-toolkit/pull/9) | `52356315336` | `161936579310` | passed, 775 tests, 0 failed |
+| `a7a56b7` | mori-files | [#6](https://github.com/Morii-OS/mori-files/pull/6) | `52356322771` | `161936604314` | passed, 33 tests, 0 failed |
+| `004d565` | mori-terminal | [#6](https://github.com/Morii-OS/mori-terminal/pull/6) | `52356323511` | `161936605767` | passed, 110 tests, 0 failed |
+| `bb03399` | mori-compositor | [#9](https://github.com/Morii-OS/mori-compositor/pull/9) | `52356328643` | `161936622856` | passed, 183 tests, 0 failed |
+| `9f69063` and `071a1ab` | mori-framework | [#8](https://github.com/Morii-OS/mori-framework/pull/8) | `52356330910` | `161936630947` | passed, 200 tests, 0 failed |
+
+Those counts include the test target each port brought with it — the font-fallback, selection,
+shell-integration, OSD, PackageKit and output-model tests — so each of the six is tested, not only
+built. The logs are the `pull_request` runs of the branches in the table above, and a green run says
+nothing about `main`: it says the branch builds.
+
+The seventh, the settings display map `2ea8bc1`, is not compiled by Mori CI yet. Its pull request is
+deliberately not open, because it calls the framework API the port in #8 adds and a run today would
+fail at compile time for a reason that has nothing to do with the port itself. It goes up once
+mori-framework#8 merges, which is the order recorded above.
+
+None of this makes a port shipped. All seven are still **pending** rather than merged, and a pending
+port is in no package Mori has published; step 7 is what changes that, and until it does, what Mori's
+archive contains is `main`.
 
 ## Reviewed and not taken
 
