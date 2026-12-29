@@ -470,6 +470,38 @@ draws at its floor instead of cutting.
   menu (`cap130/14-bar-clock-menu.png` is the attempt, showing the bar unchanged), so this section
   claims the application menus and the bar's measure, not the status popovers.
 
+### The Settings pages, photographed on the same machine
+
+The three pages 1.3 changed were then opened the way a person opens them - `cutefish-settings -m about`,
+`-m dock`, `-m softwareupdate`, run as the session user against the same Wayland display - and
+photographed from the framebuffer. Write-up: `evidence/1.3.0-settings-screenshots.txt`.
+
+| page | picture | what it shows |
+|---|---|---|
+| About | `cap130/22-settings-about-page.png` | the Mori Bloom centred above the rows, the heading **Mori OS**, and `System version  Mori OS 1.3.0 (trixie)`, `System type  x86_64`, `Device name  mori-vm` |
+| Dock & Desktop | `cap130/23-settings-dock-page.png` | both size rows in one frame - *Icon size* near its small end, *Background size* near its large end - with the live dock behind the window drawn exactly that way: a tall container, modest icons |
+| Software Update, checking | `cap130/24-settings-softwareupdate.png` | "Checking for updates…" with its spinner, and the *Check for updates daily* row |
+| Software Update, settled | `cap130/36-unlocked-check.png` | "The system is up to date" with **Check Now**, then the Release card: **Mori OS 1.3.0**, the intro, four of the five feature bullets, **Show 1 more**, three improvements, one bug fix |
+| the fold opened | `cap130/38-release-fold-open.png` | the fifth bullet appears and the link reads **Show less** |
+
+The settled page is not a fixture. The same machine, at the same moment, answers on the bus
+(`org.mori.Services`, object `/org/mori/Services/SoftwareUpdate`, D-Bus-activated into
+`mori-update-dbus.service`) with `Release = {version: 1.3.0, name: Mori OS 1.3.0, channel: nightly,
+date: 2026-12-29, notes: …/releases/tag/morios-1.3.0, intro/features/improvements/fixes: the published
+prose}`, `State = up-to-date`, `IndexSha256 = A897FF0E…`, `Fingerprint = 7B570460…`,
+`Signer = 7C0B8F5F…`, `Pending = []`, `Bytes = 0`, `History` with two `up-to-date` records
+(`20261229T161632Z-2c97`, `20261229T154746Z-7398`). Those are the values the page renders.
+
+Two honest notes about this run. The session's **lock screen** took over while the machine was idle
+(`cap130/30-wake-tap.png`), and it is a Wayland surface, so the guest's own password had to be typed
+through QEMU's emulated keyboard to get back to the page - the credential is this disposable VM's, and
+it is not recorded in any transcript. And two of the probes written to confirm what the page was reading
+were themselves wrong before they were right: one asked the bus for `org.mori.Services.SoftwareUpdate`
+as a *name* (it is the interface; the name is `org.mori.Services`), and one asked for camelCase members
+(`state`, `checkStatus`, `ReleaseVersion`) where the service publishes PascalCase and groups the release
+fields into a single `Release` dictionary. Both corrections are in the evidence file, because a number
+quoted from the first probe would mislead.
+
 ## Publishing, and the signing question
 
 - **Why CI could not publish.** `Morii-OS/mori-packaging` carries no Actions secrets, so
@@ -501,10 +533,13 @@ draws at its floor instead of cutting.
   archive can read as its previous version for up to five minutes. The first check after this
   publication returned the cached 1.2.0 copy; the unsigned `Release` refreshed first and the re-check
   at 16:21Z returned 1.3.0.
-- **Rollback.** `evidence/1.3.0-live-archive-rollback.txt` records the previous branch head
-  (`9005a256ee14732d5a509d7ecd376b8d4dada484`, the 1.2.0 publication), the key and signer fingerprints,
-  and the custody home. Restoring 1.2.0 is a force-push of `debian/dists` and `debian/pool` back to
-  that tree; the 1.2.0 GitHub release and its tag were not touched by this release.
+- **Rollback.** `evidence/1.3.0-live-archive-rollback.txt` records the archive branch's previous head
+  (`9005a256ee14732d5a509d7ecd376b8d4dada484`, the 1.2.0 publication, `InRelease` sha256
+  `a623587717cdd9c73ffe43161c0d350110aa636def0a1342c5027fd334cd4af5`), the key and signer fingerprints,
+  and the custody home. Rolling 1.3.0 back is a force-push of that generated archive ref alone to that
+  commit - the archive tree is `dists/`, `pool/` and `mori.asc`, and no other ref is ever rewritten by
+  this process. The source-side recovery tag for the 1.2.0 tree is `cf19f41b`; the 1.2.0 GitHub release
+  and its tag were not touched by this release.
 
 ## The base disk was lost, and rebuilt
 
@@ -544,9 +579,17 @@ packages, artifact `packages-amd64` id `18155396366`; `WebKit amd64` ✓), Repos
 `de4bd72` and settings `19ffb81`, and the shipped bar marks inside the built `.deb` were checked
 byte-identical to the masters. `evidence/1.3.0-ci-packages-20261229T1452Z.txt`.
 
-**The merged branches, built:** packaging `main` at `da32c64cb` (all four PRs merged) was built by the
-runs `52561399133` and `52561458574`; their outcomes are recorded in
-`evidence/1.3.0-merged-main-build.txt` rather than asserted here.
+**The merged branches, built:** packaging `main` at `da32c64cb` (all four PRs merged) was built by run
+`52561399133`, which finished at 17:38:04Z: Package identity ✓, Release gates ✓, Changes ✓,
+`Debian 13 amd64` ✓ (16:17:05 → 17:03:55, artifact `packages-amd64` id `18164178821`, 80,849,032 B),
+`WebKit amd64` ✓ (→ 17:37:30), and `Repository` ✗ with *"Error: no APT_SIGNING_KEY, and an unsigned
+archive is not something a Mori system can install from, so it is not published"* - `Install` and
+`Publish` skipped behind it, exactly as the section above says. The merged tree built as
+`cutefish-compositor 1.0~git20261229161440.45160e0`, `cutefish-settings 1.0~git20261229161447.43d2e5b`
+and `mori-release`/`mori-update` `…da32c64`, i.e. named after main's merge commits, while the published
+archive carries the same content built from the branch heads. Run `52561458574` (the same head,
+dispatched with no `source-ref`) was still queued at that point.
+`evidence/1.3.0-merged-main-build.txt`.
 
 **The gates CI cannot run, run here against the real thing:**
 - `debian/ci/key-custody-check.sh`: **41 checks, 0 failed** (`evidence/1.3.0-key-custody.txt`).
