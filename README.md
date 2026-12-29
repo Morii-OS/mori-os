@@ -101,15 +101,21 @@ petals in muted sage and teal, on soft lavender and warm cream.
 - Organization avatar: flower symbol with the Mori OS wordmark.
 
 The masters are committed in
-[`mori-boot-theme`](https://github.com/Morii-OS/mori-boot-theme/tree/main/artwork/svg) —
-`mori-bloom.svg`, the two monochrome symbolics and the lockup — and the rules they follow, with
-the size and format of every surface that carries the brand, are
+[`mori-toolkit`](https://github.com/Morii-OS/mori-toolkit/tree/main/data/brand) — ten SVGs and
+the two records they were measured from, installed to `/usr/share/mori/brand` — and the rules
+they follow, with the size and format of every surface that carries the brand, are
 [the identity specification](https://github.com/Morii-OS/mori-boot-theme/blob/main/docs/IDENTITY.md).
-The boot splash, the GRUB menu and the terminal banner are done and are Mori's own artwork. What
-is not done is the artwork inside the running desktop: the menu bar, the lock screen, the login
-screen, the application icons and the wallpapers still show upstream's, because those are source
-changes rather than file moves. No repository other than `mori-boot-theme` carries a Mori Bloom
-image today.
+One component cannot own the mark every component draws: until 1.4 there was a copy of the Bloom
+in the compositor's menu-bar data, another in Settings' images, another in the boot theme, and a
+fourth in the splash, and they did not agree with each other or with the mark the developer
+approved. They are one directory now, resolved by one call, and every consumer asks it which ink
+its own ground needs.
+
+Done and Mori's own: the boot splash, the GRUB menu and the terminal banner; the menu bar's
+leading control, which is the Bloom rather than the account's picture and opens the session menu
+the picture used to open; the lock and login screens; Settings' About page. Not done: the
+application icons, which are `mori-icon-theme`'s to carry, and the wallpapers, which are third-party
+photographs until Mori makes its own.
 
 ## Respecting where this came from
 
