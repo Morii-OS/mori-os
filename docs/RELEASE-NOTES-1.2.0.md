@@ -210,8 +210,75 @@ One baseline note, because the validation machine is not pristine: it already to
 The same path was already measured end to end on that machine before this release: the installed
 system detected, verified and installed `mori-update` 4 → 6 from the published archive at
 2026-12-28T12:42:55Z, recording the signing subkey in the history line and byte-checking the download
-against the published SHA-256. 1.2.0 is that same operation with more packages in it, and it is
-re-measured against the published archive as part of this release's validation.
+against the published SHA-256. 1.2.0 is that same operation with more packages in it, and it has been
+re-measured that way against the archive as published: see
+[The upgrade, measured on the published archive](#the-upgrade-measured-on-the-published-archive).
+
+## The upgrade, measured on the published archive
+
+1.2.0 was published on 2026-12-29 as commit `9005a256ee14732d5a509d7ecd376b8d4dada484` on the `archive`
+branch of `Morii-OS/mori-os`, replacing `cf19f41b7b1e5b612b5105eb768b2e0447cf00e2`, which is the recovery
+point if this publish ever has to be put back. `debian/publish-archive.sh` refused to push until the tree
+verified against the keyring an installed system ships: *"signed and verified by key
+4C3F3EC1E23C384F (valid until 2027-12-27T12:00:00Z)"*, *"34 packages across 1 index(es), all present and
+hashing to what the signed index records"*.
+
+Checked again from outside afterwards, with no token, no signing key and no local copy of the tree - only
+the URI `mori-archive-keyring` ships - by `evidence/verify-published-120.py`, transcript
+`evidence/1.2.0-published-archive-verification.txt`:
+
+| measured on the published archive | value |
+|---|---|
+| `InRelease` | 3,311 bytes, SHA-256 `a623587717cdd9c73ffe43161c0d350110aa636def0a1342c5027fd334cd4af5`, `gpgv` exit 0 against the keyring the shipped keyring package installs, signed EDDSA `7C0B8F5FF26DC3C84C3CC6294C3F3EC1E23C384F` |
+| detached signature | `Release` 3,034 bytes and `Release.gpg` 228 bytes, also verifying with `gpgv` exit 0 |
+| release identity inside the signature | `Mori-Version: 1.2.0`, `Mori-Release-Name: Mori OS 1.2.0 Validation`, `Mori-Channel: nightly`, `Mori-Release-Notes: .../releases/tag/morios-1.2.0`, `Mori-Release-Date: 2026-12-28`, `Architectures: amd64`, `Components: main` |
+| files the signature names | 6 index files fetched, 0 size or hash mismatches |
+| pool | 34 `.deb` files fetched anonymously, 63 MB, 0 mismatches against the hashes the index records |
+| sources | `main/source/Sources{,.gz,.xz}` verify; 5,012 bytes uncompressed, 3 stanzas - `cutefish-desktop`, `cutefish-settings`, `mori-update` |
+| security labels | 0 packages carry `XB-Mori-Security`, because no Gate E fix is in this archive - see *What is not in 1.2.0* |
+
+Then an installed 1.1 system took the release through it, on a fresh qcow2 overlay of the 1.1 validation
+disk so the base image was never written, under QEMU/TCG, booting from its own disk with no medium in the
+drive. Nothing was configured for the test: `/etc/apt/sources.list.d/mori-os.sources` (SHA-256
+`65b908e34db1ced55b416d3ea12e16a359f7f3c7990b4807bbbdf2f9ec6b5e94`) was the only file in
+`sources.list.d` before the run and byte-identical after it. Transcript
+`evidence/1.2.0-vm-live-upgrade-clean.txt`, manifest `evidence/1.2.0-vm-live-manifest-clean.txt`.
+
+| the journey, as the machine reported it | measured |
+|---|---|
+| starting state | `Mori OS 1.1 (trixie)`, kernel 6.12.122+deb13-amd64, 27 Mori and Cutefish packages, `mori-update` 6, `dpkg --audit` empty, updater lock free |
+| `apt-get update` alone | candidate `mori-desktop` 1.2.0, candidate `cutefish-settings` `1.0~git20261229025721.ab06c06-1+ci20261229030012`, both from the shipped URI |
+| `mori-update status` | `available`, **4 packages, 1.2 MiB** (1,226,412 bytes), naming each transition |
+| `mori-update verify` | keyring, signer `7C0B8F5F…`, ship key `97CAE3EB68F8D844`, `main/binary-amd64/Packages` SHA-256 `68D2BCF2…` *verified against the signed Release*, 34 offered / 23 amd64 |
+| `mori-update apply --yes` | started 2026-12-29T05:42:24Z, finished 05:50:12Z, exit 0: *"Installed. History record 20261229T054256Z-1a97."* |
+| immediately after | `dpkg --audit` empty; `mori-update history` shows the record as `ok`, 4 package(s), naming the signing subkey; a retained set for it exists; the lock is free; a second `apply` says *Nothing to do* |
+| identity now reported | `/etc/os-release` and `/usr/lib/os-release` both `Mori OS 1.2.0 (trixie)`, `VERSION_ID="1.2.0"`; `cutefish-settings` ab06c06, `mori-desktop` 1.2.0, `mori-release` 1.2.0, `mori-update` 7 |
+| the binary that arrived | `/usr/bin/cutefish-settings` SHA-256 `e86313b06c89f71c637c6b4248105d477c0fa0d4240e08887b99e5b66ede89cb`, byte-identical to the file extracted from the `.deb` apt downloaded and hashed against the signed index |
+| what the installed page asks for | names `org.mori.Services`, `/org/mori/Services/SoftwareUpdate`, `org.mori.Services.SoftwareUpdate`, the release, recovery, history, list and `SetAutomatic` model paths; no `org.freedesktop.PackageKit` bus name left in the binary; ships its own sidebar icon |
+| what the installed service answers | **28 of 28** properties, after a completed check: `State` `up-to-date`, `Version` `1.2.0`, `UpdaterVersion` `7`, `IndexSha256` `68D2BCF2…`, `Release` `a{ss}` with 10 entries including the name and the notes URL, `History` `a(ssss)` with 3 rows, `PendingDetails` empty because nothing is pending, `SecurityCount` 0, `Behind` 0, `Broken` 0, `Recovery` naming the running kernel and the four GRUB entries |
+| privilege | `SetAutomatic b false` accepted and restored to `b true`; the same `Update` call from uid 1000 refused - `org.mori.services.softwareupdate.install` needs root, and no polkit authority is present for a non-root caller on that bus |
+
+Two other boots of the same published archive are part of this evidence rather than tidied away.
+
+An interruption run (`evidence/1.2.0-vm-live-upgrade.txt`) sent `SIGTERM` to an apply 180 s in, while the
+system still ran `mori-update` 6: the updater exited 143 and **wrote no history record**, while the apt
+process it had spawned went on to finish the installation, and for a few minutes `dpkg` reported three
+packages half-configured (`dbus`, `desktop-file-utils`, `initramfs-tools`). The updater saw that and said
+so - `status` listed them under `broken:` and named `apt-get -f install` as the repair, which is the
+recovery information Phase 3 was for - and a later read showed a clean audit. The same boot refused a
+tampered `InRelease` (`blocked`, exit 2: *"is not signed by the key in
+/usr/share/keyrings/mori-os-archive-keyring.gpg"*, with `gpgv`'s CRC error quoted beneath it) and refused
+an archive made unreachable by name (both `check` and `apply` exit 2, nothing installed, `/etc/hosts`
+restored byte-identical).
+
+That boot's first attempt at a forged-index test was **vacuous**, and saying so is the point: it appended a
+`mori-forged` stanza to `main/binary-amd64/Packages`, and `mori-update` reads `Packages.xz` when the signed
+Release names one (`usr/sbin/mori-update`, `candidates = [Packages.xz, Packages.gz, Packages]`), so nothing
+was tampered with in the file that is hashed. Re-run against the file the updater actually reads
+(`evidence/1.2.0-vm-repair-and-forged-index.txt`): a pristine copy of the published index verified with exit
+0, the same tree carrying one forged package came back `blocked` with exit 2 and both hashes named -
+*`main/binary-amd64/Packages.xz` hashes to `7C6799AD…`, the signed index says `68D2BCF2…`* - and restoring
+the original `.xz` made it verify again.
 
 ## Upgrading from 1.1
 
@@ -226,15 +293,22 @@ mori-update apply --yes    # download and install the pending set
 mori-update history        # the run just recorded, with the key that signed it
 ```
 
-Whether a reboot is needed is the updater's answer, not an operator's guess: `RestartNeeded` is
-derived from the signed index and the installed kernel rather than from a package manager's
-general-purpose restart flag, and the updater never removes the package holding the running kernel.
-None of these four packages ships a kernel module or a daemon binary that a running system holds open,
-so no machine restart is expected; one of them is a desktop application, `cutefish-settings`, so a
-Settings window that is already open keeps the old binary until it is closed and reopened, which is an
-application restart and not the same claim. The VM test for this release records what the updater
-actually reports rather than what is assumed here. A release that does carry a library or a kernel is
-when a restart becomes required, and the updater is the thing that says so.
+Whether a reboot is needed is the updater's answer, not an operator's guess, and the answer is
+derived from Mori's own record rather than from apt's or `needrestart`'s restart flag: `RestartNeeded`
+is true when a history record of a completed apply carries the boot id of a boot other than the one now
+running - in plain words, "an update was installed that this boot has not been through". The updater also
+never lets the transaction remove the package holding the running kernel, which is what would make a
+reboot impossible rather than merely advisable.
+
+What that means on the machine this release was tested on, measured rather than assumed: that disk had
+already taken two `mori-update` applies in earlier boots during the 1.1 work, so after the upgrade to
+1.2.0 the service reported `RestartNeeded` **true** while `State` read as `up-to-date`, because `State`
+comes from the status file the check just wrote and `RestartNeeded` from the history, and the two are
+reconciled on the next history read rather than merged into one verdict. The page shows both answers.
+Nothing in this release ships a kernel, a kernel module or a shared library, so the reboot these records
+ask for is not owed to 1.2.0 itself; and one of the four packages is a desktop application,
+`cutefish-settings`, so a Settings window already open keeps the old binary until it is closed and
+reopened, which is an application restart and not the same claim.
 
 Nothing about the archive changes for the machine: same URI, same suite, same keyring, same conffile.
 If an update is interrupted, `mori-update status` names the stage and the repair, and
@@ -292,6 +366,33 @@ installing from it is the service's privileged `Update`, refused for a caller po
   an installed system's `cutefish-settings` binary and running `org.mori.Services` service report after
   the upgrade. These notes claim no desktop-session walkthrough and no screenshot of the page rendered in
   a running Mori session; that is not what was observed here.
+- `mori-update apply` cannot complete against a `file://` archive. A fixture tree served as
+  `file:///var/tmp/repo120` made apt report a successful local fetch - `Get:1 file:/var/tmp/repo120
+  trixie-nightly/main amd64 cutefish-settings amd64 ... [1,182 kB]`, exit 0 - and leave
+  `/var/cache/apt/archives` holding the one `.deb` that was already there, which is the directory the
+  updater hashes before it installs, so apply stopped with the index-and-apt mismatch and "Nothing was
+  installed". The same tree served over `http://127.0.0.1:8000` fetched 1,182 kB, wrote the file into the
+  cache and applied cleanly. So the cause is apt's local-file method, not Mori's updater, and the Mori
+  archive is `https://` - but the message names the file it could not hash and not the scheme that hid it,
+  which is a poor diagnosis for anyone pointing `URI` at a directory.
+- A 1.1 system cannot show what 1.2.0 offers until it takes 1.2.0. The updater the 1.1 image ships is
+  version 6, and on it `mori-update check --json` returns the release identity fields as null - `version`,
+  `name`, `channel`, `index date`, `notes`, `security`, `broken`, `broken_unknown` all `None`, while the
+  fields v6 does have (`pending=4`, `bytes=1226412`, `index-sha256=68D2BCF205F191F7…`, suite, architecture,
+  fingerprint, signer) are correct. Over D-Bus the same v6 service has no `Release`, `PendingDetails`,
+  `SecurityCount`, `Behind`, `Broken` or `BrokenUnknown` property at all - six of the 28 - which is why the
+  Settings page in 1.2.0 is paired with `mori-update` 7 in the same apply and is measured on the upgraded
+  system, not the pre-upgrade one.
+- An apply killed with SIGTERM leaves no history record. On a 1.1 system - updater v6 - `apply --yes` was
+  sent SIGTERM about 180 s into a run whose `apt` child was still working. It exited 143, recorded nothing
+  in `mori-update history`, left `/run/lock/mori-update.lock` held, and left `dpkg --audit` reporting three
+  packages (`dbus`, `desktop-file-utils`, `initramfs-tools`) only half-configured; that `apt` child went on
+  to finish the installation by itself, which is why the next `apply` on that boot said *Nothing to do*.
+  v7 writes an interruption record through `carry_apply_interrupt`, but the handler that reaches it covers
+  `KeyboardInterrupt` - `usr/sbin/mori-update` installs no SIGTERM handler - and the SIGTERM case was not
+  re-measured against v7. What is covered there is the record's content, in unit tests
+  (`debian/ci/test-mori-update.sh`, step 18), and the recovery answer the kill produced was right: `status`
+  named the three broken packages and `apt-get -f install` as the repair.
 - The archive is signed on an engineering host holding the custody key, not by CI. GitHub Actions cannot
   sign it — `Morii-OS/mori-packaging` has no secrets, and its Repository job says so and refuses to publish
   rather than pushing an unsigned tree. Moving the key into `APT_SIGNING_KEY` would be an owner's decision
