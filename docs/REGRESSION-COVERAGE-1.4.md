@@ -184,7 +184,10 @@ a surface's corner to what kind of surface it was.
 | versions / architectures | `bash debian/ci/check-versions.sh` | none |
 | publish | `bash debian/ci/test-publish.sh` | `apt-key`, `dpkg-scanpackages` |
 | release gates | `bash debian/ci/release-gates.sh --ci` | the built packages for `settings-page` |
+| install into a scratch archive | `bash debian/ci/scratch-repository.sh` then `bash debian/ci/install-check.sh` | the `.deb` files one build produced; **no signing key**, which is the point of the scratch tree |
+| key custody | `GNUPGHOME=<dir> bash debian/ci/key-custody-check.sh` | the real key directory; the production keyring is only ever read |
 | boot sequence | `mori-boot-theme/artwork/ci-boot-sequence.sh` | a panel harness; `boot-vm-prepare.sh` for the guest |
+| identity asset gate | `python3 scripts/check-assets.py` (Mori-Web) | stdlib Python only |
 
 ## 3. Known 1.3 limitations that are *not* regression-tested
 
@@ -210,7 +213,14 @@ Each needs an owner's decision or a class of machine Mori does not have, not a t
   proven from the consumer side — `mori-core` against the shipped `org.cutefish.Appearance.xml`,
   the Settings pages, and the shell tests — rather than by unit tests in that repository.
   Giving it one is its own phase of work; pretending otherwise would be a claim, not a test.
-- **The website's own logo copies** (`Mori-Web/assets/logo/mori-bloom-splash.svg`,
-  `mori-dock-icon.svg`, `og.svg`) still carry stop-opacity-only gradients, and Mori-Web has no
-  asset gate. The rule that catches this exists in `mori-toolkit/scripts/check-identity.py`; the
-  website update brings both the fix and the check.
+- **The website describes 1.3.0, not 1.4.** That is a stage of the release rather than a defect:
+  `releases.json` is generated from the published GitHub releases by
+  `Mori-Web/scripts/build-release-manifest.sh`, so a candidate that has not been published cannot
+  appear in it, and the showcase section is required by `verify-site.sh` to hold a *real capture*
+  per feature group it describes — which means a booted 1.4 session, not a mock-up. What the
+  defect was is closed: the logo copies named here (`assets/logo/mori-bloom-splash.svg`,
+  `mori-dock-icon.svg`, `assets/og.svg`, `assets/favicon.svg`) no longer carry stop-opacity-only
+  gradients, the placeholder comment that shipped in the favicon is gone, and
+  `Mori-Web/scripts/check-assets.py` now refuses a `<stop>` that names no colour, a raster, a
+  geometry change against the approved mark, or an unnamed SVG. It is self-tested: a deleted
+  `stop-color` and a single changed arc digit each fail the run.
