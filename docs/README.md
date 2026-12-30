@@ -20,6 +20,9 @@ that runs.
   `cutefishos/*` and does not build Mori.
 - [Adding a Language](translating.md): translate the desktop into a new
   language or correct an existing translation.
+- [Regression coverage for 1.4](REGRESSION-COVERAGE-1.4.md): every defect 1.3 shipped with
+  that 1.4 fixed, what its root cause turned out to be, and the named test that now fails
+  without the fix - plus the 1.3 limitations that no test can stand in front of, and why.
 - [Design Rules](design-rules.md): layout rules for insets and scroll
   bars in rounded windows, panels and cards.
 - [Licences and assets](LICENCES.md): what every repository and every image is
