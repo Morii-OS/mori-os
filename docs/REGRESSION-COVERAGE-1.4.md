@@ -186,6 +186,8 @@ a surface's corner to what kind of surface it was.
 | release gates | `bash debian/ci/release-gates.sh --ci` | the built packages for `settings-page` |
 | install into a scratch archive | `bash debian/ci/scratch-repository.sh` then `bash debian/ci/install-check.sh` | the `.deb` files one build produced; **no signing key**, which is the point of the scratch tree |
 | key custody | `GNUPGHOME=<dir> bash debian/ci/key-custody-check.sh` | the real key directory; the production keyring is only ever read |
+| migration | `MORI_UPGRADE_SEED=… MORI_EXPECT_VERSION_ID=… RUNNER=<debian 13> bash debian/ci/migration-test.sh OLD-DEBS NEW-DEBS` | the previous release's packages beside this one's, in a throwaway Debian 13; rename parity only when a rename is still pending, otherwise the same-name upgrade |
+| workflow artifact names | `bash debian/ci/workflow-artifact-names.sh` | none; it reads the workflow files and injects its own negative test |
 | boot sequence | `mori-boot-theme/artwork/ci-boot-sequence.sh` | a panel harness; `boot-vm-prepare.sh` for the guest |
 | identity asset gate | `python3 scripts/check-assets.py` (Mori-Web) | stdlib Python only |
 
