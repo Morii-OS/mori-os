@@ -194,7 +194,7 @@ display devices) running the published packages: `cutefish-compositor
 Seen and kept as frames, or as the running service's own answers: the login screen
 asking for a password; the session after a password login, with the bar carrying the
 Bloom and the focused application's titles, the indicators and the clock, and the dock
-with nine icons and the trash; the bar at each of the three shape settings; the dock at
+with ten icons and the trash; the bar at each of the three shape settings; the dock at
 container 40 and at 100; a window moved, minimised and restored; the 12 installed
 concepts with the light and dark pair of the chosen one on screen; the icon and pointer
 themes as installed; the 24 wallpapers; the session after a full power-off and cold boot,
