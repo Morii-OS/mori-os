@@ -183,6 +183,9 @@ a surface's corner to what kind of surface it was.
 | updater over D-Bus | `TMPDIR=/dev/shm MORI_DBUS_BASE=… MORI_DBUS_PYTHON=… bash debian/ci/test-mori-update-dbus.sh` | a private bus |
 | versions / architectures | `bash debian/ci/check-versions.sh` | none |
 | publish | `bash debian/ci/test-publish.sh` | `apt-key`, `dpkg-scanpackages` |
+| archive publish | `bash debian/ci/test-publish-archive.sh` | the archive key in a scratch `GNUPGHOME`, `gpg`, `sha256sum`, `git`; the remote is a bare repository in the scratch tree, never the real one |
+| served archive | `bash debian/ci/archive-live-check.sh [URL] [SUITE]` | the published URL, read as an installed machine reads it; no arguments means the URI the keyring ships and the suite `mori-update` is configured for |
+| shipped security configuration | `bash debian/ci/security-config-check.sh` | none; it reads the polkit policy, D-Bus policy, service units and `etc/mori-update/config.json` as they ship |
 | release gates | `bash debian/ci/release-gates.sh --ci` | the built packages for `settings-page` |
 | install into a scratch archive | `bash debian/ci/scratch-repository.sh` then `bash debian/ci/install-check.sh` | the `.deb` files one build produced; **no signing key**, which is the point of the scratch tree |
 | key custody | `GNUPGHOME=<dir> bash debian/ci/key-custody-check.sh` | the real key directory; the production keyring is only ever read |
