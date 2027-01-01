@@ -1,0 +1,810 @@
+Package: cutefish-calculator
+Format: 3.0 (quilt)
+Binary: cutefish-calculator
+Architecture: any
+Version: 1.0~git20261226080618.0425e4a-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13), cutefish-toolkit
+Homepage: https://github.com/Morii-OS/mori-calculator
+Directory: pool/trixie-nightly/main/cutefish-calculator
+Package-List:
+ cutefish-calculator deb utils optional arch=any
+Files:
+ ce720187eb71ad039cd3c862b61ae390 1199 cutefish-calculator_1.0~git20261226080618.0425e4a-1+ci20261230104113.dsc
+ a3f3609945634599ae5c8af0e5577b4c 125784 cutefish-calculator_1.0~git20261226080618.0425e4a.orig.tar.xz
+ 36ec77aeba99e6dcf2785aedc4818201 1860 cutefish-calculator_1.0~git20261226080618.0425e4a-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 70dbf40d03fa7b30cd17529bdd2c5373e6ba0710 1199 cutefish-calculator_1.0~git20261226080618.0425e4a-1+ci20261230104113.dsc
+ a2d0475c21913d918f92d5cdfa5733348b3a725a 125784 cutefish-calculator_1.0~git20261226080618.0425e4a.orig.tar.xz
+ cb584c603f41508b8fa6889dfe4fe54fb7080bcd 1860 cutefish-calculator_1.0~git20261226080618.0425e4a-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ f56b17c492ed0651404d2e74fbfe0087548a3f52103d35cb5cb95a6df417eeb6 1199 cutefish-calculator_1.0~git20261226080618.0425e4a-1+ci20261230104113.dsc
+ ee4648e58cde3cec3ebcb7b88cbe706f96dd4eb2fa4e16a0aca5ec731d42e639 125784 cutefish-calculator_1.0~git20261226080618.0425e4a.orig.tar.xz
+ 8d33e59c458fa39f1d05803747386e86fa23b001e2c90ee9ab7101b6f6da88ee 1860 cutefish-calculator_1.0~git20261226080618.0425e4a-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 50f2ebd4353b1c856372336e711968dd168829573956bb66d00392dc24ac53060dae9481d442feaa172b91583f4b5faadc0f9693bd16889e485a1affe0a54b37 1199 cutefish-calculator_1.0~git20261226080618.0425e4a-1+ci20261230104113.dsc
+ d1466b6d28618aece2bbc0bb26d1010f2ad405a2114a6d699dc013b3e7feccd0cde5e7f0cba0ad76aefefe57f633e3969e4e50c7b3e1e126243fb91f4f42936d 125784 cutefish-calculator_1.0~git20261226080618.0425e4a.orig.tar.xz
+ ea17217f5b96611a9149bdf7667b563f5c0ffdac1147f5dcc05958b86ddf6ce5804506534891ec95735ee537352c2366f218f7c9a0f920f3835654b10d95d3ca 1860 cutefish-calculator_1.0~git20261226080618.0425e4a-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-calendar
+Format: 3.0 (quilt)
+Binary: cutefish-calendar
+Architecture: any
+Version: 1.0~git20261226080613.43ccd28-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13), cutefish-toolkit, libcurl4-openssl-dev, libical-dev, libicu-dev, pkg-config
+Homepage: https://github.com/Morii-OS/mori-calendar
+Directory: pool/trixie-nightly/main/cutefish-calendar
+Package-List:
+ cutefish-calendar deb utils optional arch=any
+Files:
+ 3932490de056fccff232102ee30730fb 1238 cutefish-calendar_1.0~git20261226080613.43ccd28-1+ci20261230104113.dsc
+ e7aaa9988cd3bd27297ebd872d8548f8 276868 cutefish-calendar_1.0~git20261226080613.43ccd28.orig.tar.xz
+ e8dded7b612dd9cea443d48e0bf57ed0 1908 cutefish-calendar_1.0~git20261226080613.43ccd28-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 4c46c92a02975749c75591c259c7db619f626123 1238 cutefish-calendar_1.0~git20261226080613.43ccd28-1+ci20261230104113.dsc
+ 159e555292c7d4463b7ecab5e3d67c4f0aa85284 276868 cutefish-calendar_1.0~git20261226080613.43ccd28.orig.tar.xz
+ 48f52261a5528f380ef740870f4ee08319d64db2 1908 cutefish-calendar_1.0~git20261226080613.43ccd28-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ fc476038ae730f3c12869964beb7d038f46b9aba2645758f95d1fa173675f0ec 1238 cutefish-calendar_1.0~git20261226080613.43ccd28-1+ci20261230104113.dsc
+ d58c4efc0d32582fa86fe76c4cb7b0d2fa7edcf7c2710c5b0b38aec45a85d268 276868 cutefish-calendar_1.0~git20261226080613.43ccd28.orig.tar.xz
+ f7d472fb19b9af53a62096d1b833f4883e718b9c445b5899c9083cb4a6422a46 1908 cutefish-calendar_1.0~git20261226080613.43ccd28-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 53c9e92853f0cdfa1e10ac528910edce2442ec0276008449bdf09e4b94f9da0d25cc7a53540f1cbab701f03758b2e5e905d80e1e4b5440db9bbb2fb8697435f7 1238 cutefish-calendar_1.0~git20261226080613.43ccd28-1+ci20261230104113.dsc
+ 2a3c9f80ca0c0e8bbed66646f6e7571814d2bd85cd8fd74f1a67ec079ded125ee92c8e5a1b884dcb431fcc8e0ce7c4c2714ff578bd9eb1e9d24397c220d54aba 276868 cutefish-calendar_1.0~git20261226080613.43ccd28.orig.tar.xz
+ 80fc95c1343388af21b85a91ccd99954e44fba9b892374bcd69c7847481f1f8308e7e11113e7b25b61c4292b9681b97f3b42271e1cea8402494d82c8976d31cd 1908 cutefish-calendar_1.0~git20261226080613.43ccd28-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-clock
+Format: 3.0 (quilt)
+Binary: cutefish-clock
+Architecture: any
+Version: 1.0~git20261226081738.b158f8b-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13), cutefish-toolkit, libicu-dev, libpipewire-0.3-dev, pkg-config
+Homepage: https://github.com/Morii-OS/mori-clock
+Directory: pool/trixie-nightly/main/cutefish-clock
+Package-List:
+ cutefish-clock deb utils optional arch=any
+Files:
+ 8e71ab068f9e8cae2d9ad8cfe56a7fe6 1194 cutefish-clock_1.0~git20261226081738.b158f8b-1+ci20261230104113.dsc
+ 35d14d28fe39b9b4f5de6635410540f7 354964 cutefish-clock_1.0~git20261226081738.b158f8b.orig.tar.xz
+ 0b5ac047a8fdb538209355f98286de4a 1944 cutefish-clock_1.0~git20261226081738.b158f8b-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 2845e42982029206c6ead6ebfdb595b8333761e9 1194 cutefish-clock_1.0~git20261226081738.b158f8b-1+ci20261230104113.dsc
+ db598e2f9013edc8946dbe6c9b69a22c179ad874 354964 cutefish-clock_1.0~git20261226081738.b158f8b.orig.tar.xz
+ 1381d7e9ff6caef7d31836df63c302201185bd5e 1944 cutefish-clock_1.0~git20261226081738.b158f8b-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ 52d0c9898ee7a571e898642fe08b9b7d67a3f7f0b25064f49c56c2942b10052f 1194 cutefish-clock_1.0~git20261226081738.b158f8b-1+ci20261230104113.dsc
+ 5bd403bad60a76f78309d1832756c8598062f36b240b33240a2403e22bdaebf2 354964 cutefish-clock_1.0~git20261226081738.b158f8b.orig.tar.xz
+ eee44e78fa222880396e45ae01695616dadd2157da3a54158e9f1ad7a6722e73 1944 cutefish-clock_1.0~git20261226081738.b158f8b-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 27b0e3d2f61e6522afa535cea20b56f3c3efcc3c41f9733db323765c184f8870570acbf5d16977f8db6675d4e571b06a09e3b10303695a95e739da5ae9851f98 1194 cutefish-clock_1.0~git20261226081738.b158f8b-1+ci20261230104113.dsc
+ 08aaa5b354079f13c2048572a05a908a9bb33efeed2b6ea766edf200bcea00c833f03ba918f1aa6e3ffc32a696098ad4599a02c34572fb938272cfb6da41fc8e 354964 cutefish-clock_1.0~git20261226081738.b158f8b.orig.tar.xz
+ 270d74322055f29be3c0bba85bd8a6594c56d314f9a6df9ff5b2682343c92da2b50dc8d9912fc7ffcef22e47d90e7df1a9c60dacca128b5206412b8091603862 1944 cutefish-clock_1.0~git20261226081738.b158f8b-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-compositor
+Format: 3.0 (quilt)
+Binary: cutefish-compositor
+Architecture: any
+Version: 1.0~git20261230094010.72d2e64-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake (>= 3.22), debhelper-compat (= 13), pkg-config, cutefish-toolkit, cutefish-framework, libwayland-dev (>= 1.23), libwayland-bin, wayland-protocols (>= 1.39), libseat-dev, libdrm-dev, libgbm-dev, libegl-dev, libgles-dev, libxkbcommon-dev, libinput-dev, libudev-dev, libpam0g-dev, libpipewire-0.3-dev, libspa-0.2-dev, libsystemd-dev, libharfbuzz-dev, libfreetype-dev, libfontconfig-dev, libicu-dev, libxcb1-dev, libxcb-composite0-dev, libxcb-xfixes0-dev, libxcb-shape0-dev, libxcb-sync-dev
+Homepage: https://github.com/Morii-OS/mori-compositor
+Directory: pool/trixie-nightly/main/cutefish-compositor
+Package-List:
+ cutefish-compositor deb x11 optional arch=any
+Files:
+ b700142cb2e5aa46ffbe0b22f225ca66 1644 cutefish-compositor_1.0~git20261230094010.72d2e64-1+ci20261230104113.dsc
+ c688007456df5728f831b54a66c36621 2292364 cutefish-compositor_1.0~git20261230094010.72d2e64.orig.tar.xz
+ 0b84078fd45588b88aab48e4da1d9fda 9688 cutefish-compositor_1.0~git20261230094010.72d2e64-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 4826ecfe16f270b1d864b7a847338c5183a8b284 1644 cutefish-compositor_1.0~git20261230094010.72d2e64-1+ci20261230104113.dsc
+ 192a4df544f3ad15907c6c3c509731c35f5936d1 2292364 cutefish-compositor_1.0~git20261230094010.72d2e64.orig.tar.xz
+ 71924442a6e0d5d565f9081ccc1391289e8381be 9688 cutefish-compositor_1.0~git20261230094010.72d2e64-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ 4d674b92c650c5db28aaf3adcbbe95e11039df5bc0e3545dfe9879612a03e4c3 1644 cutefish-compositor_1.0~git20261230094010.72d2e64-1+ci20261230104113.dsc
+ ca3da8a7caaa56e2dd4e1de204b392183c44a8e68e4c401288e15b12aa59d95f 2292364 cutefish-compositor_1.0~git20261230094010.72d2e64.orig.tar.xz
+ 93b55733321a90256196712a2fe8eb957658519811a03a38bbf8b86cd5b69cfe 9688 cutefish-compositor_1.0~git20261230094010.72d2e64-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ de68e5303478d3726b7318514cfc393b1fa105cb4c714730f44ba8f3a58ea10409bf4bdbc500f7f541caa2453a0dd8832d9b5e20ecc2d319452289efbb3dc495 1644 cutefish-compositor_1.0~git20261230094010.72d2e64-1+ci20261230104113.dsc
+ 380a4ba33300408971f0147f5a037004d55bca00e89b932c2af98753969ec89f6f31bd7414dc903245b7fe1a11e924b37b8cf5b91ca3388d72577c5d996d2a32 2292364 cutefish-compositor_1.0~git20261230094010.72d2e64.orig.tar.xz
+ ec2563ff25b5e4d60a536e7fd39052c87e2d1b7ee367794147ddf467e5752e5c254af7e7a98d566a930f75318c1f8c54f0c12691f19766de54c59b6860f69306 9688 cutefish-compositor_1.0~git20261230094010.72d2e64-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-computer-use
+Format: 3.0 (quilt)
+Binary: cutefish-computer-use
+Architecture: any
+Version: 1.0~git20261226084830.f04538b-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: debhelper-compat (= 13), cargo, rustc, librust-base64-dev (>= 0.22), librust-bitflags-dev (>= 2), librust-jpeg-encoder-dev (>= 0.6), librust-libc-dev (>= 0.2), librust-memmap2-dev (>= 0.9), librust-png-dev (>= 0.17), librust-serde-json-dev (>= 1), librust-wayland-backend-dev (>= 0.3), librust-wayland-client-dev (>= 0.31), librust-wayland-protocols-dev (>= 0.32), librust-wayland-protocols+client-dev, librust-wayland-protocols+staging-dev, librust-wayland-protocols+unstable-dev, librust-wayland-scanner-dev (>= 0.31)
+Homepage: https://github.com/Morii-OS/mori-computer-use
+Directory: pool/trixie-nightly/main/cutefish-computer-use
+Package-List:
+ cutefish-computer-use deb utils optional arch=any
+Files:
+ 51871f1511ebf05fc5ee9c053abf4843 1687 cutefish-computer-use_1.0~git20261226084830.f04538b-1+ci20261230104113.dsc
+ e804ed4769929be2df4b34c4c82d073f 32960 cutefish-computer-use_1.0~git20261226084830.f04538b.orig.tar.xz
+ df98234c78c1c1fec965e116bf565240 2088 cutefish-computer-use_1.0~git20261226084830.f04538b-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 7782f8bb08debb839c4deb5bcb33964e3df15a38 1687 cutefish-computer-use_1.0~git20261226084830.f04538b-1+ci20261230104113.dsc
+ 3fb82947b432256e0d6362541f87839f901c90d4 32960 cutefish-computer-use_1.0~git20261226084830.f04538b.orig.tar.xz
+ 1a1df402996dad270302f27785b5b8c1999bd613 2088 cutefish-computer-use_1.0~git20261226084830.f04538b-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ 294e33350939871efede92c5551cac4db474475f2b08edde119ae189a9188f73 1687 cutefish-computer-use_1.0~git20261226084830.f04538b-1+ci20261230104113.dsc
+ abcfc2a5c1c7f585796bc98f8a7b0db90ab52e56eba52f6d45c18884063982ad 32960 cutefish-computer-use_1.0~git20261226084830.f04538b.orig.tar.xz
+ 67938021dd04b698c30742a33098223aee3ad55ef1a27a449118e8df37ac285c 2088 cutefish-computer-use_1.0~git20261226084830.f04538b-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 5f1baf24692d573d2357fb9aaa7110cac5a708aa0751e99bbd3aa2d78612a8a7d44a77081c542b321d1cd5518e11c1ae4ae7a701c2ecb202abdccc3c95a81256 1687 cutefish-computer-use_1.0~git20261226084830.f04538b-1+ci20261230104113.dsc
+ 8f2a1b991a868333ab7fe428bca63ebff7925ed8e5be0e554bcb18d7771792192b6a4aa2375c15b90930f654a736a39f5e6a76808f63f2c9bcc122e7c68f80a8 32960 cutefish-computer-use_1.0~git20261226084830.f04538b.orig.tar.xz
+ 4966ac5e5231f2047fd0c50537939bac11e31f649b448d0dba5b449ad5149c9877033ea02a5de63e5997f7841ceea4415df0001fc34a5a6f1896c35671ea4045 2088 cutefish-computer-use_1.0~git20261226084830.f04538b-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-core
+Format: 3.0 (quilt)
+Binary: cutefish-core
+Architecture: any
+Version: 1.0~git20261230052232.6016aa4-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake (>= 3.22), debhelper-compat (= 13), cutefish-toolkit, cutefish-framework, pkg-config, libwayland-bin, libwayland-dev, wayland-protocols (>= 1.39), libavcodec-dev, libavformat-dev, libavutil-dev, libswscale-dev, libva-dev, libdrm-dev, libgbm-dev, libsystemd-dev, libudev-dev, libfontconfig-dev, libicu-dev, libpipewire-0.3-dev, libspa-0.2-dev
+Homepage: https://github.com/Morii-OS/mori-core
+Directory: pool/trixie-nightly/main/cutefish-core
+Package-List:
+ cutefish-core deb devel optional arch=any
+Files:
+ 8ec9dd6b88c0b3efe8e89f371d20d9f1 1438 cutefish-core_1.0~git20261230052232.6016aa4-1+ci20261230104113.dsc
+ e6aafa82c43a94b7d57bda29b0ad79d5 228920 cutefish-core_1.0~git20261230052232.6016aa4.orig.tar.xz
+ ca3b808c0d8b6928cd46741d262aebf9 2788 cutefish-core_1.0~git20261230052232.6016aa4-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 675f1f5a5a445407c0ec39cdbc2b6e0a8545fd33 1438 cutefish-core_1.0~git20261230052232.6016aa4-1+ci20261230104113.dsc
+ d9d15f2cc66963533d7b9bca86aae4c33960aa86 228920 cutefish-core_1.0~git20261230052232.6016aa4.orig.tar.xz
+ 72a3f05ad3ebd40073d8d0cd8c0c35c3f562ccc6 2788 cutefish-core_1.0~git20261230052232.6016aa4-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ ee0da6105b81d97fc8e47b968ece7408360f425939fdeaa0609f857012556175 1438 cutefish-core_1.0~git20261230052232.6016aa4-1+ci20261230104113.dsc
+ d0dad2b2cc6f7128e709722f901bad44ec8c5a0aecfb239044db5bfb71c2ddef 228920 cutefish-core_1.0~git20261230052232.6016aa4.orig.tar.xz
+ 3f4ab6cea7928ce96dc1ff68aedd54f19396dc14e47d4c117a8ddf7bb44d3723 2788 cutefish-core_1.0~git20261230052232.6016aa4-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 9ead5265c32a5ccc0f76c1fe4772c397fb286c13f4c6b7e1cf043a1539465bb85e7450599399224219f7a6343c487ad3380f6cd95b9686f41380a289e6aaf653 1438 cutefish-core_1.0~git20261230052232.6016aa4-1+ci20261230104113.dsc
+ 5cf4bcfe83e83019394d96af71b2ed6d89530a5973cc9106546d0c0107f44c6320de2dd83159be6122868f18a527c170839a9094d53df51e83ea89f3f9921c29 228920 cutefish-core_1.0~git20261230052232.6016aa4.orig.tar.xz
+ 5fb1591b79dec53eb329b6269394d5934b50758911ce4172f4c52540c859fa9955e767217ed798618582caf0994b08996b9394338595d80c8e06ddb96bc04fc5 2788 cutefish-core_1.0~git20261230052232.6016aa4-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-desktop
+Format: 3.0 (native)
+Binary: mori-desktop, mori-release, cutefish-desktop, cutefish-release
+Architecture: all
+Version: 1.4.0~rc1+git20261230103809.7074b84+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: debhelper-compat (= 13)
+Homepage: https://github.com/Morii-OS/mori-packaging
+Directory: pool/trixie-nightly/main/cutefish-desktop
+Package-List:
+ cutefish-desktop deb oldlibs optional arch=all
+ cutefish-release deb oldlibs optional arch=all
+ mori-desktop deb metapackages optional arch=all
+ mori-release deb admin optional arch=all
+Files:
+ 8a345b381af31c63654f369c9991c952 989 cutefish-desktop_1.4.0~rc1+git20261230103809.7074b84+ci20261230104113.dsc
+ 64bb64a09f8d604e8c95b819633bfc43 8276 cutefish-desktop_1.4.0~rc1+git20261230103809.7074b84+ci20261230104113.tar.xz
+Checksums-Sha1:
+ 8bf39e26c57cbaeb3747c4e0070f3756f2407e93 989 cutefish-desktop_1.4.0~rc1+git20261230103809.7074b84+ci20261230104113.dsc
+ fed62ff10c5db7395ec8e504bad185d83f47fe80 8276 cutefish-desktop_1.4.0~rc1+git20261230103809.7074b84+ci20261230104113.tar.xz
+Checksums-Sha256:
+ 9ca9f7c2d387678ea617276f715bff32ccf536de66fe139205a74cb211f70627 989 cutefish-desktop_1.4.0~rc1+git20261230103809.7074b84+ci20261230104113.dsc
+ 80905c77d8b89a8fec4c5153d9c3f2deaf439bd85924a795b2c86e9a5565f6fc 8276 cutefish-desktop_1.4.0~rc1+git20261230103809.7074b84+ci20261230104113.tar.xz
+Checksums-Sha512:
+ 4a42fc04497341d3b7b4e239c687b44b7debf410df90de60b7ab18ff3fc24217a0b289a5d73526a204a14b8ca543220bd08631e398f87f2e88d3635a843e8ca7 989 cutefish-desktop_1.4.0~rc1+git20261230103809.7074b84+ci20261230104113.dsc
+ 9edd6793026416a4704242064e0aa3dea8e12643fd1b183dd79f363daa1a3391e138dfa2537b82807b332e79a184a30bc723bcd0ce387db9e681392fda4b4c3c 8276 cutefish-desktop_1.4.0~rc1+git20261230103809.7074b84+ci20261230104113.tar.xz
+
+Package: cutefish-disk-utility
+Format: 3.0 (quilt)
+Binary: cutefish-disk-utility
+Architecture: any
+Version: 1.0~git20261226080625.3569fdc-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13), cutefish-toolkit
+Homepage: https://github.com/Morii-OS/mori-disk-utility
+Directory: pool/trixie-nightly/main/cutefish-disk-utility
+Package-List:
+ cutefish-disk-utility deb utils optional arch=any
+Files:
+ 760394528f7387c10eded12c0f36c8a2 1219 cutefish-disk-utility_1.0~git20261226080625.3569fdc-1+ci20261230104113.dsc
+ c73053b5a16d3d817fbb26070bd70519 441216 cutefish-disk-utility_1.0~git20261226080625.3569fdc.orig.tar.xz
+ 5ba648bf2197b149ce5e0c9f1e3fefab 1996 cutefish-disk-utility_1.0~git20261226080625.3569fdc-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ b497123ae93ba02ff4139b7665e10c693edfa090 1219 cutefish-disk-utility_1.0~git20261226080625.3569fdc-1+ci20261230104113.dsc
+ e44966cb9bb17ce29c70d5e21ee6b1835926f347 441216 cutefish-disk-utility_1.0~git20261226080625.3569fdc.orig.tar.xz
+ 5c7195cb556dbc865c245776cb3f173ab30a471f 1996 cutefish-disk-utility_1.0~git20261226080625.3569fdc-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ d7142b0c1aa78ade9e0bc1959dad7fc2038c20d6f4d8d5b21aa2b39f7abb5d44 1219 cutefish-disk-utility_1.0~git20261226080625.3569fdc-1+ci20261230104113.dsc
+ f1ed8d977fe55fd355a6251eda72387222cc25e56cae1a6e313ac0d57addf218 441216 cutefish-disk-utility_1.0~git20261226080625.3569fdc.orig.tar.xz
+ 20f357fe4d03efbc9d1646da451d8bc29d767e91512799eb685b37fb6ec00223 1996 cutefish-disk-utility_1.0~git20261226080625.3569fdc-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 47b49faa6e20bbc33924ce47c50041ca63e2e0181e58486ffe660aa28a531f2e827e3e8564d27873a85b71c82ee7ab05ae44b3715eccebfb8ac3bd7a894d6979 1219 cutefish-disk-utility_1.0~git20261226080625.3569fdc-1+ci20261230104113.dsc
+ f1ae11b9e08d97ea1c8c95faaaee6f593343aafaf0cc8ea96b427c193e349888f1030a03e4347c384b810435bd37bca955c27f0649d95f0f23c72140113ba0f9 441216 cutefish-disk-utility_1.0~git20261226080625.3569fdc.orig.tar.xz
+ 72764da2685dfdeaf25a255366486ef69fac659c6595e6e3a103ebf8328121268e00e6636a08b99c30efb923139805cc0e677ecad70eeb623d66619cb201774d 1996 cutefish-disk-utility_1.0~git20261226080625.3569fdc-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-dm
+Format: 3.0 (quilt)
+Binary: cutefish-dm
+Architecture: any
+Version: 1.0~git20261226125054.1d603cb-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake (>= 3.22), debhelper-compat (= 13), cutefish-toolkit, libpam0g-dev, libsystemd-dev
+Homepage: https://github.com/Morii-OS/mori-display-manager
+Directory: pool/trixie-nightly/main/cutefish-dm
+Package-List:
+ cutefish-dm deb x11 optional arch=any
+Files:
+ 23c0ac87c6e27a03e1b152bcca2072e1 1167 cutefish-dm_1.0~git20261226125054.1d603cb-1+ci20261230104113.dsc
+ 47ec6470dcf5ab084d876442be3d2a92 37492 cutefish-dm_1.0~git20261226125054.1d603cb.orig.tar.xz
+ be4e83499dd258080b4d2fbc0ddc4d8c 2340 cutefish-dm_1.0~git20261226125054.1d603cb-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 0ac8092bbc0fccdb778fdc7bb61783ccc7644528 1167 cutefish-dm_1.0~git20261226125054.1d603cb-1+ci20261230104113.dsc
+ 5e6c35224d0bd23cac1da288ba24093c3f30b4e9 37492 cutefish-dm_1.0~git20261226125054.1d603cb.orig.tar.xz
+ 0be8040ae5be727bd4901e78b9eb76c5f656929b 2340 cutefish-dm_1.0~git20261226125054.1d603cb-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ 2f9baf8de07c5b5cc549546201f4894f43bbc293b0ccbd8271ddaacffef0edba 1167 cutefish-dm_1.0~git20261226125054.1d603cb-1+ci20261230104113.dsc
+ 50279507e7e9d153fced7223cb676bc19c6521722b67e58e6bbeb33064d8c33f 37492 cutefish-dm_1.0~git20261226125054.1d603cb.orig.tar.xz
+ 8054f5b32423153d7321d4537a73fd120e07ffcccec8835c01cbe3e91ffdee76 2340 cutefish-dm_1.0~git20261226125054.1d603cb-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 7d5304f17095db08d08a84b9f8645d2646e43af27edc417209529cdd7468a43a18448ca1440d04dd2500f998e7ede9f94a4db2e9d8852e1217f4dd1193360d3b 1167 cutefish-dm_1.0~git20261226125054.1d603cb-1+ci20261230104113.dsc
+ cf5e19490c662ecde769aef6b8eaa48684825e1a11296255ee2188c9aee5eee12651c884b2d00ce4986eef1c7cdd2e4942b9efa6c01d206de6f5341fcc97571b 37492 cutefish-dm_1.0~git20261226125054.1d603cb.orig.tar.xz
+ 27d029899081234e45428c236bef856b90a7147092e877269a479b883d6e34b6b919158bab9b431380e516ecbfffca96052864723677259b3f4bd16714af2225 2340 cutefish-dm_1.0~git20261226125054.1d603cb-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-filemanager
+Format: 3.0 (quilt)
+Binary: cutefish-filemanager
+Architecture: any
+Version: 1.0~git20261226081023.1f765a5-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13), cutefish-toolkit, cutefish-framework, libarchive-dev, libbz2-dev, libcurl4-openssl-dev, libfuse3-dev, libicu-dev, liblzfse-dev, liblzma-dev, libmtp-dev, libsmbclient-dev, libssh-dev, libudev-dev, libzip-dev, pkg-config, zlib1g-dev
+Homepage: https://github.com/Morii-OS/mori-files
+Directory: pool/trixie-nightly/main/cutefish-filemanager
+Package-List:
+ cutefish-filemanager deb devel optional arch=any
+Files:
+ e65abad57b730a2b1682540e65c7d2a0 1417 cutefish-filemanager_1.0~git20261226081023.1f765a5-1+ci20261230104113.dsc
+ c2eaf191ee1e8f5d6dc3b2738ff74d0e 703432 cutefish-filemanager_1.0~git20261226081023.1f765a5.orig.tar.xz
+ a16edb462af58c001b24bc3c2194c6cd 2076 cutefish-filemanager_1.0~git20261226081023.1f765a5-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 3e68a3de454b9409ddeb671b7b37ddaaad860970 1417 cutefish-filemanager_1.0~git20261226081023.1f765a5-1+ci20261230104113.dsc
+ f115d18a7e54925d1e1a2778735618dca542ef4a 703432 cutefish-filemanager_1.0~git20261226081023.1f765a5.orig.tar.xz
+ 18eb9bfca0574f9d7ab282ddbba1f0651c47dba1 2076 cutefish-filemanager_1.0~git20261226081023.1f765a5-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ 369f9e48716ee7c70fb6604957943221a0739d907d145b98b1c59495a800ec06 1417 cutefish-filemanager_1.0~git20261226081023.1f765a5-1+ci20261230104113.dsc
+ 255784201c2b04e6d4748663a4d382fcd31f15a4b564ceb748d395be273fc2dd 703432 cutefish-filemanager_1.0~git20261226081023.1f765a5.orig.tar.xz
+ 7a7da569f1a32d5e28b2fc22b2a081079c3d3879feab230d5b57240a96859eef 2076 cutefish-filemanager_1.0~git20261226081023.1f765a5-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 37e66ae8fc7fa6a5ef2bec71e92316979abcfaaa9d1b9c4cb53e1559801f55ac462752ee6715a1f9d1d0189c8ed072ec5a5abc042a683a9401e03489690f1b8a 1417 cutefish-filemanager_1.0~git20261226081023.1f765a5-1+ci20261230104113.dsc
+ 34d2a9627c60bd42cc6a79bebe63a9244405918618ac34c5809177098827ef5193d1a55fc62c4552196252f6f2cfdd6a7bab81f8ee90bcb14d1a33ebf16beb7b 703432 cutefish-filemanager_1.0~git20261226081023.1f765a5.orig.tar.xz
+ b0f3f2256e0a190a6bcdeaecd547757c9fa7b4ff69660dd2b04469f25331d18e36ef20a191ef926812fd7002c7543fe9c6802fb0180e9d85f775d6110c253c40 2076 cutefish-filemanager_1.0~git20261226081023.1f765a5-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-framework
+Format: 3.0 (quilt)
+Binary: cutefish-framework
+Architecture: any
+Version: 1.0~git20261230052242.adb967e-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13), cutefish-toolkit, libabsl-dev, libfontconfig-dev, libfreetype-dev, libharfbuzz-dev, libhwy-dev, libicu-dev, libjpeg-dev, liblcms2-dev, libopenjp2-7-dev, libpng-dev, libsystemd-dev, libpipewire-0.3-dev (>= 0.3.65), libspa-0.2-dev, pkg-config, zlib1g-dev
+Homepage: https://github.com/Morii-OS/mori-framework
+Directory: pool/trixie-nightly/main/cutefish-framework
+Package-List:
+ cutefish-framework deb devel optional arch=any
+Files:
+ b65026c3d40abd15e00ca26c6f4ef04b 1428 cutefish-framework_1.0~git20261230052242.adb967e-1+ci20261230104113.dsc
+ de26bfe94890f625a93c9269379d4784 2729480 cutefish-framework_1.0~git20261230052242.adb967e.orig.tar.xz
+ 44f2dd8bdc8a8bf7b9e855c07f18f4da 2592 cutefish-framework_1.0~git20261230052242.adb967e-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 0bb02238a6177bcb2cbca04bbbbf4af189867e31 1428 cutefish-framework_1.0~git20261230052242.adb967e-1+ci20261230104113.dsc
+ fc75f3e067564c40f040b6b06cc19a46d84bb9ce 2729480 cutefish-framework_1.0~git20261230052242.adb967e.orig.tar.xz
+ b2fba0c52c3c66a975724b6247b58bc65b08aca8 2592 cutefish-framework_1.0~git20261230052242.adb967e-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ ff4129f3aa078d8b6c8e835427c1512360cbdb3981816c800e6ec482a728696c 1428 cutefish-framework_1.0~git20261230052242.adb967e-1+ci20261230104113.dsc
+ a477950418743dc624081641dd499193b03319ed1a1d7e9dd4ca210914d98278 2729480 cutefish-framework_1.0~git20261230052242.adb967e.orig.tar.xz
+ d755ada82e5783aa7b015c4e508eaac282d9d39485093d6387d3ff6372663ed0 2592 cutefish-framework_1.0~git20261230052242.adb967e-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 12de9a4c5804855728ed91dd5e0233868cd40c98dcfa07b47df3891429b791c42b2261d1768be9c0d7c5d6d5950b180ef1d792276dc423b4b5f8c3bee4066e56 1428 cutefish-framework_1.0~git20261230052242.adb967e-1+ci20261230104113.dsc
+ 8ef46a4f9de3bdb005f254ebf142549c7f7e9eb07d898a367dab51909cc96ffa067192be92e270340ed935c3664f7c170686535712b06f3de753824b6198cdc9 2729480 cutefish-framework_1.0~git20261230052242.adb967e.orig.tar.xz
+ f425a0cc997203b7d5d6cacf4da6b11dfeb9f2ae90d0385c09282e3fa5bb8ac618ade66163b8718ab53a7555de5062baa0b3f983a30ba940adce5d9a446ec482 2592 cutefish-framework_1.0~git20261230052242.adb967e-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-ghostty-vt
+Format: 3.0 (quilt)
+Binary: cutefish-ghostty-vt-dev
+Architecture: any
+Version: 1.0.1-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: debhelper-compat (= 13)
+Homepage: https://github.com/ghostty-org/ghostty
+Directory: pool/trixie-nightly/main/cutefish-ghostty-vt
+Package-List:
+ cutefish-ghostty-vt-dev deb libdevel optional arch=any
+Files:
+ 553a52cd2b31be3f3d08303cb0f3f55d 1319 cutefish-ghostty-vt_1.0.1-1+ci20261230104113.dsc
+ e5faeed5a6bbb20fac80a934102be557 5865322 cutefish-ghostty-vt_1.0.1.orig-zigdeps.tar.gz
+ bd49dc788c9f07bb9547dcf97781a9f1 4522238 cutefish-ghostty-vt_1.0.1.orig.tar.gz
+ 271a3222d367e4a1f42ac4308244f8ec 4556 cutefish-ghostty-vt_1.0.1-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 56a63d5ce055b70d699d02402fad1a43693eeb17 1319 cutefish-ghostty-vt_1.0.1-1+ci20261230104113.dsc
+ 12352a3df3f72408764768aabe3691e85abb8ce0 5865322 cutefish-ghostty-vt_1.0.1.orig-zigdeps.tar.gz
+ b1ceef38bc0a7b9dfd8b160aec0b8f08e912e08b 4522238 cutefish-ghostty-vt_1.0.1.orig.tar.gz
+ b574cce42f493d81afe9d3b7d1183e6b2a11424f 4556 cutefish-ghostty-vt_1.0.1-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ 8dedcc269b41c43b44cad39fde8a93b64c0ab08111f783e6bd645e078a67f2c9 1319 cutefish-ghostty-vt_1.0.1-1+ci20261230104113.dsc
+ 91a4e10960a52bf5bf4b15aa2a2cddaff8a89d6cd903d3055bda4fd17de3356d 5865322 cutefish-ghostty-vt_1.0.1.orig-zigdeps.tar.gz
+ 333dfce97641ef9b536bb9e08907ad86abaaada50e8f7417b70d9284adef37aa 4522238 cutefish-ghostty-vt_1.0.1.orig.tar.gz
+ 0ae1ba2b9c92ef2cee5a1116e887b06c27ea4038e1bd8b907bed9fc4d7fa176d 4556 cutefish-ghostty-vt_1.0.1-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 0a26159ee6dfe570f081f0dbe749d761dd440f176c0f4653d4d438974466331e616e93944ad6f1fb825dcfed8b9b3e762e379aa0d0550b98e22ade199b6c0ab5 1319 cutefish-ghostty-vt_1.0.1-1+ci20261230104113.dsc
+ b741c19118a800a61105750fabceef84585d404da92a3082baaab087b71f26800c24cfd2841ce18859a5f23a53d17d2f24f41231ce30be010e446752a813de9d 5865322 cutefish-ghostty-vt_1.0.1.orig-zigdeps.tar.gz
+ 74ad5ab2d8f62ddfbf7e0904803008c2cf3769dd29de3dc700d39f1fd01cb1827b3d663ced2d365137e2cf0f0fa33abc3eaf98327e429a206a1156da59b7f688 4522238 cutefish-ghostty-vt_1.0.1.orig.tar.gz
+ 5e4a28834b09fe04303c08336178801f0e758084796a810405744406e68a7f56c388b95f4be917d4cc25c0718b62d48c2e09a4dcaf1fe2d6f213490717556e7d 4556 cutefish-ghostty-vt_1.0.1-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-icon-theme
+Format: 3.0 (quilt)
+Binary: mori-icon-theme, cutefish-icon-theme
+Architecture: all
+Version: 1.1~git20261230000517.770915f-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13), gtk-update-icon-cache
+Homepage: https://github.com/Morii-OS/mori-icon-theme
+Directory: pool/trixie-nightly/main/cutefish-icon-theme
+Package-List:
+ cutefish-icon-theme deb oldlibs optional arch=all
+ mori-icon-theme deb x11 optional arch=all
+Files:
+ cb1fc5d9546866d7b873a37b94918ec6 1266 cutefish-icon-theme_1.1~git20261230000517.770915f-1+ci20261230104113.dsc
+ d37477e0b251818818b7c2f9c078b180 401720 cutefish-icon-theme_1.1~git20261230000517.770915f.orig.tar.xz
+ a2dda47e4405e6c2de159fe1bceeb391 2092 cutefish-icon-theme_1.1~git20261230000517.770915f-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 866d477a8fc28e93fe3a2ca0774f88b9714c4419 1266 cutefish-icon-theme_1.1~git20261230000517.770915f-1+ci20261230104113.dsc
+ df46ef2f534676ff7b2b7923a5d631e3eac6f6dc 401720 cutefish-icon-theme_1.1~git20261230000517.770915f.orig.tar.xz
+ 7ebac0a45863bca0c8e6de25bef71539fbaaf78d 2092 cutefish-icon-theme_1.1~git20261230000517.770915f-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ cd42cc5053759cfd89275a636f43cda3820eecb199bc7015c1312f31d03cc7eb 1266 cutefish-icon-theme_1.1~git20261230000517.770915f-1+ci20261230104113.dsc
+ 41e03852f5f580e343e1f198a18cac40f049194eff9da8e7ced88f8b2af5b4f9 401720 cutefish-icon-theme_1.1~git20261230000517.770915f.orig.tar.xz
+ cd35580b68a6a71329741e054e6e340a2dcf6fba1262938d66969bca4c19c080 2092 cutefish-icon-theme_1.1~git20261230000517.770915f-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 9bc850a89181f473946180b5cb5a7a537f4648e7e986c290a5029efa06230595ab34a5fb6bfac2d233a78ddbd747cc948c668bcae5f36eee153bf80a38d682d2 1266 cutefish-icon-theme_1.1~git20261230000517.770915f-1+ci20261230104113.dsc
+ dc223939096f3e491f8171a285cc6d63c67689d05b39aa4276461916f96382a125c4773a1f94b84355c3b76e9a259322979c60e9afd28568208ff9b11f1616de 401720 cutefish-icon-theme_1.1~git20261230000517.770915f.orig.tar.xz
+ 4a2b7f58da8389c883e94ccf51aab603d7588f8b676886e466577a865cc55d84d1da3bf977be0ac04bdfb1b72c7d1e3500fe1817cc7009fa0b1661da8c729789 2092 cutefish-icon-theme_1.1~git20261230000517.770915f-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-installer
+Format: 3.0 (quilt)
+Binary: cutefish-installer
+Architecture: any
+Version: 1.0~git20261226133045.3acccf3-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13), cutefish-toolkit, libicu-dev, pkg-config
+Homepage: https://github.com/Morii-OS/mori-installer
+Directory: pool/trixie-nightly/main/cutefish-installer
+Package-List:
+ cutefish-installer deb admin optional arch=any
+Files:
+ b88042667f8a634eaaf3c916989ac909 1213 cutefish-installer_1.0~git20261226133045.3acccf3-1+ci20261230104113.dsc
+ a3b3b9c74320fe07d755a373031f83ba 109048 cutefish-installer_1.0~git20261226133045.3acccf3.orig.tar.xz
+ d2912d21a0e0ab2ec13a31a81535a991 1960 cutefish-installer_1.0~git20261226133045.3acccf3-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ c74b8a0bcdb2ec7ba1d6d0b2420c8278098b78f3 1213 cutefish-installer_1.0~git20261226133045.3acccf3-1+ci20261230104113.dsc
+ 774e0bba43d5962aa279d51f56955714e832b41c 109048 cutefish-installer_1.0~git20261226133045.3acccf3.orig.tar.xz
+ 51cd324e837a6965a7e7a08fd8ade6c6cdf02c0c 1960 cutefish-installer_1.0~git20261226133045.3acccf3-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ 07da243776a4eb285ff08a27f789b800db7291078f9987db4f54cad0f7301d5d 1213 cutefish-installer_1.0~git20261226133045.3acccf3-1+ci20261230104113.dsc
+ ab35cb604f6b01309e6d57a90aca3f47f709594b22126425d425287a02c65835 109048 cutefish-installer_1.0~git20261226133045.3acccf3.orig.tar.xz
+ b0d727b145d0c89e6401b5689cc14751aadc16bcbc47f8542f30887f671ff6c6 1960 cutefish-installer_1.0~git20261226133045.3acccf3-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 543476403e1bc380b8bc78c96da2834c8ebd9ad22023670ffd83b296fc88a64953da6f8468bd4ad5b777c963d8409841741a33e6a15a667762aff8a70a0cbecc 1213 cutefish-installer_1.0~git20261226133045.3acccf3-1+ci20261230104113.dsc
+ 3573821bac3f9808d5b262af2697b758845165f078103eb6ef6168e06c98c3dac7a2b1911101e6b47ecef8495dc22c18c4b48ba9727773be24384077895c75d6 109048 cutefish-installer_1.0~git20261226133045.3acccf3.orig.tar.xz
+ 301c674c8e1f06fc50ad6cd263889a8cc0adc818490064aac1a355c4a40030398897f021be27aef03fa2b4f90464874eccb0679aea7ecb6eae4614eabf77957e 1960 cutefish-installer_1.0~git20261226133045.3acccf3-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-preview
+Format: 3.0 (quilt)
+Binary: cutefish-preview
+Architecture: any
+Version: 1.0~git20261226080824.0c2fd16-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13), cutefish-toolkit, cutefish-framework, gettext, libpng-dev, pkg-config
+Homepage: https://github.com/Morii-OS/mori-preview
+Directory: pool/trixie-nightly/main/cutefish-preview
+Package-List:
+ cutefish-preview deb graphics optional arch=any
+Files:
+ b7473574ffb7773020077ff09c66b2a3 1222 cutefish-preview_1.0~git20261226080824.0c2fd16-1+ci20261230104113.dsc
+ 735919198426c516b385424f117417f5 97512 cutefish-preview_1.0~git20261226080824.0c2fd16.orig.tar.xz
+ a9a303051a7566dd53e8303bb6538339 1896 cutefish-preview_1.0~git20261226080824.0c2fd16-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 267733a1b8a76d562b45491e729174f0f3372805 1222 cutefish-preview_1.0~git20261226080824.0c2fd16-1+ci20261230104113.dsc
+ a5b8a7a7eb8b456d3d50d3eef39968d003013346 97512 cutefish-preview_1.0~git20261226080824.0c2fd16.orig.tar.xz
+ 2c1177b6c555fee2eb0b7a759689a977c4c69499 1896 cutefish-preview_1.0~git20261226080824.0c2fd16-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ 87d77e3cf3aadbcb1021044047b2643939f568766ca9b3467403d70a5626262c 1222 cutefish-preview_1.0~git20261226080824.0c2fd16-1+ci20261230104113.dsc
+ 3ab428b7bf9faff5aa8743dbfc188cd98294847c399b84078aa2c6faec59c14d 97512 cutefish-preview_1.0~git20261226080824.0c2fd16.orig.tar.xz
+ 3e513adf3ea4019935caf184bc26a6c3581979aa30e56ea99c2d3f9b79c8e6cc 1896 cutefish-preview_1.0~git20261226080824.0c2fd16-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 65bb27d3e6a59982c91c41c0a685cabff906386cdf5b5287152dafa401d181834df44a06746213be31c1758bdb6c34b819eb2618d6c16625cf3f312df68ff808 1222 cutefish-preview_1.0~git20261226080824.0c2fd16-1+ci20261230104113.dsc
+ 8dc9acdd6f708dbd4f6e6a9a83767dcfad4d47a08b0bf24434526769dca6faa81e358ce6b951485ab4bfa0f9477b83340936c0f9242d93d79b982bd0a0d1d26f 97512 cutefish-preview_1.0~git20261226080824.0c2fd16.orig.tar.xz
+ 2d36394476a573c5bfd9bdfa5efd5f7d4703c0a298f586860bec0848ffab057982f2fa29fc796697b87283944c8f74b6f634025f619b93bb2a082e2ded1388d9 1896 cutefish-preview_1.0~git20261226080824.0c2fd16-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-qt-plugins
+Format: 3.0 (quilt)
+Binary: mori-qt-plugins, cutefish-qt-plugins
+Architecture: any
+Version: 1.1~git20261226081044.42e088a-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, dbus-daemon <!nocheck>, debhelper-compat (= 13), libheif-dev, libjxl-dev, librsvg2-dev, libwayland-dev, wayland-protocols, pkg-config, qt6-base-dev, qt6-base-private-dev, qt6-declarative-dev, qt6-declarative-private-dev
+Homepage: https://github.com/Morii-OS/mori-qt-plugins
+Directory: pool/trixie-nightly/main/cutefish-qt-plugins
+Package-List:
+ cutefish-qt-plugins deb oldlibs optional arch=any
+ mori-qt-plugins deb devel optional arch=any
+Files:
+ e2dfabaadf1df6b97ac6f5d628d43702 1438 cutefish-qt-plugins_1.1~git20261226081044.42e088a-1+ci20261230104113.dsc
+ b2c5e731814ab8f2f76460e9b9dad027 35076 cutefish-qt-plugins_1.1~git20261226081044.42e088a.orig.tar.xz
+ f98a29a25200cd71d3f1711256f32364 2632 cutefish-qt-plugins_1.1~git20261226081044.42e088a-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ af2404465a63f08c1d56c7493124d2c3c24a03b3 1438 cutefish-qt-plugins_1.1~git20261226081044.42e088a-1+ci20261230104113.dsc
+ a0b0e438b8d1d83d360fecd507d4036daa815a94 35076 cutefish-qt-plugins_1.1~git20261226081044.42e088a.orig.tar.xz
+ 710098e1b45c09e63d22a8447e461e839b2c36d9 2632 cutefish-qt-plugins_1.1~git20261226081044.42e088a-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ daebb6a541137969ab74e926907ea6ce40e6ef1aaea3a9e16ee0dbf831f59b0b 1438 cutefish-qt-plugins_1.1~git20261226081044.42e088a-1+ci20261230104113.dsc
+ c81dcd4e148ce776b86015a7e01cd9628f7b6017ef98350daebb0385b2331293 35076 cutefish-qt-plugins_1.1~git20261226081044.42e088a.orig.tar.xz
+ 5af5d66d2970b0c5fd6d475f6323a3eaae77bcf6886ffc232b0f41427e78629c 2632 cutefish-qt-plugins_1.1~git20261226081044.42e088a-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ ba01588a3f1c9fb39295f54669a192c9d50bb4eb84bc2a5ea5345f6967ed5c6d0e489ffb8d5c2c4f609b255cc8aec7e655990e4ebc680d86c5de8d3b80210edb 1438 cutefish-qt-plugins_1.1~git20261226081044.42e088a-1+ci20261230104113.dsc
+ ea19386c4ce8c69e88ce93bb1391bbf14a54850d54496668bbe15f1069f0c4f6426bf543631755f092a8bfd909499b466edbabd2072451eed28a6d21becdfdeb 35076 cutefish-qt-plugins_1.1~git20261226081044.42e088a.orig.tar.xz
+ 3c59a9e8c660e168aca851c57c79fa576a86d40a1ee525e16bb0fb2187c5620e8966961065096203c74ee841c238f228d10701d7cfeebe4601239098f8a297e9 2632 cutefish-qt-plugins_1.1~git20261226081044.42e088a-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-settings
+Format: 3.0 (quilt)
+Binary: cutefish-settings
+Architecture: any
+Version: 1.0~git20261230094011.8fada5b-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13), cutefish-toolkit, cutefish-framework, libicu-dev, libcrypt-dev, libexpat1-dev, libfontconfig-dev, libpipewire-0.3-dev, libspa-0.2-dev, libsystemd-dev, libxcursor-dev, libxkbcommon-dev, pkg-config
+Homepage: https://github.com/Morii-OS/mori-settings
+Directory: pool/trixie-nightly/main/cutefish-settings
+Package-List:
+ cutefish-settings deb devel optional arch=any
+Files:
+ 1c7b208ceec08e38aa404b1ceb876f67 1358 cutefish-settings_1.0~git20261230094011.8fada5b-1+ci20261230104113.dsc
+ c9be07e0b5cc60a68b7766dbcdb4b6aa 705280 cutefish-settings_1.0~git20261230094011.8fada5b.orig.tar.xz
+ bbe75ee8e229c365905f2e137a0773a9 2244 cutefish-settings_1.0~git20261230094011.8fada5b-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 5b0b411bc3e14a6c348b244323d011de03e8a09a 1358 cutefish-settings_1.0~git20261230094011.8fada5b-1+ci20261230104113.dsc
+ 4a8e04e170fb5881420bdeee5926d5b7f51772eb 705280 cutefish-settings_1.0~git20261230094011.8fada5b.orig.tar.xz
+ 1e803aece2d68b3ec5c0ffe52c039cb486faa77a 2244 cutefish-settings_1.0~git20261230094011.8fada5b-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ 12be13838df1f118a44ee6b2c750487862dd0a7f244cd7cdf94d4e8df09f22b6 1358 cutefish-settings_1.0~git20261230094011.8fada5b-1+ci20261230104113.dsc
+ 1609178fbabe94081d7c0376174d26b8cc447205e0afa8269fcd9d7553849373 705280 cutefish-settings_1.0~git20261230094011.8fada5b.orig.tar.xz
+ 54d9993d4e005e2e2eb784268df78ac03a9b431ac16c7d2b8d394ed6909f14ae 2244 cutefish-settings_1.0~git20261230094011.8fada5b-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 8e9cced442d553d8c0ea46262028eeb84341ae5e731d8709ebe981f8132e2bbdc5f02e29b8bb2b88751018d47b6b595822174d5f9e65795c7568863fab47ae7a 1358 cutefish-settings_1.0~git20261230094011.8fada5b-1+ci20261230104113.dsc
+ f9c70cfefbe1325d38179c4dc572bb9b57334dbc9a76ddb17b4706a311e5a4bc09737245852c35f35402f8bd33bd5ba89c1f02b9122e5d205461ee7c85f13a09 705280 cutefish-settings_1.0~git20261230094011.8fada5b.orig.tar.xz
+ f3279a3d04ae14a20d6bddec9b80c9f5b763bee80abe642c9d66b975ab4e58d281878c3f94ffefb5a628f05451b80d11078e9642d8b1f64b01afa9155a2dcb80 2244 cutefish-settings_1.0~git20261230094011.8fada5b-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-system-monitor
+Format: 3.0 (quilt)
+Binary: cutefish-system-monitor
+Architecture: any
+Version: 1.0~git20261226080834.03a2a10-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13), cutefish-toolkit, libicu-dev, pkg-config
+Homepage: https://github.com/Morii-OS/mori-system-monitor
+Directory: pool/trixie-nightly/main/cutefish-system-monitor
+Package-List:
+ cutefish-system-monitor deb utils optional arch=any
+Files:
+ 0113fb3acba947c13862d94f1859cda5 1263 cutefish-system-monitor_1.0~git20261226080834.03a2a10-1+ci20261230104113.dsc
+ 09d752f3692e3b632d151c6aa46b402c 333440 cutefish-system-monitor_1.0~git20261226080834.03a2a10.orig.tar.xz
+ 4ea3d28645ba779e1319ae6a191b6df2 1900 cutefish-system-monitor_1.0~git20261226080834.03a2a10-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 401c6f00683c78370de219d44d4e6c4749a20fa8 1263 cutefish-system-monitor_1.0~git20261226080834.03a2a10-1+ci20261230104113.dsc
+ 6351537a6cfce2ed4d9d541544cdb5dd0807553e 333440 cutefish-system-monitor_1.0~git20261226080834.03a2a10.orig.tar.xz
+ 4bceb349f8ed27b520bba7a1a79e9c5e9e194596 1900 cutefish-system-monitor_1.0~git20261226080834.03a2a10-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ 5d92d905b2d6c19cfacbc4c3d63d1d5ba69b72d6912466c0828044699c2754f4 1263 cutefish-system-monitor_1.0~git20261226080834.03a2a10-1+ci20261230104113.dsc
+ 68149433f5fe16a665d137b0a4df688c979828c7127219cbc695e738794c4852 333440 cutefish-system-monitor_1.0~git20261226080834.03a2a10.orig.tar.xz
+ 00d6133ae0d24035e6977db226acc8e7f66783e0e792c75a07f31d4f23d4ed0c 1900 cutefish-system-monitor_1.0~git20261226080834.03a2a10-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 4b2e64342bab188e226f9d324c85d8f7f2faae9f95a52bc3bacebb07dab9957610a5e851042356678ae68dfa0ef58c59a572ae09e2eb02062b4eda2b2fbdf760 1263 cutefish-system-monitor_1.0~git20261226080834.03a2a10-1+ci20261230104113.dsc
+ 9661d49236515a502c96f93674ec8213ab0b9be1f196b8de3eab33ba2826a8c26d2c7cafc8d189d0aff8323f868ae99becf90dcfc1a656771f45ff38122909a4 333440 cutefish-system-monitor_1.0~git20261226080834.03a2a10.orig.tar.xz
+ 36a9a93ee029e6ef3c33426f65c5cae61be8a027b5f0d5d7099ad22808c8eebf426fe8ed0b6fde296506d858cbd0e862203ff81221e8cdb362bc46cf50269863 1900 cutefish-system-monitor_1.0~git20261226080834.03a2a10-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-terminal
+Format: 3.0 (quilt)
+Binary: cutefish-terminal
+Architecture: any
+Version: 1.0~git20261226085005.1fc8d39-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13), cutefish-toolkit, cutefish-ghostty-vt-dev, libpcre2-dev, libxkbcommon-dev, pkg-config
+Homepage: https://github.com/Morii-OS/mori-terminal
+Directory: pool/trixie-nightly/main/cutefish-terminal
+Package-List:
+ cutefish-terminal deb devel optional arch=any
+Files:
+ 984ed2e9a6f6e81fce9714add1cb50bf 1248 cutefish-terminal_1.0~git20261226085005.1fc8d39-1+ci20261230104113.dsc
+ 92247adec159a42c685cdb0888d2187f 265704 cutefish-terminal_1.0~git20261226085005.1fc8d39.orig.tar.xz
+ 4cce1790fce85b04adfd180dba6e5b6a 3488 cutefish-terminal_1.0~git20261226085005.1fc8d39-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 74f2450b87eb3963b79bcd87723270873e0af50c 1248 cutefish-terminal_1.0~git20261226085005.1fc8d39-1+ci20261230104113.dsc
+ 5d8d8609baf201832652db85efc4ab1a259f1f83 265704 cutefish-terminal_1.0~git20261226085005.1fc8d39.orig.tar.xz
+ 879452c4edfbf9757c82d7f64eb10f89d7052469 3488 cutefish-terminal_1.0~git20261226085005.1fc8d39-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ a297e0725ed67d3e29479f723cf3cc487c854ba656577dbfdfa018f5752accb8 1248 cutefish-terminal_1.0~git20261226085005.1fc8d39-1+ci20261230104113.dsc
+ 4d2b243da1fb4f78d033adf24e6f07379529188e85a6722721cb492626e4ba34 265704 cutefish-terminal_1.0~git20261226085005.1fc8d39.orig.tar.xz
+ b68256d25e122a09fa0bd5f88fc2c8d452213e5391a5bf43c2e48651334f4b26 3488 cutefish-terminal_1.0~git20261226085005.1fc8d39-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 8af8ed7ec5152100b9175dcdd827cd1ffe84eed84c63feaa04b0ac3d21132102b35e0e7fe90878855184943c9aa5309c918a960249bd713d6d322dacd03a6ae7 1248 cutefish-terminal_1.0~git20261226085005.1fc8d39-1+ci20261230104113.dsc
+ 8672b75a27064234fa346722a0dec7b4d23d9f5cd56b707791f882a12a4413fda4592680373bc042b6e3b9bd609a34f82470831d96ebf46c662249e5600038c8 265704 cutefish-terminal_1.0~git20261226085005.1fc8d39.orig.tar.xz
+ 1e622088492aad258a61619677b4ac30c21277d8fa9151255ca5d4faca82b45cf8d5bd71a0552d81e0175920173077521e23594f9e4edbce25646773f2457f0f 3488 cutefish-terminal_1.0~git20261226085005.1fc8d39-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-text-editor
+Format: 3.0 (quilt)
+Binary: cutefish-text-editor
+Architecture: any
+Version: 1.0~git20261226080820.21f9fd0-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13), cutefish-toolkit, libicu-dev, libpcre2-dev, pkg-config
+Homepage: https://github.com/Morii-OS/mori-text-editor
+Directory: pool/trixie-nightly/main/cutefish-text-editor
+Package-List:
+ cutefish-text-editor deb editors optional arch=any
+Files:
+ 60a27d088c24a768e76b5600eda1e0c2 1249 cutefish-text-editor_1.0~git20261226080820.21f9fd0-1+ci20261230104113.dsc
+ bd57c6b2b58fa0aac5c8dce8ef607aa9 309040 cutefish-text-editor_1.0~git20261226080820.21f9fd0.orig.tar.xz
+ 8aa6f04e8bb02b5fd602d3c21cc729de 1896 cutefish-text-editor_1.0~git20261226080820.21f9fd0-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 85dddc8533e5b87a351a427d5966832ac93f1048 1249 cutefish-text-editor_1.0~git20261226080820.21f9fd0-1+ci20261230104113.dsc
+ 414b2040a1246f3f487e60995a43b793a4dd0ac9 309040 cutefish-text-editor_1.0~git20261226080820.21f9fd0.orig.tar.xz
+ b094e41520a87e2f40532ec921f04095c40da349 1896 cutefish-text-editor_1.0~git20261226080820.21f9fd0-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ ba9c65b91941112c25d8b5162e97e4d388d36431f4587499b5557326d8012370 1249 cutefish-text-editor_1.0~git20261226080820.21f9fd0-1+ci20261230104113.dsc
+ d7385e3414d4687c39068b238dad301f86cf1743ab987b229d3995cc80c1b583 309040 cutefish-text-editor_1.0~git20261226080820.21f9fd0.orig.tar.xz
+ 1349af123dbb7fcf17f3ccef4eeff6526bc03da92994a55a575a249656d5fc08 1896 cutefish-text-editor_1.0~git20261226080820.21f9fd0-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ d1394f07784c9a2d8ec4d564e44092cf41211a1a687bcb254d86ed546c98bb472c981c91427bf79781285a728c7a5745654df9b35a76a98d03522fb223a28ef7 1249 cutefish-text-editor_1.0~git20261226080820.21f9fd0-1+ci20261230104113.dsc
+ 1b3d0a756f949065c0cc32989a8f0bf8b24289da45bc1d7098833ddbdb4fa3539f1ddf3b8566700a9eb7c545454e9582f0b7d8fec1b893d2b2a8c51f215ba49a 309040 cutefish-text-editor_1.0~git20261226080820.21f9fd0.orig.tar.xz
+ 4e5180817d2a1049820c3294f004286fbb45ae7f703c5d777ead7578fb95b1e6c318876793b410311bf58796f8d999922b2552a529affdab18ac9db4d21061b8 1896 cutefish-text-editor_1.0~git20261226080820.21f9fd0-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-toolkit
+Format: 3.0 (quilt)
+Binary: cutefish-toolkit
+Architecture: any
+Version: 1.0~git20261230064818.20c5924-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13), clang, generate-ninja, ninja-build, python3, pkg-config, libwayland-bin, libwayland-dev (>= 1.23), wayland-protocols (>= 1.39), libegl-dev, libgles-dev, libxkbcommon-dev, libsystemd-dev, libfontconfig-dev, libfreetype-dev, libharfbuzz-dev, libicu-dev, libpng-dev, libjpeg-dev, zlib1g-dev, libexpat1-dev, libwebp-dev, libtiff-dev, libheif-dev, libjxl-dev
+Homepage: https://github.com/Morii-OS/mori-toolkit
+Directory: pool/trixie-nightly/main/cutefish-toolkit
+Package-List:
+ cutefish-toolkit deb libs optional arch=any
+Files:
+ 87e5901e9042342b88f53743740077ed 1511 cutefish-toolkit_1.0~git20261230064818.20c5924-1+ci20261230104113.dsc
+ 204dfcfa2ab0fb58a9fa8c24a8535e67 19864756 cutefish-toolkit_1.0~git20261230064818.20c5924.orig.tar.xz
+ 8281659f40dfc058f74ae0a98a1958fa 3488 cutefish-toolkit_1.0~git20261230064818.20c5924-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 1d2c420db85f41edf42f029f657165c6f8ae17e4 1511 cutefish-toolkit_1.0~git20261230064818.20c5924-1+ci20261230104113.dsc
+ e3ecf46eb408c956ad8b89f0aa1015ce049656dd 19864756 cutefish-toolkit_1.0~git20261230064818.20c5924.orig.tar.xz
+ a674e39e4a7b5251b49502a7b66730c2916dd98d 3488 cutefish-toolkit_1.0~git20261230064818.20c5924-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ faa7eee601f2b145ac68643b994ac748fe3fe57dd38fc92821f83ce9e988d989 1511 cutefish-toolkit_1.0~git20261230064818.20c5924-1+ci20261230104113.dsc
+ 2f308fa27cd65026ecd9a5437c9820924dc60fa30ac45184cc4b24fb071e5733 19864756 cutefish-toolkit_1.0~git20261230064818.20c5924.orig.tar.xz
+ b07742c2b9fd572e74167e9307e76d438f0c0e6e1ef48b2900c5b83516cda810 3488 cutefish-toolkit_1.0~git20261230064818.20c5924-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ abdfce642dd88982537f7a9ea073578445f6eb3673b9374ccd608b74db7ac1e2e6a40bd80058e4b14e2b3c1332c47f9c5b73cef4a7c1323fb25716c03f2c2e8c 1511 cutefish-toolkit_1.0~git20261230064818.20c5924-1+ci20261230104113.dsc
+ 81a4c6c54c597d763ab944888daf7797fbe376a69774b57bb9ad7c06baca853bd1e27d022fd479e7352e59d8c779210dbfd515af950779fdf78408af6afa9123 19864756 cutefish-toolkit_1.0~git20261230064818.20c5924.orig.tar.xz
+ 0cb4cea337c76daf086c72f785eb09eda983b304ae5a15b2c9231ac081cae0daa6fe34d67c84bd1bc4eddce1e6f81aebe32f1cef119c419c358947c2e33f567e 3488 cutefish-toolkit_1.0~git20261230064818.20c5924-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-video-player
+Format: 3.0 (quilt)
+Binary: cutefish-video-player
+Architecture: any
+Version: 1.0~git20261226081033.2a3c4e3-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13), cutefish-toolkit, libavcodec-dev, libavformat-dev, libavutil-dev, libicu-dev, libmpv-dev (>= 0.35), libpng-dev, libswscale-dev, pkg-config
+Homepage: https://github.com/Morii-OS/mori-video-player
+Directory: pool/trixie-nightly/main/cutefish-video-player
+Package-List:
+ cutefish-video-player deb video optional arch=any
+Files:
+ 5b3fd77eb2e7b7ca63a3d58b112c5a51 1344 cutefish-video-player_1.0~git20261226081033.2a3c4e3-1+ci20261230104113.dsc
+ 30dbf8b9093f9b27b2de81f853765533 2158880 cutefish-video-player_1.0~git20261226081033.2a3c4e3.orig.tar.xz
+ 9ba06988dd2b6a250538c2934f0fe8c6 1952 cutefish-video-player_1.0~git20261226081033.2a3c4e3-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ c022bacf7ef7c2e186c30da9d72318c8d9a11d57 1344 cutefish-video-player_1.0~git20261226081033.2a3c4e3-1+ci20261230104113.dsc
+ 93dc74a333b64fd4d92257f1466d63039361af29 2158880 cutefish-video-player_1.0~git20261226081033.2a3c4e3.orig.tar.xz
+ 14bf55439efa7dac52839ecb5cec5847aadc7ec4 1952 cutefish-video-player_1.0~git20261226081033.2a3c4e3-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ 5249c600be5c52b7eb5576ea288c48f67b0583ba5e90a19b5c40ffcd0d8b3b09 1344 cutefish-video-player_1.0~git20261226081033.2a3c4e3-1+ci20261230104113.dsc
+ 685ac29f37029edc5e76230528e0218b3121ad288de50a310890d783e7f7f441 2158880 cutefish-video-player_1.0~git20261226081033.2a3c4e3.orig.tar.xz
+ cec606882ffbda2c8eacfc58fc057c35fe766ae870fd356271997c654d203ace 1952 cutefish-video-player_1.0~git20261226081033.2a3c4e3-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 8f4495eb6712e11bdb8ca8342f5116e7bd5db28390fd5abe32d18bfb4357cc9ff1f2fcc963e9e32c133a26b0904eb4525ef967eb9dc89f619daa363edec8589b 1344 cutefish-video-player_1.0~git20261226081033.2a3c4e3-1+ci20261230104113.dsc
+ 106c59da0b5375d232051e23fe16dc38755f05c809d1b6e08a4147e73ab42f795fb71548d593d53560b487ff051ab512db09d0d783e099ed1e6160a3420c5af0 2158880 cutefish-video-player_1.0~git20261226081033.2a3c4e3.orig.tar.xz
+ af7e61b9d72f0cc15257135a0d398a85374bd4019a4a5daca603fa37cb1570277d7d112a57adcd032e28e6d933b9f1a32cd3b18bb53ab5589cd49fe164a191ff 1952 cutefish-video-player_1.0~git20261226081033.2a3c4e3-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-wallpapers
+Format: 3.0 (quilt)
+Binary: mori-wallpapers, cutefish-wallpapers
+Architecture: all
+Version: 1.1~git20261230075006.6fa23eb-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13)
+Homepage: https://github.com/Morii-OS/mori-wallpapers
+Directory: pool/trixie-nightly/main/cutefish-wallpapers
+Package-List:
+ cutefish-wallpapers deb oldlibs optional arch=all
+ mori-wallpapers deb devel optional arch=all
+Files:
+ 59e07cb3bf7bb4f152113c12d09cfda9 1251 cutefish-wallpapers_1.1~git20261230075006.6fa23eb-1+ci20261230104113.dsc
+ ef7a370847974f3412e0ee2f50c8856c 14760668 cutefish-wallpapers_1.1~git20261230075006.6fa23eb.orig.tar.xz
+ 998ae1441828da4cae03783a8a205860 1928 cutefish-wallpapers_1.1~git20261230075006.6fa23eb-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ f2ed688d5757970eeebe34a7c498a8d2c89c7d15 1251 cutefish-wallpapers_1.1~git20261230075006.6fa23eb-1+ci20261230104113.dsc
+ c3dc7f926cc2b64d8d91dadba17acf5a8f36e42f 14760668 cutefish-wallpapers_1.1~git20261230075006.6fa23eb.orig.tar.xz
+ 2ce77170e1c47c113b66b3fdf518f8a627609cdc 1928 cutefish-wallpapers_1.1~git20261230075006.6fa23eb-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ 9a8e1918880ef689c3c79de432bdc9300acb4c082dac8e45170932ea10922088 1251 cutefish-wallpapers_1.1~git20261230075006.6fa23eb-1+ci20261230104113.dsc
+ 99bd8d2ef0e16d4bf3fa52e8104099afd56fd6e21a6d9acd1afe0998e8879ffa 14760668 cutefish-wallpapers_1.1~git20261230075006.6fa23eb.orig.tar.xz
+ b51ea804f5c9a186759645c09c1ad4c9977f344cae8f768021f24ba927a8b382 1928 cutefish-wallpapers_1.1~git20261230075006.6fa23eb-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ b427acf6967f1d53d2267f879c63c1a1072b319ed6592b3d4903920cf768987055ac7080b5b255e967d94ca4de61f4b6a8494b2a7b72cbf565b43daa7280b162 1251 cutefish-wallpapers_1.1~git20261230075006.6fa23eb-1+ci20261230104113.dsc
+ 492bf3925566a9dc1bca600f8d66285f6713e66b6bcdcf4de99bc5d05d96ca1d6da590892e84f74dc27ca2fee7ac13c6e23ef0891dfb619c285c819197f39979 14760668 cutefish-wallpapers_1.1~git20261230075006.6fa23eb.orig.tar.xz
+ 574b75085ec1b434d1226d9e2a5545a540b5d5cbf92f41a31bc42a11dfa9a480059cd9f5e5d1fd74aa1a29321298c438d211e41784335ef97e0b50ec8ba2e1eb 1928 cutefish-wallpapers_1.1~git20261230075006.6fa23eb-1+ci20261230104113.debian.tar.xz
+
+Package: cutefish-webkit
+Format: 3.0 (quilt)
+Binary: cutefish-webkit
+Architecture: any
+Version: 2.54.6~git20261226084834.e300da5-1+ci20261229161700
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13), ninja-build, gperf, perl, python3, ruby, unifdef, pkg-config, libglib2.0-dev, libcurl4-openssl-dev, libssl-dev, libpsl-dev, libicu-dev, libxml2-dev, libxslt1-dev, libsqlite3-dev, libegl-dev, libgles-dev, libepoxy-dev, libgbm-dev, libdrm-dev, libxkbcommon-dev, libfontconfig-dev, libfreetype-dev, libharfbuzz-dev, liblcms2-dev, zlib1g-dev, libjpeg-dev, libpng-dev, libwebp-dev, libavif-dev, libjxl-dev, libwoff-dev, libgstreamer1.0-dev, libgstreamer-plugins-base1.0-dev, libseccomp-dev, bubblewrap, xdg-dbus-proxy
+Homepage: https://github.com/Morii-OS/mori-webkit
+Directory: pool/trixie-nightly/main/cutefish-webkit
+Package-List:
+ cutefish-webkit deb libs optional arch=any
+Files:
+ d85079b1fa2cd575df1f7cb3a878ce52 1681 cutefish-webkit_2.54.6~git20261226084834.e300da5-1+ci20261229161700.dsc
+ bb6f8573cc631ac70bbfaf116c3b0f14 46217036 cutefish-webkit_2.54.6~git20261226084834.e300da5.orig.tar.xz
+ 4d1ed3593e887ab7d9e516e398cad4ba 2728 cutefish-webkit_2.54.6~git20261226084834.e300da5-1+ci20261229161700.debian.tar.xz
+Checksums-Sha1:
+ ec9a2b1a0cae88e647240a4fb08a928a2a05b5a6 1681 cutefish-webkit_2.54.6~git20261226084834.e300da5-1+ci20261229161700.dsc
+ 2ebb157eb3386ccba51b8029fcaae3fdbb456bfa 46217036 cutefish-webkit_2.54.6~git20261226084834.e300da5.orig.tar.xz
+ 187a5773a6d25ab9cda5d60a13500e0f4417583d 2728 cutefish-webkit_2.54.6~git20261226084834.e300da5-1+ci20261229161700.debian.tar.xz
+Checksums-Sha256:
+ c9a137e510e0a834b52dcb125a88d8c2118f44b7189c142a5ce58142ef9aeeb4 1681 cutefish-webkit_2.54.6~git20261226084834.e300da5-1+ci20261229161700.dsc
+ e8e3abeb2b9252fcd9d9c469749670f4f249661ea43e2731c790b3a04757eb37 46217036 cutefish-webkit_2.54.6~git20261226084834.e300da5.orig.tar.xz
+ 2fcbff67a210d3a9ecdc6d925b9bbc1e98679a25fe88762f4e99b4616f815992 2728 cutefish-webkit_2.54.6~git20261226084834.e300da5-1+ci20261229161700.debian.tar.xz
+Checksums-Sha512:
+ 826df7e95a9b09eca8ef55736459f745422a635af8077601e4fb432047fba3b3b8fc0ed273bf0936107e5130d35cef42e099483e4bd83a7367dd468da9e2d213 1681 cutefish-webkit_2.54.6~git20261226084834.e300da5-1+ci20261229161700.dsc
+ 99d06c2025a38c2866e11f618a04476007c3947b6a9172f344cc40748b928aead07bad27238cb051e28a99996626806ea6fbdf5096832de2c986facd4d473a2a 46217036 cutefish-webkit_2.54.6~git20261226084834.e300da5.orig.tar.xz
+ a18553ee1ac628a66ace5f21f286dcd4c288991ef8011d227c273bccd020464967b35167d3b6b12d7fb0026c9ffe879db94166aa1544cd8d5a82e856d3e74a16 2728 cutefish-webkit_2.54.6~git20261226084834.e300da5-1+ci20261229161700.debian.tar.xz
+
+Package: mori-archive-keyring
+Format: 3.0 (native)
+Binary: mori-archive-keyring
+Architecture: all
+Version: 1+git20261230103809.7074b84+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: debhelper-compat (= 13), gnupg
+Homepage: https://github.com/Morii-OS/mori-packaging
+Directory: pool/trixie-nightly/main/mori-archive-keyring
+Package-List:
+ mori-archive-keyring deb misc optional arch=all
+Files:
+ 33063ffbc98dbb62d6bece1823df8719 800 mori-archive-keyring_1+git20261230103809.7074b84+ci20261230104113.dsc
+ fe84dbace92e24f4da601d6fb69837e9 6412 mori-archive-keyring_1+git20261230103809.7074b84+ci20261230104113.tar.xz
+Checksums-Sha1:
+ ecc612b1f55394e906d51073c2a81836d087a116 800 mori-archive-keyring_1+git20261230103809.7074b84+ci20261230104113.dsc
+ fa599c2a9a2c44e55540a59b6d91522628245b1a 6412 mori-archive-keyring_1+git20261230103809.7074b84+ci20261230104113.tar.xz
+Checksums-Sha256:
+ 16dfadb4dd6719d7c85c79252a0a20f67de4780d09fc427606a68884fae0def6 800 mori-archive-keyring_1+git20261230103809.7074b84+ci20261230104113.dsc
+ 1f96f2defa53d91893a018764c6912ca1f0d9799f548ec88f846e1e349fe0b2a 6412 mori-archive-keyring_1+git20261230103809.7074b84+ci20261230104113.tar.xz
+Checksums-Sha512:
+ 4635a2dad2149b5909b8cc97e69125f5087790c8582e285d152d5b14219354eac540b0e4fda02cd49233c42aa91e631a97873a0bffcc41b419661864fa4fd793 800 mori-archive-keyring_1+git20261230103809.7074b84+ci20261230104113.dsc
+ eeaeb38eff254a6b06b453340abe1a7f381abdf9cf236c22e47e0705c64eed3ae14898300e5cc301a6344c8fec89fdddd575f5424a6d8b38a5679c5107b08c02 6412 mori-archive-keyring_1+git20261230103809.7074b84+ci20261230104113.tar.xz
+
+Package: mori-plymouth-theme
+Format: 3.0 (quilt)
+Binary: mori-plymouth-theme
+Architecture: all
+Version: 1.0~git20261230052311.8c027ba-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: debhelper-compat (= 13)
+Homepage: https://github.com/Morii-OS/mori-boot-theme
+Directory: pool/trixie-nightly/main/mori-plymouth-theme
+Package-List:
+ mori-plymouth-theme deb misc optional arch=all
+Files:
+ 29a88438ed4538508b71c7adc5bbc1be 1173 mori-plymouth-theme_1.0~git20261230052311.8c027ba-1+ci20261230104113.dsc
+ e081bd95113126e24004f2c6bc3fcc96 118824 mori-plymouth-theme_1.0~git20261230052311.8c027ba.orig.tar.xz
+ d8d9e7ce9f565b71e15c643185b44605 3252 mori-plymouth-theme_1.0~git20261230052311.8c027ba-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ d1800179ca14371ed47fb8f43d02f85618b5203f 1173 mori-plymouth-theme_1.0~git20261230052311.8c027ba-1+ci20261230104113.dsc
+ 02189924ab7e03d2be9f9f5d034a5afdb53c2767 118824 mori-plymouth-theme_1.0~git20261230052311.8c027ba.orig.tar.xz
+ 0609584fb5be15b3eee34528950cc6568bab1c5f 3252 mori-plymouth-theme_1.0~git20261230052311.8c027ba-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ 9079bb0123e72a81bb50e9b277578f6ca7acd0d89a88dd94ca3802389e321ec2 1173 mori-plymouth-theme_1.0~git20261230052311.8c027ba-1+ci20261230104113.dsc
+ b5a7159fd10aef72de8b36179bf55439afdf216c2e0736f863c8389c3f881247 118824 mori-plymouth-theme_1.0~git20261230052311.8c027ba.orig.tar.xz
+ 0d86e9c5c5a409d157fad25222a311001083bd110cfa5a105b9304bc225f5885 3252 mori-plymouth-theme_1.0~git20261230052311.8c027ba-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ 1da8d4af70b348962e726d24f6544842807b286fbbdfbe88f53b467b66af3b33abf80d31e9bea0fcb8b272c0f79698d3c7e03c1b4ad1035d6b93d94595a001bd 1173 mori-plymouth-theme_1.0~git20261230052311.8c027ba-1+ci20261230104113.dsc
+ 66de079f2b8685a746d60e47097a446da41228680e57f1e70b093732500d1b11f5e4f9f0524a2b0c5feeefd7f58dab219c956eacb19c9415522593c4818fe4f9 118824 mori-plymouth-theme_1.0~git20261230052311.8c027ba.orig.tar.xz
+ c6f209c4ffa80428bef1360c29e5d4a872db0776396c5eeee113097174b5232172e7f274bc7a80423ed2e2aaa8938a6792567812b143faea6a8796e74c1f0b00 3252 mori-plymouth-theme_1.0~git20261230052311.8c027ba-1+ci20261230104113.debian.tar.xz
+
+Package: mori-update
+Format: 3.0 (native)
+Binary: mori-update
+Architecture: all
+Version: 8+git20261230103809.7074b84+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: debhelper-compat (= 13)
+Homepage: https://github.com/Morii-OS/mori-packaging
+Directory: pool/trixie-nightly/main/mori-update
+Package-List:
+ mori-update deb admin optional arch=all
+Files:
+ 7656180d59bcb9a82e15a8acf20deabd 743 mori-update_8+git20261230103809.7074b84+ci20261230104113.dsc
+ 857b8f7fe8cfab5183e84f907163d26f 41880 mori-update_8+git20261230103809.7074b84+ci20261230104113.tar.xz
+Checksums-Sha1:
+ 1ee3b4c095c69e19494d1f9f70b2837821b45280 743 mori-update_8+git20261230103809.7074b84+ci20261230104113.dsc
+ feadce16c0b0cc5dbbc015131e135e9c22ab9d10 41880 mori-update_8+git20261230103809.7074b84+ci20261230104113.tar.xz
+Checksums-Sha256:
+ a5860c16f47c4bd75bd091322a4517d5bd13da46d9e668a7631e4d3c92c695bd 743 mori-update_8+git20261230103809.7074b84+ci20261230104113.dsc
+ e77b0201b47e7c3bced08b57e5c6e24a665a4be6402039b5cf80993109f76c6d 41880 mori-update_8+git20261230103809.7074b84+ci20261230104113.tar.xz
+Checksums-Sha512:
+ a0d370dcf8b0fbdf0e29221e084d24a5a97c723e0406817cfc4d3f1dc8d7e7f2aeb71a3324a625ff72106c59900ab98481a7ee7953f5afddee04b8a62327be68 743 mori-update_8+git20261230103809.7074b84+ci20261230104113.dsc
+ 2bfab8d7d382750353af867abb1d84e4b2dfa6619b6ef05b2c2dba9be5b0135ef0a917880951238521768d45e9ca155f547bb54246d623f33bdaad44ccee6f37 41880 mori-update_8+git20261230103809.7074b84+ci20261230104113.tar.xz
+
+Package: xdg-desktop-portal-cutefish
+Format: 3.0 (quilt)
+Binary: xdg-desktop-portal-cutefish
+Architecture: any
+Version: 1.0~git20261226082128.d8cbfd3-1+ci20261230104113
+Maintainer: Mori OS <devel@morii-os.invalid>
+Standards-Version: 4.7.2
+Build-Depends: cmake, debhelper-compat (= 13), cutefish-toolkit, pkg-config, libwayland-bin, libwayland-dev, wayland-protocols (>= 1.39), libdrm-dev, libgbm-dev, libpipewire-0.3-dev, libsystemd-dev
+Homepage: https://github.com/Morii-OS/mori-xdg-desktop-portal
+Directory: pool/trixie-nightly/main/xdg-desktop-portal-cutefish
+Package-List:
+ xdg-desktop-portal-cutefish deb x11 optional arch=any
+Files:
+ 554b64ea55f85ba33d29e631513a4b12 1408 xdg-desktop-portal-cutefish_1.0~git20261226082128.d8cbfd3-1+ci20261230104113.dsc
+ 183f2be9230ba5b093e56db944a35fb8 40744 xdg-desktop-portal-cutefish_1.0~git20261226082128.d8cbfd3.orig.tar.xz
+ 8c6957d121234d02e36cbc3410d1941d 2016 xdg-desktop-portal-cutefish_1.0~git20261226082128.d8cbfd3-1+ci20261230104113.debian.tar.xz
+Checksums-Sha1:
+ 62445bdbd4662cec3daf8bbd6f8091cc78f6bfe1 1408 xdg-desktop-portal-cutefish_1.0~git20261226082128.d8cbfd3-1+ci20261230104113.dsc
+ d791e23ee45501ae682dff0ad667c045aa711e55 40744 xdg-desktop-portal-cutefish_1.0~git20261226082128.d8cbfd3.orig.tar.xz
+ 61332cfb6c65fc63abce88b14167a4439261dadf 2016 xdg-desktop-portal-cutefish_1.0~git20261226082128.d8cbfd3-1+ci20261230104113.debian.tar.xz
+Checksums-Sha256:
+ 2f97dcbb1ea25f7a6c44f94810fec122ea0c3543892a93b2f1e104c0baa38603 1408 xdg-desktop-portal-cutefish_1.0~git20261226082128.d8cbfd3-1+ci20261230104113.dsc
+ 79e3e9f74b4f450daa37e82d8de88eb3404f65e006549f219b1f7aa82c76e90a 40744 xdg-desktop-portal-cutefish_1.0~git20261226082128.d8cbfd3.orig.tar.xz
+ 4f2aea57607319de046c024465f3e446d18bdf6f1aceac6c599afa50d44ce44d 2016 xdg-desktop-portal-cutefish_1.0~git20261226082128.d8cbfd3-1+ci20261230104113.debian.tar.xz
+Checksums-Sha512:
+ ed1b5fe3b78963893651aaed498abf60ae5f7800c6c04266a2e91ffa3c614d324c94d32ccab6278a6f0b001ac00b83334597d87d3e4f420fbbea0177b27c69eb 1408 xdg-desktop-portal-cutefish_1.0~git20261226082128.d8cbfd3-1+ci20261230104113.dsc
+ 3e91bc62477c7943268af31c5363f745eb19571fd01d3e395f3f150d9fb77641e054f06f92fae63abb2c331d6ca1fe110699047dfce33c39fdf7d7ddd122bc24 40744 xdg-desktop-portal-cutefish_1.0~git20261226082128.d8cbfd3.orig.tar.xz
+ 066bbf1ce22ead19420e85ef20538ccb8ec84904d03915ce9bacae7e8e6bd45563f61ca902fba381a5e8e94904bbea2c4c9468ede293fa6ca935e424bca5baa0 2016 xdg-desktop-portal-cutefish_1.0~git20261226082128.d8cbfd3-1+ci20261230104113.debian.tar.xz
+

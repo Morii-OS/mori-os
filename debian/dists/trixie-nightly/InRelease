@@ -1,0 +1,66 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Architectures: amd64
+Codename: trixie-nightly
+Components: main
+Date: Wed, 30 Dec 2026 11:35:10 +0000
+Label: Mori OS
+Origin: Mori OS
+Suite: trixie-nightly
+MD5Sum:
+ 73a31fd1b06aa1ed820a19e625fd742b            43530 main/binary-amd64/Packages
+ bf2ddd677262505ed540dd3db4d94274            13685 main/binary-amd64/Packages.gz
+ b3656fe0fadeadcaabf75cf707bea2bd            12436 main/binary-amd64/Packages.xz
+ c5442603860d3f85c45291e27d7e5e61            65498 main/source/Sources
+ 22ba604dfe6dc62f221536ba11e6f327            18166 main/source/Sources.gz
+ 73955151ce22ed9da6587742e5297f8e            15936 main/source/Sources.xz
+SHA1:
+ 1f378d02bd5569773709a8c23ba7dc01fb7d4a9a            43530 main/binary-amd64/Packages
+ 54e0c1f2e6df7e33d0f2bb5198e63b9197081335            13685 main/binary-amd64/Packages.gz
+ e422a3f78c2afd5ef7f0b9bf3a9bd4f22fa501f1            12436 main/binary-amd64/Packages.xz
+ 30d4540e3346abef97f26ed361a15c8207fdc3fa            65498 main/source/Sources
+ 9320c491f8c82237198c7352a66b68e9c7c8f213            18166 main/source/Sources.gz
+ 7d51625d5ba44d6f1bf53fbac6b04bb995278603            15936 main/source/Sources.xz
+SHA256:
+ c9a2a878df3924fb017bda940eb7b6f4263587ce2ae114ed01b66c9d262e9220            43530 main/binary-amd64/Packages
+ d6341281fb257f3c648354b8594f5359247028f4eb53f08dac3f1593c7ac5589            13685 main/binary-amd64/Packages.gz
+ 9c773863feb98b36de5cae1f2a9f8655ddb71c280ac86ad6062d957c25f31827            12436 main/binary-amd64/Packages.xz
+ c89e02ec36d5f36d0c877e19775e1c4f4d0404d2e73fdeb31059c6baf9d717e7            65498 main/source/Sources
+ 445cca1583377ab1527467f3c04531bc12b3614910eda314abd098ff6fdeaeeb            18166 main/source/Sources.gz
+ d649c69330c4ea2b05a1ed20cb25a478ba13986bbed0bcbb64efb9f2313fa105            15936 main/source/Sources.xz
+SHA512:
+ e7a5d9a0d630627a3e962453286b7deeb85bb71bc966d8ed59eaa779d80c65494e636fbc0df133bfda08b0b79201f746157f6fe8adacb9191c850d0dc7a3d25b            43530 main/binary-amd64/Packages
+ 228c0518bc291d186bc323fd33cffa977d6ea784261a7d825e395bc1d1e66ab04fd8de31e2323411c1e726e71aa9632b11aea68567de320d38892e74dcc50fe6            13685 main/binary-amd64/Packages.gz
+ fa28e884471d3985160aac6a2ee9be015da1fed56a10f4b843602aa99e88db6729efe3501bd1aa8f712f5e55d2a42eb1ddfbf5f83f6cd62462e22ad04d9483a5            12436 main/binary-amd64/Packages.xz
+ 46025836eda51426a94332076b2b8272adaf67c74794d3f1ed4d873f65525407264e2fbca2900207143759d08a0e95a668f02cde2d51d0248e13fab7ef9d1caa            65498 main/source/Sources
+ 1bd821bd9ebca24c14d850e02411d3df5524df312a797b58216cd2ba0162af9c73395d91799d4a061ebc41ab787632fce1e4427ae034db0d25e73c5b60ea89b5            18166 main/source/Sources.gz
+ 469ef2ace3178caccbfae8568bbb7eea85b5cc360ffe6196732f3180049141d89e6f726e5e9b1df1869b79b43cadd508ed5e228e6da606e4436714eb56c3dc53            15936 main/source/Sources.xz
+Mori-Version: 1.4.0~rc1
+Mori-Release-Name: Mori OS 1.4.0 Release Candidate 1
+Mori-Channel: nightly
+Mori-Release-Notes: https://github.com/Morii-OS/mori-os/releases/tag/morios-1.4.0-rc1
+Mori-Release-Date: 2026-12-30
+Mori-Release-Intro: Mori 1.4 is the desktop arranged around one identity: the Bloom, the menu bar, the Control Center, the fonts, the pointer, the icons and the dock become settings describing the same surface, and a machine that was told to remember a password now does.
+Mori-Release-Feature-1: The Control Center is one panel for network, sound, brightness and power, showing only what this machine can actually reach, with the bar's indicators in it.
+Mori-Release-Feature-2: The whole menu bar is one Settings page: its corner radius, which items it holds and the order they sit in are chosen there rather than inferred from a default.
+Mori-Release-Feature-3: The Mori Bloom is one asset set the rest of the desktop resolves, so boot, the lock screen, the bar, the dock and the About page draw the same mark.
+Mori-Release-Feature-4: Settings > Fonts carries the desktop's typeface and the weight of its text, and the weight reaches every widget in the session rather than the shell alone.
+Mori-Release-Feature-5: Pointer themes come in light and dark, chosen apart from the colour scheme, and the choice says which of the two is in force.
+Mori-Release-Feature-6: The application icons are drawn rather than photographed - one canvas, one stroke, one radius, one superelliptic plate - so a bigger dock shows an edge instead of a blur.
+Mori-Release-Feature-7: The dock's spacing becomes two settings of its own, and clicking an icon now does what that window's state says it should.
+Mori-Release-Feature-8: Boot shows the Bloom animated for four seconds ahead of the login screen, on the same clock as the Plymouth theme.
+Mori-Release-Feature-9: Ten wallpaper designs ship, one tile each in Settings, each drawn at the resolution the desktop runs at.
+Mori-Release-Improvement-1: Every surface the shell floats over the desktop rounds from one shared corner scale owned by the toolkit, rather than from a number that file happened to be written with.
+Mori-Release-Improvement-2: The Software Update page says which channel this machine follows and why an update was refused, in the updater's own words rather than a paraphrase.
+Mori-Release-Improvement-3: An empty keyring and no keyring at all are different answers, and the desktop says which one it found instead of showing nothing.
+Mori-Release-Fix-1: A credential the desktop was told to remember is stored, and login unlocks the store with the password the person already typed.
+Mori-Release-Fix-2: Install and Restart reach the polkit authority that is running. 1.3 asked its interface wrongly, folded the failure into "no polkit authority", and refused every request before it started.
+Mori-Release-Fix-3: Unlocking is not a pause. 1.3 held a session in the locked state waiting for a frame from a display that shows nothing, so with the lid closed the answer arrived only when that panel woke.
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYIAB0WIQR8C49f8m3DyEw8xilMPz7B4jw4TwUCazTsbgAKCRBMPz7B4jw4
+T9XbAQDRBZNttx08399tvWcZL/oIv3iexpo8mCm/GOWXykT5LAD+PtOXEbsbbsCx
+Pv5Qq6Slkk/hy1tonXCb6uZbWse6PgI=
+=9Wzs
+-----END PGP SIGNATURE-----

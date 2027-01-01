@@ -1,0 +1,61 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Architectures: amd64
+Codename: trixie-stable
+Components: main
+Date: Fri, 01 Jan 2027 14:53:18 +0000
+Label: Mori OS
+Origin: Mori OS
+Suite: trixie-stable
+MD5Sum:
+ a12eb3c8436c5742169194be179c762a            41332 main/binary-amd64/Packages
+ 0bab90d3715e7fcf669487363fa29075            13032 main/binary-amd64/Packages.gz
+ 21042e34cc6c31325125c6adb5f8aa7d            11844 main/binary-amd64/Packages.xz
+ d293f5d099a5b3df69643359c0692d58            62689 main/source/Sources
+ bbd40b3f46acccef061f531570b7ddde            17289 main/source/Sources.gz
+ 0b9ff7cea33175c5d8ce9c5a880b50eb            15240 main/source/Sources.xz
+SHA1:
+ 83615c97381e46376826e52e759e0ead0c3c03c2            41332 main/binary-amd64/Packages
+ 0c3285831a8a6995195cccd9a4f6ecdfed1d0bbf            13032 main/binary-amd64/Packages.gz
+ 273dff32d02297ebbd50751a2c1d9dcdb0b4143d            11844 main/binary-amd64/Packages.xz
+ 4cd5b75e8edad4f6ef5d3441d2a704382e5c561c            62689 main/source/Sources
+ 612666eb4cada1b52134143c68478e167da2a025            17289 main/source/Sources.gz
+ 03342940ffd44b61b4b7aeaf4fa2d48a358fa797            15240 main/source/Sources.xz
+SHA256:
+ 5edacfb37eb5bcf87f159ba3ffea3ef97008dc7ec2b5e965eb2292efedf64f2a            41332 main/binary-amd64/Packages
+ 4c00a893d910b46fe760654cc5b8aa64f40d4fad2be9149762c0e56cfcbf28ee            13032 main/binary-amd64/Packages.gz
+ 4672b2dbd7576966a18a3880b41107a2bf0035b2a90db208456a8edd0e6c80ac            11844 main/binary-amd64/Packages.xz
+ 6f6e051634e5cf1b4341999f935b0934f40b1a7a8cc48f1ced61e897993fd352            62689 main/source/Sources
+ d26a7180ddf61e5ad8edfb3d1532216ad42268dfddf6ca210bdaa01cfcd99a0d            17289 main/source/Sources.gz
+ 623c52d47ab58ac412362753d1912d1968e3c6b98a3d8acb00300a14a686a391            15240 main/source/Sources.xz
+SHA512:
+ 8e46d6f2c9dc4c444123877a742544871e74c51234f0ccf5c2daf106e11c5244912c340e597cf7294147bd75a84c0d26dfcf888fa469be6e80f30dac93195442            41332 main/binary-amd64/Packages
+ 52c94a45373de136d0128f910e8c7ba0aa17cfd60b16dfc5c24a66ecfc984a76f77d1eb57b78b351bb74b50fda9aae5fa08938a841dcb6ccc34ca942e2e944ea            13032 main/binary-amd64/Packages.gz
+ 488da78484e0ab6d513c4cf142c0c4451626043f1a8e11392a70584dc748dd958a6c8289c8ac571556b320c112a5014b1e060c73ec5c1868dddefba607534ad5            11844 main/binary-amd64/Packages.xz
+ bc57638bbdf4e7626920dcf1251c4c3a774e8893a7d44e2d6a06014bb43f6d2dbb2d4ef7822ec01e2c1dbe7114b21a40fa140a3f9d4dd1be7a19cf9fef8a50c8            62689 main/source/Sources
+ f339615416b76ca486ada4f909df69e9d038202a7fbfdf2b0b4dbe8f57fc0dddb57d0c47c3fb145f6af6e458e7fb79668ea4860d4a416b1e717fa431e7bb853a            17289 main/source/Sources.gz
+ beb0da672a491c69a8d4a5ce584603e23cad8f3b00efeda6b42a23a103a09d09253d89c6d1c9342b23bfb739a2642fef8ac5172865630b628ef141a514487a33            15240 main/source/Sources.xz
+Mori-Version: 1.4.3
+Mori-Release-Name: Mori OS 1.4.3
+Mori-Channel: stable
+Mori-Release-Notes: https://github.com/Morii-OS/mori-os/releases/tag/morios-1.4.3
+Mori-Release-Date: 2027-01-01
+Mori-Release-Intro: Mori 1.4.3 is the third stable release of the 1.4 desktop: a login now reaches the desktop it was asked for, the Control Center a machine gets by default is the connected body of its reference sheet, the shell's marks are one set of glyphs, and text starts at Semibold.
+Mori-Release-Feature-1: Settings has a Control Center page - one row per card the panel can hold, greyed where the machine has nothing for it, one setCardShown for the card and the state per click.
+Mori-Release-Feature-2: A look can ask for the tray of loose modules back with "modules": "separate"; the connected body is what a machine gets without asking for anything.
+Mori-Release-Improvement-1: The Control Center's groups, gaps and the room above its power row are asserted as ratios of the measured reference sheet, and its rim is the two-pixel line that measuring the sheet's edge gave.
+Mori-Release-Improvement-2: The power row is slimmer than the sheet has it, and its hover is a lens that grows around the glyph rather than a plate behind it.
+Mori-Release-Improvement-3: The menu bar's indicators, the Control Center's tiles and the Settings sidebar's icons are checked as one set - one canvas, one weight, one ink, no editor leftovers.
+Mori-Release-Improvement-4: A session starts its text at Semibold, and the Fonts page's Regular/Semibold/Bold choice is remembered with the rest of the appearance.
+Mori-Release-Fix-1: A login could end on a text console, or on a desktop whose top bar, Control Center and Settings never answered, because the session compositor aborted inside sd-bus.
+Mori-Release-Fix-2: A blocking D-Bus call made off the event loop is refused with a named error and a warning that says which call, instead of corrupting the connection carrying it.
+Mori-Release-Fix-3: The shell's bus names are asked for until the bus grants them, so a session that started before the bus was ready no longer ends up with no services, no dock and no panel.
+Mori-Release-Fix-4: A compositor that stopped displaying gives up the DRM master, and the display manager waits for a session that became controllable rather than for a fixed pause.
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYIAB0WIQR8C49f8m3DyEw8xilMPz7B4jw4TwUCaze93gAKCRBMPz7B4jw4
+T8UZAP9JFstoYDz+fLwUM2Gjk2fV1Oym6nI3Xv4qaMbJAlS8AQD/SvHzqPS95Jvc
+rKwb7sEm3nLNXO9rYh1sLzl8wC/O+QY=
+=xbkU
+-----END PGP SIGNATURE-----
