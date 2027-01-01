@@ -101,9 +101,23 @@ read back from `services.conf` as `FontWeight=400` and `FontWeight=600`.
 
 `mori-icon-theme` `ce24fcf2` redrew the tiles as the objects their reference sheet
 depicts them as. The installed package carries 2239 image files under
-`/usr/share/icons/Cutefish`, and the session's theme is `IconTheme=Mori`,
-`CursorTheme=Mori` in `services.conf` after `setIconTheme` was answered — the tiles are
-visible in the desktop frames below, in the dock and in the bar.
+`/usr/share/icons/Cutefish`, and that name is what a machine ships with, so the tiles are
+what the dock draws: all ten of them, the divider and the trash, in a session started in
+the light tone and in a session started in the dark one.
+
+One thing this release found on the way and records rather than hides. The pointer shapes
+are installed as `/usr/share/icons/Mori` and `/usr/share/icons/Mori-dark` — beside the icon
+themes, which is where libXcursor looks — and each of those directories carries an
+`index.theme` with an `[Icon Theme]` section and no icon directories at all. So `Mori` and
+`Mori-dark` are selectable *as icon themes*, and choosing one costs the desktop its icons:
+a session started with `IconTheme=Mori` drew eight of the dock's ten tiles blank, because
+the name resolves to a theme that holds no application icons and inherits only `hicolor`.
+The same value in the light tone still drew all ten, which is why the light frames below
+look whole while the dark frames taken alongside them did not. That session was then put
+back on the shipped `Cutefish` name and restarted, and the same dock drew all ten tiles in
+the dark tone too. The shipped default is sound. What is not sound is that a person can
+pick a pointer theme's name out of the icon theme list, and this release does not claim to
+have fixed that.
 
 ### 6. One visual theme, measured against one scale
 
@@ -171,9 +185,10 @@ Seen and kept as frames:
   network speed, the notification count, the tone control, the Control Center control and
   the clock, over the `bloom-drift` wallpaper, and the dock holding the 1.4.2 tiles and
   the trash;
-* the same desktop in the other tone, after `setDarkMode true` was answered by the running
-  service — the wallpaper on screen is the dark member of the pair, and `services.conf`
-  holds `DarkMode=true` with `Wallpaper=…/bloom-drift-dark.png`;
+* the same desktop in the other tone, in a session that started with `DarkMode=true`
+  already stored: the wallpaper on screen is the dark member of the pair, the bar's own tone
+  label reads `Dark`, and the dock draws all ten tiles, the divider and the trash — the same
+  ten the light session draws, on the dark plate;
 * the twelve concepts the service lists — `bloom-drift`, `petal-meadow`, `fold-horizon`,
   `meridian-rings`, `strata`, `bloom-aperture`, `tide`, `lattice`, `night-bloom`,
   `quiet-centre`, `petal-orbit`, `fold-split` — each as a light and a dark file;
@@ -184,12 +199,15 @@ Seen and kept as frames:
 * **the Control Center, open, drawn by the compositor.** This is the piece 1.4.1 could
   not show. It was opened the way a person opens it — a click on the bar's Control Center
   control — through QEMU's emulated PS/2 mouse, which reaches the guest as ordinary
-  pointer events through libinput, with no debug interface involved. The panel shows
-  Ethernet/Connected, a media row reading "Not Playing" with previous, play and next,
-  Dark Mode, Do Not Disturb, Power/Balanced, Screenshot, Record Screen/Off, and the Lock,
-  Suspend, Restart and Shut Down row along its bottom edge. It was captured in both
-  tones, and in the light capture the panel's own Dark Mode module reads **Off**, which is
-  the state the machine was in. Clicking outside it dismisses it.
+  pointer events through libinput, with no debug interface involved. Once the reveal had
+  finished the panel showed Ethernet/Connected, a media row reading "Not Playing" with
+  previous, play and next, Dark Mode/On, Do Not Disturb/Off, Power/Balanced, Night Shift/Off,
+  Screenshot, Record Screen/Off, Caffeine/Off, and the Lock, Suspend, Restart and Shut Down
+  row along its bottom edge. A second frame, caught a moment after an earlier click, holds
+  the same body with the Night Shift and Caffeine modules not yet arrived — the panel does
+  come in sections, and both frames are kept. It was captured in both tones, and in the
+  light capture the panel's own Dark Mode module reads **Off**, which is the state the
+  machine was in. Clicking outside it dismisses it.
 
 Getting the pointer onto the control took one setting: the guest's
 `~/.config/cutefish/compositor.conf` was given `[Mouse] accelerationProfile=true`, which
