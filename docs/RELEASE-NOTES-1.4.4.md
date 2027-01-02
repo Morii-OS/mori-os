@@ -200,6 +200,8 @@ appears at the next session start, not at install time.
 | compositor unit + shell suites | `183 passed / 186` locally under `ctest` with `tests/isolate.py` and `dbus-run-session`. Three failures are environmental and are the same three before and after the change: two need `gir1.2-gtk-3.0`, absent on this machine (`ValueError: Namespace Gtk not available`), and `auth_ui_test` passes on a rerun in the same isolated session. No geometry assertion failed |
 | compositor CI | run `53299002321` on `mori/1.4.4-dock` at `2fa9f70`: **success**. The merge run on `main` (`edebfc0`, run `53299673144`) reached **185 of 186 passing** on attempt 1, the sole failure being `menubar_test`'s `SystemTrayTest.RegistersItemsAndReadsThem` at `tests/shell/menubar_test.cpp:421`, which waits for a `StatusNotifierItemRegistered` signal on an observer connection — a tray signal race in code this release does not touch, on a commit whose PR run had passed the same test. **The rerun says which reading was right: attempt 2 of run `53299673144` is `100% tests passed, 0 tests failed out of 186`, total test time 128.52 s, with `menubar_test` (#166) among them.** That is the whole of the evidence for calling attempt 1 a race rather than a regression: the same commit, the same runner recipe, one green and one red, and no dock file involved in either. The job's annotations also record `Cache save failed` and the Node 20 deprecation warning, which are CI plumbing and not test results |
 | Local failures against CI | the three suites that fail locally for environmental reasons — `dnd_toolkit_test`, `xwayland_test` (both `ValueError: Namespace Gtk not available` without `gir1.2-gtk-3.0`, which CI's Debian 13 image carries) and `auth_ui_test` — **all three pass in CI on this commit**, which is what "environmental" was claimed to mean |
+| the theme build gate | `verify-theme.py` exits nonzero on a mismatch and `debian/rules` propagates it: `2170 files checked, 0 mismatched` inside the build, exit 1 against a planted 32×32 in `apps/48`, and the A/B on the identical failing pipeline — `make: *** Error 1` under `-o pipefail -ec` versus **rc 0** under `/bin/sh -c`. See §5 |
+| mori-os docs check | the repository's own `links, anchors, whose document this is` job, run `53304537881`: **success** on the notes commit |
 | packaging metadata | `debian/ci/check-versions.sh` → **50 passed, 0 failed** (it caught a 218-character `feature:` line on the way); `control-syntax-check.sh` → **109 relationship fields across 29 control files**; `secret-scan.sh` → no secret key material, with its planted-token self-test passing; `identity-scan.sh` → **24 projects resolve under the Morii-OS organisation** |
 | package builds | `debian/build.sh --snapshot cutefish-compositor` → `cutefish-compositor_1.0~git20270102124300.2fa9f70-1_amd64.deb`, 3.1 MB, from `2fa9f70` — the `mori/1.4.4-dock` tip that PR #21 merged into `main` as `edebfc0`. `mori-mac-icons` was built four times: `…1.0~git20270102121810.8f5416e-1` and `…1.0~git20270102130206.c043543-1` both with the audit silently reading a nonexistent path (§5), then `…1.0~git20270102132054.ae60848-1` on the fix branches, and finally **`mori-mac-icon-theme_1.0~git20270102132457.d3d2a58-1_all.deb`, 18 MB, 2263 entries, built from merged `main` with `2170 files checked, 0 mismatched` in its own log** — that is the file on the release page |
 | packaging CI on `main` | run `53299690017` (`5f21591`, the PR #18 merge): **Package identity**, **Release gates**, **Changes** and **WebKit amd64** all completed successfully; **Debian 13 amd64** — the job that compiles the projects the run detected as changed on a clean Debian 13 runner (`build.yml` carries no arm64 entry by design) — was still running when this tag was cut, so no packaging CI verdict is claimed here for it. Run `53301130566` (`be0dd79`, PR #19) was cancelled as superseded before it started building, and run `53303541200` (`ea83ff0`, PR #20) was queued behind the first. On 1.4.3 the equivalent run ended red at the Repository/Index step for want of `APT_SIGNING_KEY`, and nothing about this release changes that |
@@ -212,7 +214,7 @@ appears at the next session start, not at install time.
 | Why | `debian/publish.sh --sign` and `debian/ci/index-repository.sh` both need the secret half of the archive key. `docs/APT-KEY-CUSTODY.md` §2 places it in `GNUPGHOME=/root/.mori-keys/gnupg` on the build host; that directory does not exist on the machine this release was cut from, `gpg --list-secret-keys` is empty for both the user and root, and `mori-packaging` has no `APT_SIGNING_KEY` repository secret, so CI's Repository/Index step fails with `no APT_SIGNING_KEY` as it did for 1.4.2 and 1.4.3 |
 | Not done instead | publishing an unsigned index (`mori-update` and `apt` both refuse one, and the failure is silent for anyone who does not read the log), regenerating the key (that is §5's primary rotation, and every installed system pins `7B5704606FCE451848A2787197CAE3EB68F8D844`), or pasting key material into a chat, an issue or a repository (§2 forbids all three) |
 | What publishing still needs | the CI artifacts or the built debs for the whole 1.4.4 set, then on a host holding the key: `debian/publish.sh --sign trixie-stable repo/` followed by `debian/ci/publish-archive-job.sh` with `SUITE`, `ARCHIVE_REMOTE`, `ARCHIVE_BRANCH`, `ARCHIVE_PREFIX`, `APT_SIGNING_KEY` and `ARCHIVE_PUSH_TOKEN`. `trixie-nightly` is carried forward byte for byte by `debian/publish-archive.sh`, so a stable publish does not remove the nightly suite another machine follows |
-| Attached to the release page | the two packages above and a `SHA256SUMS` file for them. These are **build artifacts, not archive content**: nothing signs them, and `mori-update` never sees them |
+| Attached to the release page | `cutefish-compositor_1.0.git20270102124300.2fa9f70-1_amd64.deb`, `mori-mac-icon-theme_1.0.git20270102132457.d3d2a58-1_all.deb` (GitHub writes the `~` of the version string as a `.` in asset names) and `morios-1.4.4-packages-SHA256SUMS.txt`, whose two hashes GitHub's own `api` digest fields independently agree with. These are **build artifacts, not archive content**: nothing signs them, and `mori-update` never sees them |
 
 ## Not seen, and not claimed
 
@@ -271,12 +273,18 @@ sha256sum -c morios-1.4.4-packages-SHA256SUMS.txt
 Those two `.deb` files are the release commits built by `debian/build.sh --snapshot` on the
 maintainer's own machine. They are **not authenticated by anything Mori trusts** — no signature, no
 archive entry, no `InRelease` — and they have not been installed anywhere, so the checksum above is
-the only thing standing between the release page and a tampered file. Install them on a machine you
-own, with its `dpkg -l` list and `~/.config/cutefish/` copied aside first:
+the only thing standing between the release page and a tampered file.
+
+One naming quirk to expect: the packages are versioned `1.0~git…` and GitHub rewrites `~` to `.` in
+release asset names on upload, so the files this release serves are
+`cutefish-compositor_1.0.git20270102124300.2fa9f70-1_amd64.deb` and
+`mori-mac-icon-theme_1.0.git20270102132457.d3d2a58-1_all.deb`. The `Version:` field inside each file is
+unchanged, and `morios-1.4.4-packages-SHA256SUMS.txt` names them as served. Install them on a machine
+you own, with its `dpkg -l` list and `~/.config/cutefish/` copied aside first:
 
 ```
-sudo apt install ./cutefish-compositor_1.0~git20270102124300.2fa9f70-1_amd64.deb \
-                 ./mori-mac-icon-theme_1.0~git<THEME>-1_all.deb
+sudo apt install ./cutefish-compositor_1.0.git20270102124300.2fa9f70-1_amd64.deb \
+                 ./mori-mac-icon-theme_1.0.git20270102132457.d3d2a58-1_all.deb
 ```
 
 Use `apt install ./file.deb` rather than `dpkg -i` so the dependency on `cutefish-compositor`'s own
